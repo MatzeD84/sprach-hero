@@ -167,9 +167,15 @@ export function createAuth({ pool, origin, production, send, body }) {
     return respondSession(
       res,
       user,
-      await transaction((conn) =>
-        createSession(conn, req, user, input.remember !== false),
-      ),
+      await transaction(async (conn) => {
+        const [[current]] = await conn.execute(
+          "SELECT password_hash FROM users WHERE id=? FOR UPDATE",
+          [user.id],
+        );
+        if (current?.password_hash !== user.password_hash)
+          throw fail("Bitte mit dem aktuellen Passwort anmelden.");
+        return createSession(conn, req, user, input.remember !== false);
+      }),
     );
   }
   async function checkPassword(req, user, password) {
@@ -180,6 +186,54 @@ export function createAuth({ pool, origin, production, send, body }) {
     );
     if (!row || !(await verify(password, row.password_hash)))
       throw fail("Passwort stimmt nicht.");
+    return row.password_hash;
+  }
+  async function changePassword(req, res, user) {
+    if (!user) throw fail("Bitte anmelden.");
+    const input = await body(req, 8192);
+    if (
+      typeof input.newPassword !== "string" ||
+      input.newPassword.length < 12 ||
+      input.newPassword.length > 256
+    )
+      throw fail("Das neue Passwort muss 12 bis 256 Zeichen lang sein.", 400);
+    if (input.newPassword !== input.confirmPassword)
+      throw fail("Die neuen Passwörter stimmen nicht überein.", 400);
+    if (input.currentPassword === input.newPassword)
+      throw fail("Bitte ein anderes neues Passwort wählen.", 400);
+    const previousHash = await checkPassword(req, user, input.currentPassword);
+    if (passwordChecks >= 4)
+      throw fail("Bitte kurz warten und erneut versuchen.", 429);
+    passwordChecks++;
+    let passwordHash;
+    try {
+      const salt = randomBytes(16).toString("hex");
+      passwordHash = `scrypt:${salt}:${Buffer.from(await scrypt(input.newPassword, salt, 64)).toString("hex")}`;
+    } finally {
+      passwordChecks--;
+    }
+    const session = await transaction(async (conn) => {
+      const [[current]] = await conn.execute(
+        "SELECT password_hash FROM users WHERE id=? FOR UPDATE",
+        [user.id],
+      );
+      const [[active]] = await conn.execute(
+        "SELECT token_hash FROM sessions WHERE token_hash=? AND expires_at>?",
+        [sessionHash(req), Date.now()],
+      );
+      if (!active || current?.password_hash !== previousHash)
+        throw fail("Bitte erneut anmelden.");
+      await conn.execute("UPDATE users SET password_hash=? WHERE id=?", [
+        passwordHash,
+        user.id,
+      ]);
+      await conn.execute("DELETE FROM sessions WHERE user_id=?", [user.id]);
+      await conn.execute("DELETE FROM auth_challenges WHERE user_id=?", [
+        user.id,
+      ]);
+      return createSession(conn, req, user, user.persistent);
+    });
+    return respondSession(res, user, session);
   }
   async function saveChallenge(req, res, options, purpose, user, input = {}) {
     const value = token(),
@@ -461,6 +515,11 @@ export function createAuth({ pool, origin, production, send, body }) {
         await conn.execute("SELECT id FROM users WHERE id=? FOR UPDATE", [
           user.id,
         ]);
+        const [[active]] = await conn.execute(
+          "SELECT token_hash FROM sessions WHERE token_hash=? AND expires_at>?",
+          [sessionHash(req), Date.now()],
+        );
+        if (!active) throw fail("Bitte erneut anmelden.");
         const [result] = await conn.execute(
           "DELETE FROM passkeys WHERE credential_hash=? AND user_id=? AND rp_id=?",
           [input.id, user.id, rpID],
@@ -484,6 +543,10 @@ export function createAuth({ pool, origin, production, send, body }) {
       return true;
     }
     const user = await authenticate(req);
+    if (path === "/api/auth/password" && req.method === "POST") {
+      await changePassword(req, res, user);
+      return true;
+    }
     if (path.startsWith("/api/auth/passkeys")) {
       await passkeys(req, res, path, user);
       return true;

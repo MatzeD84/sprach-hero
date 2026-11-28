@@ -40,6 +40,7 @@ Lernphase, Wiederholungstermin und offene Nochmal-Karten werden aus den gültige
 - `POST /api/auth/login`: Anmeldung; setzt HttpOnly-/SameSite-Sitzungscookie.
 - `GET /api/auth/me`: aktuell angemeldetes Konto oder `null`.
 - `POST /api/auth/logout`: Serversitzung entwerten.
+- `POST /api/auth/password`: aktuelles Passwort bestätigen, neues Passwort setzen und andere Sitzungen sperren; die aktuelle Sitzung wird atomar erneuert.
 - `GET /api/auth/passkeys`: eigene Passkeys verwalten; nur angemeldet.
 - `POST /api/auth/passkeys/register/options` und `/verify`: passwortbestätigte Registrierung.
 - `POST /api/auth/passkeys/login/options` und `/verify`: Anmeldung mit WebAuthn.

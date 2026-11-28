@@ -280,6 +280,81 @@ try {
   check(
     "Entfernen verlangt Passwort, löscht den Passkey und sperrt andere Sitzungen",
   );
+  await pool.execute("DELETE FROM login_limits WHERE bucket=?", [
+    createHash("sha256").update(`127.0.0.1\0manage:${owner.id}`).digest("hex"),
+  ]);
+  const changedPassword = randomBytes(24).toString("base64url");
+  const change = {
+    currentPassword: password,
+    newPassword: changedPassword,
+    confirmPassword: changedPassword,
+  };
+  assert.equal((await browser().call("/password", change)).status, 401);
+  assert.equal(
+    (await b.call("/password", { ...change, currentPassword: "wrong" })).status,
+    401,
+  );
+  assert.equal(
+    (
+      await b.call("/password", {
+        ...change,
+        newPassword: "short",
+        confirmPassword: "short",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await b.call("/password", { ...change, confirmPassword: "mismatch" }))
+      .status,
+    400,
+  );
+  check(
+    "Passwortwechsel verlangt Anmeldung, altes Passwort, Mindestlänge und Bestätigung",
+  );
+  const oldSession = browser();
+  await oldSession.call("/login", { username, password });
+  const result = await b.call("/password", change);
+  assert.equal(result.status, 200);
+  assert.equal((await b.call("/me", null, "GET")).data.user.id, owner.id);
+  assert.equal((await oldSession.call("/me", null, "GET")).data.user, null);
+  assert.equal((await b.call("/passkeys", null, "GET")).data.keys.length, 1);
+  check(
+    "Passwortwechsel ersetzt die aktuelle Sitzung, sperrt andere und erhält Passkeys",
+  );
+  assert.equal(
+    (await browser().call("/login", { username, password })).status,
+    401,
+  );
+  const after = browser();
+  assert.equal(
+    (await after.call("/login", { username, password: changedPassword }))
+      .status,
+    200,
+  );
+  check("Nach Passwortwechsel gilt nur das neue Passwort");
+  const nextPasswords = [
+    randomBytes(24).toString("base64url"),
+    randomBytes(24).toString("base64url"),
+  ];
+  const changes = await Promise.all(
+    nextPasswords.map((p) =>
+      b.call("/password", {
+        currentPassword: changedPassword,
+        newPassword: p,
+        confirmPassword: p,
+      }),
+    ),
+  );
+  assert.deepEqual(changes.map((r) => r.status).sort(), [200, 401]);
+  const winner = nextPasswords[changes.findIndex((r) => r.status === 200)];
+  assert.equal(
+    (await browser().call("/login", { username, password: winner })).status,
+    200,
+  );
+  check(
+    "Parallele Passwortwechsel können den bereits geänderten Hash nicht überschreiben",
+  );
   await b.call("/logout");
   assert.equal((await b.call("/me", null, "GET")).data.user, null);
   assert.equal((await b.call("/passkeys", null, "GET")).status, 401);

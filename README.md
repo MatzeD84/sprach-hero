@@ -41,7 +41,7 @@ Nach einem vollständigen Onlinebesuch ist die App-Shell offline nutzbar. Die Br
 
 Die Anmeldeseite schützt Dashboard, Sammlung, Einstellungen und Lernrunden. „Angemeldet bleiben“ hält die Sitzung bis zu 30 Tage; ohne diese Auswahl gilt ein Browser-Sitzungscookie mit höchstens zwölf Stunden Laufzeit. Abmelden sperrt die Oberfläche sofort, auch offline und in anderen geöffneten Tabs. Eine offline vorgemerkte Abmeldung wird beim nächsten Kontakt mit dem Server nachgeholt.
 
-Unter **Einstellungen → Anmeldung & Passkeys** lassen sich mehrere Passkeys hinzufügen und entfernen. Beide Aktionen erfordern erneut das Passwort. Auf Handy und Laptop kann jeweils ein eigener Passkey eingerichtet werden. Das System bietet Fingerabdruck, Gesichtserkennung oder Windows Hello an; die Website kann keine bestimmte Entsperrmethode erzwingen. Passkeys sind an die konkrete Domain gebunden, lokale Passkeys gelten daher nicht auf der Online-Adresse. Details und Sicherheitsgrenzen: [Anmeldung](docs/authentication.md).
+Unter **Einstellungen → Sicherheit** lassen sich mehrere Passkeys hinzufügen und entfernen. Beide Aktionen erfordern erneut das Passwort. Auf Handy und Laptop kann jeweils ein eigener Passkey eingerichtet werden. Das System bietet Fingerabdruck, Gesichtserkennung oder Windows Hello an; die Website kann keine bestimmte Entsperrmethode erzwingen. Passkeys sind an die konkrete Domain gebunden, lokale Passkeys gelten daher nicht auf der Online-Adresse. Details und Sicherheitsgrenzen: [Anmeldung](docs/authentication.md).
 
 ## Datenbank und Migrationen
 
@@ -78,7 +78,7 @@ npm run test:db
 
 Der zweite Befehl benötigt laufende Docker-Dienste. Er verwendet nur temporäre Testkonten und räumt sie wieder auf. Es werden keine Zugangsdaten ausgegeben.
 
-Geprüft: 32 automatisierte Tests für Lernlogik, Kategorien und Zusammenführung, 16 reale Datenbank-/API-Prüfungen und 23 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
+Geprüft: 32 automatisierte Tests für Lernlogik, Kategorien und Zusammenführung, 16 reale Datenbank-/API-Prüfungen und 27 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
 
 ## Lernen und weitere Entwicklung
 

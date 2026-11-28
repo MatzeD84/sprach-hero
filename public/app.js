@@ -1,4 +1,4 @@
-import { createAuthUI } from "./auth-ui.js?v=ae4240643d219c24";
+import { createAuthUI } from "./auth-ui.js?v=376b941c3f3cd132";
 import { normalizeState } from "./state.js?v=fb4dad21984303a8";
 import { openStorage } from "./storage.js?v=92283ff3995d7ce3";
 import { defaults } from "./data.js?v=8c8d6a8296790f25";
@@ -10,7 +10,12 @@ import {
 } from "./session.js?v=98d699cffc110913";
 import { createCollection } from "./collection.js?v=ed5994485ae76936";
 import { createSpeaker } from "./speech.js?v=840aee94c1f5442a";
-import { dayKey, schedule, mergeEvents, progressFrom } from "./learning.js?v=edb1e99cb48a02ab";
+import {
+  dayKey,
+  schedule,
+  mergeEvents,
+  progressFrom,
+} from "./learning.js?v=edb1e99cb48a02ab";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -96,6 +101,7 @@ const collectionUI = createCollection({
     save();
   },
 });
+let settingsSection = "learning";
 let view = "home",
   search = "",
   session = null,
@@ -190,7 +196,7 @@ function render() {
   }
   const count = today().length;
   $("#app").innerHTML =
-    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/icon.svg" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><span id="sync-status" class="sync-label">${esc(storage.label)}</span><button class="avatar" id="account-button" aria-label="Anmeldung und Synchronisation" title="Anmeldung und Synchronisation">${storage.user ? "Du" : "⇄"}</button></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
+    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/icon.svg" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><button class="primary sync-action" data-sync><span aria-hidden="true">\u21bb</span> <span class="sync-button-label">Synchronisieren</span></button><span id="sync-status" class="sync-label">${esc(storage.label)}</span><button class="avatar" id="account-button" aria-label="Anmeldung und Synchronisation" title="Anmeldung und Synchronisation">${storage.user ? "Du" : "⇄"}</button></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
   bind();
   if (view === "settings") authUI.bindSettings();
   if (session) {
@@ -227,7 +233,7 @@ function collection() {
   return collectionUI.render();
 }
 function connectionSettings() {
-  return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="secondary" id="sync-now">Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
+  return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="primary sync-action" id="sync-now" data-sync>Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
 }
 function updateConnectionStatus() {
   if (renderedAccess !== accessState()) {
@@ -240,12 +246,18 @@ function updateConnectionStatus() {
   });
   const login = $("#login-open"),
     logout = $("#logout"),
-    sync = $("#sync-now"),
     conflict = $("#sync-conflict"),
     account = $("#account-name");
   if (login) login.hidden = !!storage.user;
   if (logout) logout.hidden = !storage.user;
-  if (sync) sync.disabled = !storage.user || storage.status === "syncing";
+  document.querySelectorAll("[data-sync]").forEach((button) => {
+    button.disabled =
+      !navigator.onLine || !storage.user || storage.status === "syncing";
+    button.setAttribute("aria-busy", String(storage.status === "syncing"));
+    button.title = !navigator.onLine
+      ? "Offline gespeichert. Abgleich erfolgt wieder mit Internet."
+      : "Jetzt mit der Datenbank synchronisieren";
+  });
   if (conflict) conflict.hidden = !storage.conflict;
   if (account)
     account.textContent = storage.user
@@ -257,8 +269,9 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form>${authUI.settings()}${connectionSettings()}<section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
 }
+
 function start(category = null) {
   speaker.cancel();
   $("#notice").textContent = "";
@@ -347,7 +360,26 @@ function bind() {
       } else openLogin();
     };
   if ($("#login-open")) $("#login-open").onclick = openLogin;
-  if ($("#sync-now")) $("#sync-now").onclick = () => storage.sync();
+  document.querySelectorAll("[data-settings-section]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        settingsSection = button.dataset.settingsSection;
+        render();
+      }),
+  );
+  document.querySelectorAll("[data-sync]").forEach(
+    (button) =>
+      (button.onclick = async () => {
+        await storage.sync();
+        if (storage.status === "saved") toast("Lernstand synchronisiert.");
+        else if (storage.conflict) {
+          view = "settings";
+          settingsSection = "learning";
+          render();
+          $("#sync-conflict")?.scrollIntoView({ block: "center" });
+        } else toast(storage.label);
+      }),
+  );
   if ($("#logout"))
     $("#logout").onclick = async () => {
       try {

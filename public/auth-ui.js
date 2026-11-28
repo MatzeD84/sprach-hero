@@ -1,4 +1,8 @@
-import { authRequest, passkeysSupported, usePasskey } from "./webauthn.js?v=ab69e2d3f96a81bd";
+import {
+  authRequest,
+  passkeysSupported,
+  usePasskey,
+} from "./webauthn.js?v=ab69e2d3f96a81bd";
 
 export function createAuthUI({ storage, render, notify }) {
   function gate(checking) {
@@ -54,9 +58,10 @@ export function createAuthUI({ storage, render, notify }) {
     form.querySelector("#passkey-login").onclick = () => submit(true);
   }
   function settings() {
-    return `<section class="settings-card" id="passkey-settings"><h2>Anmeldung & Passkeys</h2><p class="muted">Mit Fingerabdruck, Gesichtserkennung oder Geräte-PIN anmelden.</p><ul id="passkey-list" class="passkey-list" aria-live="polite"><li>Passkeys werden geladen …</li></ul><form id="passkey-form"><label>Name des Passkeys<input name="label" maxlength="60" required placeholder="Zum Beispiel Handy oder Laptop" autocomplete="off"></label><label>Passwort bestätigen<input name="password" type="password" maxlength="256" required autocomplete="current-password"></label><p class="form-error" role="alert"></p><button class="secondary" type="submit" ${passkeysSupported() ? "" : "disabled"}>Passkey hinzufügen</button></form><p class="muted">Zum Hinzufügen oder Entfernen bitte dein Passwort bestätigen. Nach dem Entfernen werden andere Geräte abgemeldet. Das Passwort bleibt als alternativer Zugang erhalten.</p><p id="passkey-support" class="muted">${passkeysSupported() ? "Die Gerätefreigabe erfolgt direkt über dein Betriebssystem." : "Dieser Browser unterstützt hier keine Passkeys. Bitte einen aktuellen Browser über HTTPS verwenden."}</p></section>`;
+    return `<section class="settings-card" id="security-settings"><h2>Sicherheit</h2><h3>Passwort \u00e4ndern</h3><form id="password-form"><label>Aktuelles Passwort<input name="currentPassword" type="password" required maxlength="256" autocomplete="current-password"></label><label>Neues Passwort<input name="newPassword" type="password" required minlength="12" maxlength="256" autocomplete="new-password"><span>Mindestens 12 Zeichen.</span></label><label>Neues Passwort wiederholen<input name="confirmPassword" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label><p class="form-error" role="alert"></p><button class="primary">Passwort speichern</button></form><p class="muted">Andere Ger\u00e4te werden abgemeldet. Deine Passkeys bleiben erhalten.</p><div id="passkey-settings" class="security-subsection"><h3>Passkeys</h3><p class="muted">Mit Fingerabdruck, Gesichtserkennung oder Geräte-PIN anmelden.</p><ul id="passkey-list" class="passkey-list" aria-live="polite"><li>Passkeys werden geladen …</li></ul><form id="passkey-form"><label>Name des Passkeys<input name="label" maxlength="60" required placeholder="Zum Beispiel Handy oder Laptop" autocomplete="off"></label><label>Passwort bestätigen<input name="password" type="password" maxlength="256" required autocomplete="current-password"></label><p class="form-error" role="alert"></p><button class="secondary" type="submit" ${passkeysSupported() ? "" : "disabled"}>Passkey hinzufügen</button></form><p class="muted">Zum Hinzufügen oder Entfernen bitte dein Passwort bestätigen. Nach dem Entfernen werden andere Geräte abgemeldet. Das Passwort bleibt als alternativer Zugang erhalten.</p><p id="passkey-support" class="muted">${passkeysSupported() ? "Die Gerätefreigabe erfolgt direkt über dein Betriebssystem." : "Dieser Browser unterstützt hier keine Passkeys. Bitte einen aktuellen Browser über HTTPS verwenden."}</p></div></section>`;
   }
   async function bindSettings() {
+    bindPassword();
     const form = document.querySelector("#passkey-form"),
       list = document.querySelector("#passkey-list");
     if (!form || !list) return;
@@ -155,6 +160,33 @@ export function createAuthUI({ storage, render, notify }) {
       list.replaceChildren();
       error.textContent = e.message;
     }
+  }
+  function bindPassword() {
+    const form = document.querySelector("#password-form");
+    if (!form) return;
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const error = form.querySelector(".form-error"),
+        button = form.querySelector("button"),
+        values = new FormData(form);
+      error.textContent = "";
+      if (values.get("newPassword") !== values.get("confirmPassword")) {
+        error.textContent = "Die neuen Passwörter stimmen nicht überein.";
+        return;
+      }
+      button.disabled = true;
+      try {
+        await authRequest("/api/auth/password", Object.fromEntries(values));
+        form.reset();
+        await storage.sync();
+        notify("Passwort geändert. Andere Geräte wurden abgemeldet.");
+      } catch (e) {
+        error.textContent = e.message;
+      } finally {
+        form.reset();
+        button.disabled = false;
+      }
+    };
   }
   return { gate, bindGate, settings, bindSettings };
 }
