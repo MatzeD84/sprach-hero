@@ -1,0 +1,113 @@
+const collator = new Intl.Collator("de", {
+  numeric: true,
+  sensitivity: "base",
+});
+export const parentPath = (path) => path.split("::").slice(0, -1).join("::");
+export const leafName = (path) => path.split("::").at(-1);
+export const within = (path, root) =>
+  path === root || path.startsWith(root + "::");
+export function categoryPaths(cards, paths = []) {
+  const result = new Set();
+  for (const path of [...paths, ...cards.map((c) => c.category)]) {
+    if (
+      typeof path !== "string" ||
+      !path ||
+      path.split("::").some((part) => !part.trim())
+    )
+      continue;
+    const parts = path.split("::");
+    for (let i = 1; i <= parts.length; i++)
+      result.add(parts.slice(0, i).join("::"));
+  }
+  return [...result];
+}
+export function categoryTree(cards, events, state = {}) {
+  const paths = categoryPaths(cards, state.paths);
+  const practiced = new Set(events.map((e) => e.cardId));
+  const order = state.order || [];
+  const compare = (a, b) =>
+    state.sort === "manual"
+      ? (order.indexOf(a) < 0 ? Infinity : order.indexOf(a)) -
+          (order.indexOf(b) < 0 ? Infinity : order.indexOf(b)) ||
+        collator.compare(leafName(a), leafName(b))
+      : collator.compare(leafName(a), leafName(b));
+  function children(parent = "") {
+    return paths
+      .filter((p) => parentPath(p) === parent)
+      .sort(compare)
+      .map((path) => {
+        const all = cards.filter((c) => within(c.category, path));
+        return {
+          path,
+          name: leafName(path),
+          total: all.length,
+          fresh: all.filter((c) => !practiced.has(c.id)).length,
+          children: children(path),
+        };
+      });
+  }
+  return children();
+}
+export function relocate(cards, state, source, destination) {
+  const paths = categoryPaths(cards, state.paths);
+  if (
+    !paths.includes(source) ||
+    !destination ||
+    (within(destination, source) && destination !== source)
+  )
+    throw Error("Eine Kategorie kann nicht in sich selbst verschoben werden.");
+  if (source === destination) return { cards, state };
+  if (paths.includes(destination))
+    throw Error(
+      "An diesem Ort gibt es bereits eine Kategorie mit diesem Namen.",
+    );
+  const rewrite = (p) =>
+    within(p, source) ? destination + p.slice(source.length) : p;
+  return {
+    cards: cards.map((c) => ({ ...c, category: rewrite(c.category) })),
+    state: {
+      ...state,
+      paths: paths.map(rewrite),
+      order: (state.order || []).map(rewrite),
+    },
+  };
+}
+export function removeCategory(cards, state, path, removeCards = false) {
+  const fallback =
+    parentPath(path) ||
+    (path === "Ohne Kategorie" ? "Unsortiert" : "Ohne Kategorie");
+  return {
+    cards: removeCards
+      ? cards.filter((c) => !within(c.category, path))
+      : cards.map((c) =>
+          within(c.category, path) ? { ...c, category: fallback } : c,
+        ),
+    state: {
+      ...state,
+      paths: categoryPaths(cards, state.paths).filter((p) => !within(p, path)),
+      order: (state.order || []).filter((p) => !within(p, path)),
+    },
+  };
+}
+export function reorder(cards, state, source, target, after = false) {
+  if (source === target) return { cards, state };
+  const destination = [parentPath(target), leafName(source)]
+    .filter(Boolean)
+    .join("::");
+  const moved = relocate(cards, state, source, destination);
+  const order = categoryPaths(moved.cards, moved.state.paths).sort((a, b) =>
+    collator.compare(a, b),
+  );
+  // Preserve the current sibling order before inserting the moved category.
+  const flatten = (nodes) =>
+    nodes.flatMap((n) => [n.path, ...flatten(n.children)]);
+  const existing = flatten(categoryTree(moved.cards, [], moved.state));
+  const list = [...new Set([...existing, ...order])].filter(
+    (p) => p !== destination,
+  );
+  list.splice(list.indexOf(target) + (after ? 1 : 0), 0, destination);
+  return {
+    cards: moved.cards,
+    state: { ...moved.state, sort: "manual", order: list },
+  };
+}

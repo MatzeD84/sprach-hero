@@ -1,3 +1,4 @@
+import { createCollection } from "./collection.js";
 import { createSpeaker } from "./speech.js";
 import { dayKey, schedule, mergeEvents, progressFrom } from "./learning.js";
 const seeds = [
@@ -184,6 +185,38 @@ const activeLanguage = () => data.settings.language;
 const languageName = () =>
   activeLanguage() === "zh" ? "Chinesisch" : "Englisch";
 const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
+const collectionUI = createCollection({
+  get cards() {
+    return activeCards();
+  },
+  get events() {
+    return data.events;
+  },
+  get state() {
+    return data.categoryState?.[activeLanguage()] || {};
+  },
+  get search() {
+    return search;
+  },
+  languageName,
+  render,
+  notify: toast,
+  removeEvents(ids) {
+    const removed = new Set(ids);
+    data.events = data.events.filter((e) => !removed.has(e.cardId));
+  },
+  commit(result) {
+    data.cards = [
+      ...data.cards.filter((c) => c.lang !== activeLanguage()),
+      ...result.cards,
+    ];
+    data.categoryState = {
+      ...data.categoryState,
+      [activeLanguage()]: result.state,
+    };
+    save();
+  },
+});
 let view = "home",
   search = "",
   session = null,
@@ -279,14 +312,7 @@ function home(count) {
     )}</section><section class="tip"><span>✺</span><div><b>Weniger auf einmal. Mehr im Kopf.</b><p>Deine Bewertungen bestimmen, wann ein Wort wiederkommt. Du entscheidest nur, wie gut du sie wusstest.</p></div><span class="tip-label">DEIN LERNRHYTHMUS</span></section>`;
 }
 function collection() {
-  const list = data.cards.filter(
-    (c) =>
-      c.lang === activeLanguage() &&
-      `${c.word} ${c.meaning} ${c.pinyin} ${c.category}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
-  return `<div class="page-title"><div><div class="eyebrow">DEIN PERSÖNLICHER WORTSCHATZ</div><h1>Die Sammlung<span class="green">.</span></h1><p>Ein Platz für alles, was du dir merken möchtest.</p></div><button class="primary" id="add">＋ Wort hinzufügen</button></div><div class="collection-tools"><span class="pill">${languageName()}</span><input id="search" type="search" placeholder="Wörter durchsuchen …" aria-label="Wörter durchsuchen" value="${esc(search)}"></div><div class="word-list">${list.length ? list.map((c) => `<article class="word-row"><span class="word-language">${c.lang === "zh" ? "文" : "EN"}</span><div><b lang="${c.lang}">${esc(c.word)}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span class="meaning">${esc(c.meaning)}</span><span class="pill">${esc(c.category)}</span></article>`).join("") : '<div class="empty">Keine passenden Wörter gefunden.</div>'}</div><p class="muted">Ein Kartentyp. Wort, Bedeutung, optional Pinyin und ein Beispielsatz.</p>`;
+  return collectionUI.render();
 }
 function settings() {
   return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Maximale Anzahl an Abfragen, inklusive Wiederholungen.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: 1 Minute; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Deine Karten und Antworten bleiben auf diesem Gerät. Exportiere sie als Sicherung oder übertrage sie auf ein anderes Gerät. Beim Import werden Antworten zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Automatischer Geräteabgleich folgt mit dem Server. Es ist noch keine Synchronisation eingerichtet.</p></section>`;
@@ -332,6 +358,7 @@ function study() {
   </section></div>`;
 }
 function bind() {
+  if (view === "cards") collectionUI.bind();
   document.querySelectorAll("[data-view]").forEach(
     (b) =>
       (b.onclick = (e) => {
@@ -429,8 +456,43 @@ function bind() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
+  if ($("#import-open")) $("#import-open").onclick = () => $("#import").click();
   if ($("#import")) $("#import").onchange = importData;
   if ($("#add")) $("#add").onclick = addCard;
+}
+function mergeCategoryState(incoming) {
+  if (!incoming || typeof incoming !== "object") return;
+  data.categoryState ||= {};
+  for (const lang of ["zh", "en"]) {
+    const state = incoming[lang];
+    if (
+      !state ||
+      !Number.isFinite(state.updatedAt) ||
+      state.updatedAt <= (data.categoryState[lang]?.updatedAt || 0)
+    )
+      continue;
+    if (
+      ![state.paths, state.order || []].every(
+        (list) =>
+          Array.isArray(list) &&
+          list.length <= 10000 &&
+          list.every(
+            (p) =>
+              typeof p === "string" &&
+              p.length > 0 &&
+              p.length <= 2000 &&
+              p.split("::").length <= 30,
+          ),
+      )
+    )
+      continue;
+    data.categoryState[lang] = {
+      paths: state.paths,
+      order: state.order || [],
+      sort: state.sort === "manual" ? "manual" : "alpha",
+      updatedAt: state.updatedAt,
+    };
+  }
 }
 async function importData(e) {
   try {
@@ -480,6 +542,7 @@ async function importData(e) {
       ...new Map([...data.cards, ...d.cards].map((c) => [c.id, c])).values(),
     ];
     data.events = mergeEvents(data.events, d.events);
+    mergeCategoryState(d.categoryState);
     if (
       d.settings &&
       [5, 10, 15, 20, 30, 50].includes(d.settings.limit) &&
@@ -504,7 +567,12 @@ async function importData(e) {
 }
 function addCard() {
   const dialog = document.createElement("dialog");
-  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>Ein neues Wort</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="150"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="250"></label><label>Pinyin (optional)<input name="pinyin" maxlength="150"></label><label>Kategorie<input name="category" required value="Alltag" maxlength="80" list="categories"><datalist id="categories"><option>Alltag</option><option>Reisen</option><option>Essen & Trinken</option></datalist></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label><label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
+  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>Ein neues Wort</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="150"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="250"></label><label>Pinyin (optional)<input name="pinyin" maxlength="150"></label><label>Kategorie<input name="category" required value="${esc(collectionUI.paths()[0] || "Alltag")}" maxlength="500" list="categories"><datalist id="categories">${collectionUI
+    .paths()
+    .map((path) => `<option value="${esc(path)}"></option>`)
+    .join(
+      "",
+    )}</datalist></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label><label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
   document.body.append(dialog);
   dialog.showModal();
   dialog.addEventListener("close", () => dialog.remove());
@@ -514,6 +582,13 @@ function addCard() {
     const values = Object.fromEntries(new FormData(e.target));
     for (const k in values) values[k] = values[k].trim();
     if (!values.word || !values.meaning || !values.category) return;
+    if (
+      values.category.split("::").some((part) => !part.trim()) ||
+      values.category.split("::").length > 30
+    ) {
+      toast("Bitte einen gültigen Kategorienamen eingeben.");
+      return;
+    }
     data.cards.push({ id: crypto.randomUUID(), ...values });
     save();
     dialog.close();
@@ -545,6 +620,7 @@ window.addEventListener("storage", (e) => {
     try {
       const remote = JSON.parse(e.newValue);
       data.events = mergeEvents(data.events, remote.events);
+      mergeCategoryState(remote.categoryState);
       data.cards = [
         ...new Map(
           [...data.cards, ...remote.cards].map((c) => [c.id, c]),

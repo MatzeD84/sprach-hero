@@ -1,0 +1,313 @@
+import {
+  categoryPaths,
+  categoryTree,
+  parentPath,
+  leafName,
+  within,
+  relocate,
+  removeCategory,
+  reorder,
+} from "./categories.js";
+const esc = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const svg = (body) =>
+  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${body}</svg>`;
+const icons = {
+  edit: svg('<path d="m4 16-1 5 5-1L20 8l-4-4Z"/><path d="m13 7 4 4"/>'),
+  move: svg(
+    '<path d="M12 3v18M3 12h18m-13-5 4-4 4 4M7 8l-4 4 4 4m10-8 4 4-4 4m-9 1 4 4 4-4"/>',
+  ),
+  delete: svg('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>'),
+  more: svg(
+    '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  ),
+  grip: svg('<path d="M8 5h1m6 0h1M8 12h1m6 0h1M8 19h1m6 0h1"/>'),
+};
+export function createCollection(ctx) {
+  const expanded = new Set();
+  let touch = null;
+  const paths = () => categoryPaths(ctx.cards, ctx.state.paths);
+  const commit = (result) => {
+    ctx.commit({
+      ...result,
+      state: { ...result.state, updatedAt: Date.now() },
+    });
+    ctx.render();
+  };
+  function wordRow(c) {
+    const fresh = !ctx.events.some((e) => e.cardId === c.id);
+    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span>${fresh ? '<span class="new-badge">Neu</span>' : '<span class="practiced-label">Geübt</span>'}</article>`;
+  }
+  function render() {
+    const search = ctx.search.trim().toLocaleLowerCase("de");
+    const matches = (c) =>
+      `${c.word} ${c.meaning} ${c.pinyin} ${c.category}`
+        .toLocaleLowerCase("de")
+        .includes(search);
+    const tree = categoryTree(ctx.cards, ctx.events, ctx.state);
+    function branch(nodes, depth = 0) {
+      return nodes
+        .map((n) => {
+          if (
+            search &&
+            !n.path.toLocaleLowerCase("de").includes(search) &&
+            !ctx.cards.some((c) => within(c.category, n.path) && matches(c))
+          )
+            return "";
+          const open = !!search || expanded.has(n.path);
+          const words = ctx.cards.filter(
+            (c) => c.category === n.path && (!search || matches(c)),
+          );
+          return `<div class="category-branch"><div class="category-row" data-category="${esc(n.path)}" style="--depth:${Math.min(depth, 3)}"><div class="category-name"><button class="drag-handle" draggable="false" data-drag="${esc(n.path)}" aria-label="${esc(n.name)} verschieben" title="Ziehen zum Verschieben">${icons.grip}</button><button class="category-toggle" data-toggle="${esc(n.path)}" aria-expanded="${open}" aria-label="${esc(n.name)} ${open ? "zuklappen" : "aufklappen"}"><span class="chevron ${open ? "open" : ""}" aria-hidden="true">›</span><span class="category-title" title="${esc(n.path.replaceAll("::", " / "))}">${esc(n.name)}</span></button></div><span class="category-total" aria-label="${n.total} Karten insgesamt">${n.total}</span><span class="category-new" aria-label="${n.fresh} neue Karten">${n.fresh}</span><div class="category-actions">${["edit", "move", "delete"].map((action) => `<button class="category-icon desktop-action ${action === "delete" ? "danger" : ""}" data-action="${action}" data-path="${esc(n.path)}" aria-label="${esc(n.name)} ${action === "edit" ? "bearbeiten" : action === "move" ? "verschieben" : "löschen"}" title="${action === "edit" ? "Bearbeiten" : action === "move" ? "Verschieben" : "Löschen"}">${icons[action]}</button>`).join("")}<button class="category-icon more-action" data-action="menu" data-path="${esc(n.path)}" aria-label="Aktionen für ${esc(n.name)}">${icons.more}</button></div></div>${open ? `${n.children.length ? branch(n.children, depth + 1) : ""}${words.length ? `<div class="category-words" style="--depth:${Math.min(depth, 3)}">${words.map(wordRow).join("")}</div>` : !n.children.length ? '<p class="category-empty">Noch keine Karten.</p>' : ""}` : ""}</div>`;
+        })
+        .join("");
+    }
+    const rows = branch(tree);
+    const fresh = ctx.cards.filter(
+      (c) => !ctx.events.some((e) => e.cardId === c.id),
+    ).length;
+    return `<div class="page-title"><div><div class="eyebrow">${ctx.languageName()} · DEIN WORTSCHATZ</div><h1>Die Sammlung<span class="green">.</span></h1><p>${ctx.cards.length} Karten · ${fresh} neu · ${paths().length} Kategorien</p></div><div class="collection-add"><button class="secondary" id="add-category">＋ Kategorie</button><button class="primary" id="add">＋ Wort</button></div></div><div class="collection-tools"><input id="search" type="search" placeholder="Kategorien und Wörter suchen …" aria-label="Kategorien und Wörter suchen" value="${esc(ctx.search)}"><select id="category-sort" aria-label="Kategorien sortieren"><option value="alpha" ${ctx.state.sort !== "manual" ? "selected" : ""}>Alphabetisch</option><option value="manual" ${ctx.state.sort === "manual" ? "selected" : ""}>Eigene Reihenfolge</option></select></div><section class="category-table" aria-label="Kategorien"><div class="category-columns"><span>Kategorie</span><span>Gesamt</span><span>Neu</span><span class="actions-heading">Aktionen</span></div><div class="root-drop" data-root-drop>Auf oberste Ebene verschieben</div>${rows || `<div class="empty">${search ? "Keine passenden Kategorien oder Wörter." : "Noch keine Kategorien. Lege deine erste Kategorie an."}</div>`}</section><p class="collection-hint">„Neu“ = noch nie geübt. Übergeordnete Kategorien zählen ihre Unterkategorien mit.</p>`;
+  }
+  function dialog(content) {
+    const d = document.createElement("dialog");
+    d.className = "category-dialog";
+    d.innerHTML = content;
+    document.body.append(d);
+    d.showModal();
+    d.addEventListener("close", () => d.remove());
+    d.querySelectorAll("[data-cancel]").forEach(
+      (b) => (b.onclick = () => d.close()),
+    );
+    return d;
+  }
+  function action(action, path) {
+    if (action === "menu") {
+      const d = dialog(
+        `<div class="section-heading"><h2>${esc(leafName(path))}</h2><button class="round-button" data-cancel aria-label="Schließen">×</button></div><div class="category-menu">${[
+          ["edit", "Bearbeiten"],
+          ["move", "Verschieben"],
+          ["delete", "Löschen"],
+        ]
+          .map(
+            ([id, label]) =>
+              `<button data-menu="${id}" class="${id === "delete" ? "danger" : ""}">${icons[id]}${label}</button>`,
+          )
+          .join("")}</div>`,
+      );
+      d.querySelectorAll("[data-menu]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            d.close();
+            actionHandler(b.dataset.menu, path);
+          }),
+      );
+      return;
+    }
+    actionHandler(action, path);
+  }
+  function actionHandler(action, path = "") {
+    const editing = action === "edit",
+      moving = action === "move",
+      deleting = action === "delete";
+    const all = paths();
+    const parents = all
+      .filter((p) => !path || !within(p, path))
+      .sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+    const options = ["", ...parents]
+      .map(
+        (p) =>
+          `<option value="${esc(p)}" ${p === parentPath(path) ? "selected" : ""}>${p ? esc(p.replaceAll("::", " / ")) : "Oberste Ebene"}</option>`,
+      )
+      .join("");
+    const affected = ctx.cards.filter((c) => within(c.category, path));
+    const title = deleting
+      ? "Kategorie löschen"
+      : moving
+        ? "Kategorie verschieben"
+        : editing
+          ? "Kategorie bearbeiten"
+          : "Neue Kategorie";
+    const d = dialog(
+      `<form><div class="section-heading"><h2>${title}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">×</button></div>${deleting ? `<p><b>${esc(path.replaceAll("::", " / "))}</b> und ihre Unterkategorien entfernen?</p><label>Karten<select name="deletion"><option value="keep">${affected.length} Karten behalten</option><option value="remove">${affected.length} Karten ebenfalls löschen</option></select></label><p class="muted">Behaltene Karten landen in „${esc(parentPath(path).replaceAll("::", " / ") || (path === "Ohne Kategorie" ? "Unsortiert" : "Ohne Kategorie"))}“. Ihr Lernstand bleibt erhalten.</p>` : `${!moving ? `<label>Name<input name="name" value="${editing ? esc(leafName(path)) : ""}" required maxlength="80" autocomplete="off" autofocus></label>` : `<p>${esc(path.replaceAll("::", " / "))}</p>`}<label>Übergeordnete Kategorie<select name="parent">${options}</select></label>${moving ? '<label>Reihenfolge<select name="position"><option value="alpha">Alphabetisch</option><option value="first">An den Anfang</option><option value="last">An das Ende</option></select></label>' : ""}`}<p class="form-error" role="alert"></p><div class="button-group"><button type="button" class="secondary" data-cancel>Abbrechen</button><button class="primary ${deleting ? "delete-confirm" : ""}">${deleting ? "Löschen" : moving ? "Verschieben" : "Speichern"}</button></div></form>`,
+    );
+    d.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      try {
+        let result;
+        if (deleting) {
+          const remove = f.get("deletion") === "remove";
+          result = removeCategory(ctx.cards, ctx.state, path, remove);
+          if (remove) ctx.removeEvents(affected.map((c) => c.id));
+        } else {
+          const name = moving ? leafName(path) : f.get("name").trim();
+          if (!name || name.includes("::"))
+            throw Error("Bitte einen Namen ohne „::“ eingeben.");
+          const destination = [f.get("parent"), name]
+            .filter(Boolean)
+            .join("::");
+          if (destination.split("::").length > 30 || destination.length > 2000)
+            throw Error("Die Kategorienstruktur ist zu tief.");
+          if (path) result = relocate(ctx.cards, ctx.state, path, destination);
+          else {
+            if (all.includes(destination))
+              throw Error("Diese Kategorie gibt es bereits.");
+            result = {
+              cards: ctx.cards,
+              state: { ...ctx.state, paths: [...all, destination] },
+            };
+          }
+          if (moving) {
+            const position = f.get("position");
+            if (position === "alpha")
+              result.state = { ...result.state, sort: "alpha" };
+            else {
+              const order = categoryPaths(
+                result.cards,
+                result.state.paths,
+              ).filter((p) => p !== destination);
+              if (position === "first") order.unshift(destination);
+              else order.push(destination);
+              result.state = { ...result.state, sort: "manual", order };
+            }
+          }
+          expanded.add(destination);
+          if (f.get("parent")) expanded.add(f.get("parent"));
+        }
+        d.close();
+        commit(result);
+      } catch (error) {
+        d.querySelector(".form-error").textContent = error.message;
+      }
+    };
+  }
+  function clearDrop() {
+    document
+      .querySelectorAll(".drop-before,.drop-after,.drop-inside")
+      .forEach((el) =>
+        el.classList.remove("drop-before", "drop-after", "drop-inside"),
+      );
+  }
+  function dropPosition(row, y) {
+    const r = row.getBoundingClientRect(),
+      ratio = (y - r.top) / r.height;
+    return ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside";
+  }
+  function moveTo(source, target, position) {
+    try {
+      if (source === target) return;
+      if (target && within(target, source))
+        throw Error(
+          "Eine Kategorie kann nicht in ihre Unterkategorie verschoben werden.",
+        );
+      const result =
+        position === "inside"
+          ? relocate(
+              ctx.cards,
+              ctx.state,
+              source,
+              [target, leafName(source)].filter(Boolean).join("::"),
+            )
+          : reorder(ctx.cards, ctx.state, source, target, position === "after");
+      if (target) expanded.add(target);
+      commit(result);
+    } catch (error) {
+      ctx.notify(error.message);
+    }
+  }
+  function bind() {
+    document
+      .querySelector("#add-category")
+      ?.addEventListener("click", () => actionHandler("add"));
+    document.querySelector("#category-sort")?.addEventListener("change", (e) =>
+      commit({
+        cards: ctx.cards,
+        state: { ...ctx.state, sort: e.target.value },
+      }),
+    );
+    document.querySelectorAll("[data-toggle]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const p = b.dataset.toggle;
+          expanded.has(p) ? expanded.delete(p) : expanded.add(p);
+          ctx.render();
+        }),
+    );
+    document
+      .querySelectorAll("[data-action]")
+      .forEach(
+        (b) => (b.onclick = () => action(b.dataset.action, b.dataset.path)),
+      );
+    document.querySelectorAll("[data-drag]").forEach((handle) => {
+      handle.onclick = () => actionHandler("move", handle.dataset.drag);
+      handle.onpointerdown = (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        touch = {
+          source: handle.dataset.drag,
+          x: e.clientX,
+          y: e.clientY,
+          started: false,
+          target: null,
+          position: null,
+        };
+        handle.setPointerCapture(e.pointerId);
+      };
+      handle.onpointermove = (e) => {
+        if (!touch) return;
+        if (
+          Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 8 &&
+          !touch.started
+        )
+          return;
+        touch.started = true;
+        document.querySelector(".category-table").classList.add("is-dragging");
+        clearDrop();
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const row = el?.closest("[data-category]");
+        if (row) {
+          touch.target = row.dataset.category;
+          touch.position = dropPosition(row, e.clientY);
+          row.classList.add("drop-" + touch.position);
+        } else if (el?.closest("[data-root-drop]")) {
+          touch.target = "";
+          touch.position = "inside";
+          el.closest("[data-root-drop]").classList.add("drop-inside");
+        } else touch.target = null;
+        if (e.clientY < 85) window.scrollBy(0, -12);
+        if (e.clientY > innerHeight - 100) window.scrollBy(0, 12);
+      };
+      handle.onpointerup = (e) => {
+        if (!touch) return;
+        const t = touch;
+        touch = null;
+        clearDrop();
+        document
+          .querySelector(".category-table")
+          ?.classList.remove("is-dragging");
+        if (t.started) {
+          e.preventDefault();
+          handle.onclick = null;
+          setTimeout(() => {
+            handle.onclick = () => actionHandler("move", handle.dataset.drag);
+          }, 0);
+          if (t.target !== null) moveTo(t.source, t.target, t.position);
+        }
+      };
+      handle.onpointercancel = () => {
+        touch = null;
+        clearDrop();
+        document
+          .querySelector(".category-table")
+          ?.classList.remove("is-dragging");
+      };
+    });
+  }
+  return { render, bind, paths };
+}
