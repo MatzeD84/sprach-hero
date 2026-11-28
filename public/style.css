@@ -232,6 +232,10 @@ main {
 .green {
   color: #598063;
 }
+.dashboard-date {
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
 .date-chip {
   align-self: flex-start;
   margin-top: 36px;
@@ -2229,5 +2233,302 @@ body.studying #notice {
   }
   .auth-card .brand {
     margin-bottom: 30px;
+  }
+}
+/* Mobile workspace: compact chrome, generous reading area, stable touch controls. */
+@media (max-width: 760px) {
+  header {
+    min-height: 64px;
+    height: auto;
+    padding: 8px 16px;
+    gap: 12px;
+  }
+  header > span {
+    min-width: 0;
+    font-size: 0.75rem;
+  }
+  main {
+    padding: 18px 16px calc(84px + env(safe-area-inset-bottom));
+  }
+  .page-title {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+  }
+  .page-title .eyebrow {
+    margin-bottom: 8px;
+  }
+  .page-title p {
+    margin-top: 10px;
+  }
+  .dashboard-date {
+    display: none;
+  }
+  .date-chip {
+    font-size: 0.75rem;
+  }
+  .hero {
+    min-height: 0;
+  }
+  .hero-copy {
+    width: 100%;
+    padding: 20px;
+  }
+  .hero h2 {
+    max-width: none;
+    font-size: 1.5rem;
+    margin-top: 12px;
+  }
+  .hero p {
+    max-width: none;
+    font-size: 0.875rem;
+    margin-bottom: 18px;
+  }
+  .hero-art,
+  .hero-small,
+  .tip,
+  .workspace > footer {
+    display: none;
+  }
+  .hero .primary {
+    min-height: 46px;
+    padding: 12px 18px;
+  }
+  .stats {
+    padding: 14px 0;
+    margin: 14px 0 20px;
+  }
+  .stats > div {
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .stats b {
+    font-size: 1.4rem;
+  }
+  .language-card {
+    padding: 16px;
+  }
+  .language-top {
+    margin-bottom: 10px;
+  }
+  .language-card p {
+    min-height: 0;
+    margin: 8px 0;
+  }
+  .language-bottom {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .section-heading {
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .mobile-nav {
+    padding: 4px 8px max(4px, env(safe-area-inset-bottom));
+  }
+  .mobile-nav .nav-item {
+    min-width: 0;
+    flex: 1;
+    min-height: 48px;
+    padding: 5px 10px;
+  }
+  .mobile-nav .nav-item > span {
+    font-size: 1.1rem;
+  }
+  .settings-tabs {
+    margin-bottom: 18px;
+  }
+  .settings-tabs button {
+    padding: 11px 14px;
+    min-height: 44px;
+  }
+  .settings-card {
+    padding: 18px 16px;
+    margin-bottom: 16px;
+  }
+  .settings-card label {
+    margin-bottom: 18px;
+  }
+  .page-title .eyebrow,
+  .page-title:has(+ .settings-tabs) p {
+    display: none;
+  }
+  .settings-card h3 {
+    font-size: 1rem;
+    margin: 18px 0 12px;
+  }
+  .category-columns {
+    display: none;
+  }
+  .category-total:after,
+  .category-new:after,
+  .category-due:after {
+    display: inline;
+    margin: 0 0 0 4px;
+    font-size: 0.65rem;
+  }
+  .settings-card label > span {
+    margin: 5px 0 8px;
+  }
+  .security-subsection {
+    margin-top: 22px;
+    padding-top: 20px;
+  }
+  .collection-tools {
+    gap: 10px;
+  }
+  .collection-add {
+    gap: 8px;
+  }
+  .collection-add button {
+    padding: 10px;
+    min-height: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  dialog {
+    padding: 18px;
+    width: calc(100% - 20px);
+    max-width: 520px;
+    max-height: calc(100dvh - 20px);
+  }
+  .auth-card label {
+    margin-bottom: 0;
+  }
+  .auth-card form {
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .auth-card .brand {
+    margin-bottom: 24px;
+  }
+  .auth-hint {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1100px) {
+  .study-overlay {
+    padding: 0;
+    height: 100dvh;
+    overflow: hidden;
+    background: #fafbf6;
+    backdrop-filter: none;
+  }
+  .study-panel.compact-study,
+  .study-panel.finished {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: max(10px, env(safe-area-inset-top))
+      max(14px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
+  }
+  .compact-study .study-top {
+    gap: 8px;
+  }
+  .compact-study .study-actions .round-button {
+    width: 44px;
+    height: 44px;
+  }
+  .compact-study .study-progress {
+    margin-top: 8px;
+  }
+  .compact-study .study-content {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .compact-study .study-content::before,
+  .compact-study .study-content::after {
+    content: "";
+    flex: 1 0 0;
+  }
+  .compact-study .study-content > * {
+    flex-shrink: 0;
+  }
+  .compact-study .flash-word {
+    font-size: clamp(1.75rem, 9vw, 2.7rem);
+  }
+  .compact-study .answer {
+    margin-top: 18px;
+    padding-top: 16px;
+  }
+  .compact-study .answer h2 {
+    font-size: clamp(1.45rem, 7vw, 2rem);
+  }
+  .compact-study .example {
+    margin-top: 14px;
+    padding: 12px;
+  }
+  .compact-study .study-controls {
+    padding-top: 8px;
+  }
+  .compact-study .ratings button {
+    min-height: 56px;
+    padding: 9px 4px;
+    gap: 4px;
+  }
+  .compact-study .ratings span {
+    font-size: 0.75rem;
+  }
+  .compact-study .reveal {
+    min-height: 48px;
+  }
+  .study-panel .undo-rating {
+    min-height: 40px;
+    padding: 8px;
+    margin-top: 4px;
+    font-size: 0.75rem;
+  }
+  .study-panel .undo-rating:disabled {
+    display: none;
+  }
+  .study-panel.finished {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+  }
+  .study-panel.finished h2,
+  .study-panel.finished p {
+    margin: 0;
+  }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  .compact-study .study-content {
+    padding: 8px 0;
+  }
+  .compact-study .flash-word {
+    font-size: 1.6rem;
+  }
+  .compact-study .answer {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .compact-study .answer h2 {
+    font-size: 1.4rem;
+  }
+  .compact-study .example {
+    margin-top: 8px;
+    padding: 8px 10px;
+  }
+  .compact-study .example p {
+    font-size: 0.9rem;
+  }
+  .compact-study .ratings button {
+    min-height: 48px;
   }
 }

@@ -1,5 +1,9 @@
 ﻿# Projektregeln
 
+## Production nur auf ausdrückliche Anweisung
+
+Änderungen künftig ausschließlich lokal vorbereiten und prüfen. Nicht eigenständig auf Production veröffentlichen oder einen Production-Deploy auslösen. Da Hostinger den GitHub-Branch `main` automatisch bereitstellt, dürfen auch Pushes auf `main` nur auf ausdrückliche Anweisung des Nutzers erfolgen. Ein Auftrag zur Implementierung oder Korrektur allein ist keine Freigabe zur Veröffentlichung. Lokale Änderungen und lokale Git-Commits sind weiterhin erlaubt.
+
 ## Veröffentlichung und vertrauliche Daten
 
 Dieses Repository soll später öffentlich veröffentlicht werden. Niemals Zugangsdaten oder sicherheitskritische Informationen in Git aufnehmen: insbesondere keine API-Schlüssel, Tokens, Passwörter, privaten Schlüssel, echten .env-Dateien, Datenbank-Dumps, privaten Backups oder persönlichen Lernstand-Exporte.
