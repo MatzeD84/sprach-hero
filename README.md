@@ -22,7 +22,7 @@ Nach Anmeldung werden Karten, Kategorien, Einstellungen und Bewertungen mit MySQ
 
 Docker betreibt zwei Dienste: die Node.js-22-Anwendung und MySQL 8.4. Das Backend, die API, das Schema, die Migrationen und die Browseranwendung sind dieselben Quellen, die später online laufen. Es gibt keinen separaten Demo-Datenspeicher. Unterschiede betreffen nur die Umgebung: Domain, HTTPS, Datenbankadresse und Zugangsdaten.
 
-Für Hostinger wird ein Tarif mit Node.js-Unterstützung benötigt. Die vorhandene Hostinger-Umgebung wurde noch nicht geprüft oder verändert. Vor dem Deployment müssen Node-Version, MySQL-Version, Umgebungsvariablen und HTTPS mit dem tatsächlichen Tarif abgeglichen werden. Offizielle Referenzen: [Node.js auf Hostinger](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/), [MySQL-Anbindung](https://www.hostinger.com/support/connecting-a-hostinger-mysql-database-to-a-node-js-application/).
+Die Produktionsanwendung läuft unter https://sprach-hero.matzeverse.de im vorhandenen Hostinger-Business-Tarif mit Node.js 22, separater MySQL-kompatibler Datenbank und HTTPS. GitHub-Pushes nach `main` werden automatisch bereitgestellt. Details: [Deployment](docs/deployment.md).
 
 Der spätere Betrieb benötigt `NODE_ENV=production` und `APP_ORIGIN=https://deine-domain.example`; Cookies werden dann ausschließlich über HTTPS gesetzt. Die Datenbank wird über `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` konfiguriert; bei Bedarf unterstützt `DB_SSL=true` verifizierte TLS-Verbindungen. Zugangsdaten gehören in die Hosting-Umgebung, niemals in Git. `.env.example` enthält nur Platzhalter. Beim ersten Start wird das konfigurierte persönliche Konto angelegt; es gibt keine öffentliche Registrierung.
 
@@ -30,12 +30,18 @@ Der spätere Betrieb benötigt `NODE_ENV=production` und `APP_ORIGIN=https://dei
 
 - **MySQL:** zentrale, relationale Speicherung; Tabellen für Nutzer, Sitzungen, Karten, Kategorien, Bewertungen, Rücknahmen und Synchronisationsstände.
 - **Docker-Volume `mysql-data`:** bleibt bei Neustarts, Container-Neuerstellung und `docker compose down` erhalten. `docker compose down -v` würde den Datenbank-Speicher löschen und ist kein normaler Stop-Befehl.
-- **IndexedDB:** dauerhafter Browser-Cache und Warteschlange unbestätigter Änderungen. Ohne Anmeldung oder Netzwerk kann weiter gelernt werden. Synchronisation erfolgt nach Anmeldung, bei Rückkehr ins Netz, beim Fokuswechsel und regelmäßig bei sichtbarer App.
+- **IndexedDB:** dauerhafter Browser-Cache und Warteschlange unbestätigter Änderungen. Mit einer zuvor bestätigten, noch gültigen Anmeldung kann offline weiter gelernt werden. Ohne gültige Anmeldung erscheint ausschließlich die Anmeldeseite. Synchronisation erfolgt bei Rückkehr ins Netz, beim Fokuswechsel und regelmäßig bei sichtbarer App.
 - **Konflikte:** unabhängige Änderungen werden zusammengeführt. Bei widersprüchlichen Kartenänderungen entscheidet der Nutzer in den Einstellungen, welche Seite bevorzugt wird. Veraltete Schreibstände werden serverseitig mit HTTP 409 abgewiesen.
 - **Löschungen und Rücknahmen:** Löschmarkierungen und Rücknahme-IDs verhindern, dass normale Offline-Synchronisation alte Daten unbemerkt wiederherstellt. Ein ausdrücklich importiertes altes Backup kann weiterhin Karten wiederherstellen.
-- **Geräte:** derselbe App-Zugang und dieselbe erreichbare Server-Adresse auf beiden Geräten. Lokal wird die App nur an `127.0.0.1` veröffentlicht, die Datenbank gar nicht. Ein Smartphone erreicht diese lokale Adresse nicht; dafür folgt später eine HTTPS-Adresse auf Hostinger.
+- **Geräte:** derselbe App-Zugang und dieselbe Online-Adresse auf beiden Geräten. Lokal wird die App nur an `127.0.0.1` veröffentlicht, die Datenbank gar nicht. Ein Smartphone verwendet die HTTPS-Adresse auf Hostinger.
 
 Nach einem vollständigen Onlinebesuch ist die App-Shell offline nutzbar. Die Browserdaten sind an Profil und Origin gebunden; Löschen der Browserdaten entfernt unübertragene Änderungen. Der Offline-Cache bleibt auch beim Abmelden auf dem Gerät. Für ein anderes Konto sollte ein separates Browserprofil verwendet werden.
+
+## Anmeldung und Passkeys
+
+Die Anmeldeseite schützt Dashboard, Sammlung, Einstellungen und Lernrunden. „Angemeldet bleiben“ hält die Sitzung bis zu 30 Tage; ohne diese Auswahl gilt ein Browser-Sitzungscookie mit höchstens zwölf Stunden Laufzeit. Abmelden sperrt die Oberfläche sofort, auch offline und in anderen geöffneten Tabs. Eine offline vorgemerkte Abmeldung wird beim nächsten Kontakt mit dem Server nachgeholt.
+
+Unter **Einstellungen → Anmeldung & Passkeys** lassen sich mehrere Passkeys hinzufügen und entfernen. Beide Aktionen erfordern erneut das Passwort. Auf Handy und Laptop kann jeweils ein eigener Passkey eingerichtet werden. Das System bietet Fingerabdruck, Gesichtserkennung oder Windows Hello an; die Website kann keine bestimmte Entsperrmethode erzwingen. Passkeys sind an die konkrete Domain gebunden, lokale Passkeys gelten daher nicht auf der Online-Adresse. Details und Sicherheitsgrenzen: [Anmeldung](docs/authentication.md).
 
 ## Datenbank und Migrationen
 
@@ -72,7 +78,7 @@ npm run test:db
 
 Der zweite Befehl benötigt laufende Docker-Dienste. Er verwendet nur temporäre Testkonten und räumt sie wieder auf. Es werden keine Zugangsdaten ausgegeben.
 
-Geprüft: 33 automatisierte Tests für Lernlogik, Kategorien und Zusammenführung sowie 16 reale Datenbank-/API-Prüfungen. Chrome-Prüfungen: Migration des bisherigen Browserstands nach MySQL, zwei getrennte Browserprofile, parallele Tabs, schnelle Bewertungen während laufender Übertragung, Offline-Änderung und Neuladen bei gestopptem Backend, anschließende Übertragung, bewusste Konfliktentscheidung und Wiederaufnahme nach verlorener Server-Bestätigung. Reale Smartphones und der tatsächliche Hostinger-Betrieb müssen später separat geprüft werden.
+Geprüft: 32 automatisierte Tests für Lernlogik, Kategorien und Zusammenführung, 16 reale Datenbank-/API-Prüfungen und 23 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
 
 ## Lernen und weitere Entwicklung
 

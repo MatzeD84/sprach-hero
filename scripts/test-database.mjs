@@ -21,3 +21,12 @@ await run([
   "node",
   "/tmp/sprach-hero-database.integration.mjs",
 ]);
+await run(["compose", "cp", "tests/.", "app:/app/tests"]);
+await run([
+  "compose",
+  "exec",
+  "-T",
+  "app",
+  "node",
+  "/app/tests/auth.integration.mjs",
+]);

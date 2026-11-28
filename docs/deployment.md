@@ -18,6 +18,6 @@ Live geprüft: Startseite und `/api/health` antworten mit HTTP 200, die Datenban
 
 ## Veröffentlichung prüfen
 
-Vor dem Push `npm test` und für Datenbankänderungen `npm run test:db` ausführen. Danach nach `main` pushen. Bei aktiver Git-Verbindung baut Hostinger automatisch; den tatsächlich bereitgestellten Commit im Deployment-Status kontrollieren. Die Datenbank bleibt unabhängig von Code-Deployments bestehen.
+Nach Änderungen öffentlicher Assets `npm run assets:version` ausführen. Inhaltsversionen an Stylesheets und Modulimporten sowie der Service-Worker-Cache verhindern veraltete Browserdateien. Vor dem Push `npm run assets:check`, `npm test` und für Datenbankänderungen `npm run test:db` ausführen. Danach nach `main` pushen. Bei aktiver Git-Verbindung baut Hostinger automatisch; den tatsächlich bereitgestellten Commit im Deployment-Status kontrollieren. Die Datenbank bleibt unabhängig von Code-Deployments bestehen.
 
 Nach dem ersten erfolgreichen Build HTTPS, HTTP-Weiterleitung, `/api/health`, geschützten Zugriff auf `/api/state`, Anmeldung und Offline-Abgleich im Browser prüfen. Außerdem sicherstellen, dass Quelldateien, Migrationen und Konfigurationen öffentlich nicht abrufbar sind. Vor größeren Migrationen ein separates Datenbankbackup erstellen; Git ist kein Datenbankbackup.

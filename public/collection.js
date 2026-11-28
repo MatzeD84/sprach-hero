@@ -7,7 +7,7 @@ import {
   relocate,
   removeCategory,
   reorder,
-} from "./categories.js";
+} from "./categories.js?v=d650c717a40c9c53";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,

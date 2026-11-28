@@ -48,7 +48,7 @@ try {
     second = await ensureOwner(pool, name2, passwordHash);
   users.push(first.id, second.id);
   for (const n of [name, name2])
-    buckets.push(createHash("sha256").update(`127.0.0.1\0${n}`).digest("hex"));
+    buckets.push(createHash("sha256").update(`127.0.0.1\0password:${n}`).digest("hex"));
   assert.equal((await api("/api/state")).response.status, 401);
   check("Lernstände erfordern Anmeldung");
   assert.equal(
@@ -208,7 +208,7 @@ try {
   check("Abmelden entwertet die Serversitzung");
   const limitedName = name + "-limited";
   buckets.push(
-    createHash("sha256").update(`127.0.0.1\0${limitedName}`).digest("hex"),
+    createHash("sha256").update(`127.0.0.1\0password:${limitedName}`).digest("hex"),
   );
   for (let attempt = 0; attempt < 5; attempt++)
     assert.equal(

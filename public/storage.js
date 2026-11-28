@@ -1,4 +1,4 @@
-import { normalizeState, mergeStates, equal } from "./state.js";
+import { normalizeState, mergeStates, equal } from "./state.js?v=fb4dad21984303a8";
 const clone = (value) => structuredClone(value);
 function database() {
   return new Promise((resolve, reject) => {
@@ -13,6 +13,8 @@ export async function openStorage({ legacy, fallback }) {
   let saveGeneration = 0,
     record,
     user = null,
+    authChecked = false,
+    activeGrant = null,
     currentStatus = "checking",
     onData = () => {},
     onStatus = () => {},
@@ -59,6 +61,25 @@ export async function openStorage({ legacy, fallback }) {
         lastSync: 0,
       },
   );
+  activeGrant = record.authGrant || null;
+  const allowed = () =>
+    authChecked &&
+    activeGrant?.expiresAt > Date.now() &&
+    activeGrant.user?.id === record.ownerId &&
+    !record.logoutPending;
+  async function setGrant(result) {
+    authChecked = true;
+    user = result.user || null;
+    activeGrant = user ? { user, expiresAt: result.expiresAt } : null;
+    const next = await enqueue(() =>
+      transact((latest) => ({
+        ...latest,
+        authGrant: result.persistent && activeGrant ? activeGrant : null,
+        seq: latest.seq + 1,
+      })),
+    );
+    adopt(next);
+  }
   const status = (next) => {
     currentStatus = next === "saved" && record.dirty ? "local" : next;
     onStatus();
@@ -98,6 +119,7 @@ export async function openStorage({ legacy, fallback }) {
     return { response, result };
   }
   async function save(snapshot) {
+    if (!allowed()) throw Error("Bitte zuerst anmelden.");
     const local = normalizeState(snapshot),
       previous = clone(record.data),
       generation = ++saveGeneration;
@@ -135,15 +157,41 @@ export async function openStorage({ legacy, fallback }) {
   }
   async function synchronize() {
     await queue;
+    if (record.logoutPending) {
+      try {
+        const { response } = await api("/auth/logout", {
+          method: "POST",
+          body: "{}",
+        });
+        if (!response.ok) throw Error("Abmelden fehlgeschlagen.");
+        adopt(
+          await enqueue(() =>
+            transact((latest) => ({
+              ...latest,
+              logoutPending: false,
+              authGrant: null,
+              seq: latest.seq + 1,
+            })),
+          ),
+        );
+      } catch {
+        authChecked = true;
+        activeGrant = null;
+        status("login");
+        return;
+      }
+    }
     let authentication;
     try {
       authentication = await api("/auth/me");
     } catch {
+      authChecked = true;
+      if (allowed()) user = activeGrant.user;
       status("offline");
       return;
     }
     if (authentication.response.status === 401 || !authentication.result.user) {
-      user = null;
+      await setGrant({ user: null });
       status("login");
       return;
     }
@@ -151,7 +199,7 @@ export async function openStorage({ legacy, fallback }) {
       status("error");
       return;
     }
-    user = authentication.result.user;
+    await setGrant(authentication.result);
     await queue;
     const stored = await transact();
     if (stored.ownerId && stored.ownerId !== user.id) {
@@ -181,7 +229,7 @@ export async function openStorage({ legacy, fallback }) {
       }
       const pulled = await api("/state");
       if (pulled.response.status === 401) {
-        user = null;
+        await setGrant({ user: null });
         status("login");
         return;
       }
@@ -222,7 +270,7 @@ export async function openStorage({ legacy, fallback }) {
         });
         if (pushed.response.status === 409) continue;
         if (pushed.response.status === 401) {
-          user = null;
+          await setGrant({ user: null });
           status("login");
           return;
         }
@@ -302,13 +350,16 @@ export async function openStorage({ legacy, fallback }) {
       });
     return running;
   }
-  async function login(username, password) {
+  async function login(username, password, remember = true) {
+    if (record.logoutPending) await sync();
+    if (record.logoutPending)
+      throw Error("Bitte zum Anmelden die Internetverbindung herstellen.");
     const { response, result } = await api("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, remember }),
     });
     if (!response.ok) throw Error(result.error || "Anmeldung fehlgeschlagen.");
-    user = result.user;
+    await setGrant(result);
     await sync();
     if (currentStatus === "account")
       throw Error(
@@ -318,17 +369,22 @@ export async function openStorage({ legacy, fallback }) {
   }
   async function logout() {
     await queue;
-    if (record.dirty || record.conflict)
-      throw Error(
-        "Bitte zuerst offene Änderungen synchronisieren oder exportieren.",
-      );
-    const { response } = await api("/auth/logout", {
-      method: "POST",
-      body: "{}",
-    });
-    if (!response.ok) throw Error("Abmelden fehlgeschlagen.");
     user = null;
+    activeGrant = null;
+    authChecked = true;
+    adopt(
+      await enqueue(() =>
+        transact((latest) => ({
+          ...latest,
+          authGrant: null,
+          logoutPending: true,
+          seq: latest.seq + 1,
+        })),
+      ),
+    );
+    channel?.postMessage({ loggedOut: true });
     status("login");
+    await sync();
   }
   async function resolve(preference) {
     await enqueue(async () => {
@@ -353,14 +409,38 @@ export async function openStorage({ legacy, fallback }) {
     await sync();
   }
   if (channel)
-    channel.onmessage = async () => {
+    channel.onmessage = async ({ data: message }) => {
+      if (message.loggedOut) {
+        user = null;
+        activeGrant = null;
+        authChecked = true;
+        onStatus();
+      }
       await queue;
       const latest = await transact();
       adopt(latest);
+      if (!latest.authGrant && !user) activeGrant = null;
+      if (message.loggedOut) {
+        status("login");
+        return;
+      }
       if (latest.conflict) status("conflict");
       else if (latest.dirty) status("local");
     };
   return {
+    get unlocked() {
+      return !!allowed();
+    },
+    get authChecked() {
+      return authChecked;
+    },
+    async passkeyLogin() {
+      if (record.logoutPending) await sync();
+      if (record.logoutPending)
+        throw Error("Bitte zuerst die Internetverbindung herstellen.");
+      await sync();
+      if (!allowed()) throw Error("Anmeldung konnte nicht bestaetigt werden.");
+    },
     get data() {
       return clone(record.data);
     },

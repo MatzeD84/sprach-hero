@@ -1,15 +1,16 @@
-import { normalizeState } from "./state.js";
-import { openStorage } from "./storage.js";
-import { defaults } from "./data.js";
+import { createAuthUI } from "./auth-ui.js?v=ae4240643d219c24";
+import { normalizeState } from "./state.js?v=fb4dad21984303a8";
+import { openStorage } from "./storage.js?v=92283ff3995d7ce3";
+import { defaults } from "./data.js?v=8c8d6a8296790f25";
 import {
   pendingRetryIds,
   newSession,
   rateSession,
   undoSession,
-} from "./session.js";
-import { createCollection } from "./collection.js";
-import { createSpeaker } from "./speech.js";
-import { dayKey, schedule, mergeEvents, progressFrom } from "./learning.js";
+} from "./session.js?v=98d699cffc110913";
+import { createCollection } from "./collection.js?v=ed5994485ae76936";
+import { createSpeaker } from "./speech.js?v=840aee94c1f5442a";
+import { dayKey, schedule, mergeEvents, progressFrom } from "./learning.js?v=edb1e99cb48a02ab";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -167,11 +168,31 @@ function nav() {
     )
     .join("")}</nav>`;
 }
+let renderedAccess = null;
+const authUI = createAuthUI({ storage, render, notify: toast });
+function accessState() {
+  return storage.unlocked
+    ? "open"
+    : storage.authChecked
+      ? "locked"
+      : "checking";
+}
 function render() {
+  renderedAccess = accessState();
+  if (renderedAccess !== "open") {
+    speaker.cancel();
+    session = null;
+    document.querySelectorAll("dialog").forEach((dialog) => dialog.remove());
+    document.body.classList.remove("studying");
+    $("#app").innerHTML = authUI.gate(renderedAccess === "checking");
+    authUI.bindGate();
+    return;
+  }
   const count = today().length;
   $("#app").innerHTML =
     `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/icon.svg" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><span id="sync-status" class="sync-label">${esc(storage.label)}</span><button class="avatar" id="account-button" aria-label="Anmeldung und Synchronisation" title="Anmeldung und Synchronisation">${storage.user ? "Du" : "⇄"}</button></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
   bind();
+  if (view === "settings") authUI.bindSettings();
   if (session) {
     document
       .querySelectorAll(".sidebar,.workspace,.mobile-nav")
@@ -209,6 +230,10 @@ function connectionSettings() {
   return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="secondary" id="sync-now">Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
 }
 function updateConnectionStatus() {
+  if (renderedAccess !== accessState()) {
+    render();
+    return;
+  }
   document.querySelectorAll(".sync-label").forEach((el) => {
     el.textContent = storage.label;
     el.dataset.status = storage.status;
@@ -228,28 +253,11 @@ function updateConnectionStatus() {
       : "Melde dich auf beiden Geräten mit demselben Zugang an.";
 }
 function openLogin() {
-  const dialog = cardDialog(
-    `<form id="login-form"><div class="section-heading"><h2>Dein Lernstand, überall</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">×</button></div><p class="muted">Melde dich an, um Karten und Fortschritt mit deiner Datenbank abzugleichen. Offline-Lernen bleibt möglich.</p><label>Benutzername<input name="username" required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Passwort<input name="password" type="password" required maxlength="256" autocomplete="current-password"></label><p class="form-error" role="alert"></p><button class="primary">Anmelden</button></form>`,
-  );
-  dialog.querySelector("form").onsubmit = async (e) => {
-    e.preventDefault();
-    const values = new FormData(e.target),
-      button = e.target.querySelector("button.primary");
-    button.disabled = true;
-    try {
-      await storage.login(values.get("username"), values.get("password"));
-      e.target.reset();
-      dialog.close();
-      render();
-      toast("Angemeldet.");
-    } catch (error) {
-      dialog.querySelector(".form-error").textContent = error.message;
-      button.disabled = false;
-    }
-  };
+  view = "settings";
+  render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form>${connectionSettings()}<section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form>${authUI.settings()}${connectionSettings()}<section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`;
 }
 function start(category = null) {
   speaker.cancel();

@@ -1,13 +1,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import {
-  randomBytes,
-  createHash,
-  scrypt as scryptCallback,
-  timingSafeEqual,
-} from "node:crypto";
-import { promisify } from "node:util";
+import { createAuth } from "./db/auth.mjs";
 import {
   createPool,
   migrate,
@@ -15,8 +9,6 @@ import {
   getState,
   putState,
 } from "./db/repository.mjs";
-const scrypt = promisify(scryptCallback),
-  hash = (value) => createHash("sha256").update(value).digest("hex");
 const production = process.env.NODE_ENV === "production";
 const origin = process.env.APP_ORIGIN || "http://localhost:3000";
 if (production && !origin.startsWith("https://"))
@@ -45,8 +37,6 @@ const types = {
   ".svg": "image/svg+xml",
   ".webmanifest": "application/manifest+json",
 };
-const cookieName = production ? "__Host-sprach_hero" : "sprach_hero";
-const ttl = 14 * 86400000;
 function send(res, status, data, extra = {}) {
   res
     .writeHead(status, {
@@ -69,103 +59,16 @@ async function body(req, max = 16 * 1024 * 1024) {
     chunks.push(chunk);
   }
   try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw Error();
+    return value;
   } catch {
     const error = Error("Ungültiges JSON.");
     error.status = 400;
     throw error;
   }
 }
-function setCookie(token, maxAge = ttl / 1000) {
-  return `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${production ? "; Secure" : ""}`;
-}
-function tokenFrom(req) {
-  const value = req.headers.cookie
-    ?.split(";")
-    .map((s) => s.trim())
-    .find((s) => s.startsWith(cookieName + "="))
-    ?.slice(cookieName.length + 1);
-  return /^[a-zA-Z0-9_-]{43}$/.test(value || "") ? value : null;
-}
-async function authenticate(req) {
-  const token = tokenFrom(req);
-  if (!token) return null;
-  const [[session]] = await pool.execute(
-    "SELECT u.id,u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?",
-    [hash(token), Date.now()],
-  );
-  return session || null;
-}
-async function verify(password, passwordHash) {
-  const [, salt, key] = passwordHash.split(":");
-  const candidate = await scrypt(password, salt, 64);
-  return timingSafeEqual(candidate, Buffer.from(key, "hex"));
-}
-let passwordChecks = 0;
-async function login(req, res) {
-  const input = await body(req, 8192);
-  if (
-    typeof input.username !== "string" ||
-    input.username.length > 64 ||
-    typeof input.password !== "string" ||
-    input.password.length > 256
-  )
-    return send(res, 400, { error: "Benutzername und Passwort erforderlich." });
-  const bucket = hash(
-      `${req.socket.remoteAddress}\0${input.username.toLowerCase()}`,
-    ),
-    now = Date.now(),
-    cutoff = now - 15 * 60000;
-  const [[limit]] = await pool.execute(
-    "SELECT failures,window_started_at FROM login_limits WHERE bucket=?",
-    [bucket],
-  );
-  if (limit && limit.failures >= 5 && Number(limit.window_started_at) > cutoff)
-    return send(res, 429, {
-      error: "Zu viele Anmeldeversuche. Bitte später erneut versuchen.",
-    });
-  const [[user]] = await pool.execute(
-    "SELECT id,username,password_hash FROM users WHERE username=?",
-    [input.username],
-  );
-  if (passwordChecks >= 4)
-    return send(res, 429, {
-      error: "Anmeldung ist gerade ausgelastet. Bitte kurz warten.",
-    });
-  let valid;
-  passwordChecks++;
-  try {
-    valid = await verify(
-      input.password,
-      user?.password_hash || process.env.OWNER_PASSWORD_HASH,
-    );
-  } finally {
-    passwordChecks--;
-  }
-
-  if (!user || !valid) {
-    await pool.execute(
-      "INSERT INTO login_limits(bucket,failures,window_started_at) VALUES(?,1,?) ON DUPLICATE KEY UPDATE failures=IF(window_started_at<?,1,failures+1),window_started_at=IF(window_started_at<?,?,window_started_at)",
-      [bucket, now, cutoff, cutoff, now],
-    );
-    return send(res, 401, {
-      error: "Benutzername oder Passwort stimmt nicht.",
-    });
-  }
-  await pool.execute("DELETE FROM login_limits WHERE bucket=?", [bucket]);
-  await pool.execute("DELETE FROM sessions WHERE expires_at<?", [now]);
-  const token = randomBytes(32).toString("base64url");
-  await pool.execute(
-    "INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)",
-    [hash(token), user.id, now + ttl, now],
-  );
-  send(
-    res,
-    200,
-    { user: { id: user.id, username: user.username } },
-    { "Set-Cookie": setCookie(token) },
-  );
-}
+const auth = createAuth({ pool, origin, production, send, body });
 const server = http.createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "same-origin");
@@ -190,20 +93,11 @@ const server = http.createServer(async (req, res) => {
         return send(res, 403, { error: "Anfrage nicht erlaubt." });
       if (url.pathname === "/api/health" && req.method === "GET") {
         await pool.query("SELECT 1");
-        return send(res, 200, { ok: true, database: "mysql", schema: 2 });
+        return send(res, 200, { ok: true, database: "mysql", schema: 3 });
       }
-      if (url.pathname === "/api/auth/login" && req.method === "POST")
-        return await login(req, res);
-      const user = await authenticate(req);
-      if (url.pathname === "/api/auth/me" && req.method === "GET")
-        return send(res, 200, { user });
+      if (await auth.route(req, res, url.pathname)) return;
+      const user = await auth.authenticate(req);
       if (!user) return send(res, 401, { error: "Bitte anmelden." });
-      if (url.pathname === "/api/auth/logout" && req.method === "POST") {
-        await pool.execute("DELETE FROM sessions WHERE token_hash=?", [
-          hash(tokenFrom(req)),
-        ]);
-        return send(res, 200, { ok: true }, { "Set-Cookie": setCookie("", 0) });
-      }
       if (url.pathname === "/api/state" && req.method === "GET")
         return send(res, 200, await getState(pool, user.id));
       if (url.pathname === "/api/state" && req.method === "PUT") {

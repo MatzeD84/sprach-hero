@@ -40,6 +40,10 @@ Lernphase, Wiederholungstermin und offene Nochmal-Karten werden aus den gültige
 - `POST /api/auth/login`: Anmeldung; setzt HttpOnly-/SameSite-Sitzungscookie.
 - `GET /api/auth/me`: aktuell angemeldetes Konto oder `null`.
 - `POST /api/auth/logout`: Serversitzung entwerten.
+- `GET /api/auth/passkeys`: eigene Passkeys verwalten; nur angemeldet.
+- `POST /api/auth/passkeys/register/options` und `/verify`: passwortbestätigte Registrierung.
+- `POST /api/auth/passkeys/login/options` und `/verify`: Anmeldung mit WebAuthn.
+- `DELETE /api/auth/passkeys`: nach Passwortbestätigung entfernen und andere Sitzungen sperren.
 - `GET /api/state`: konsistenter Lernstand und Revision des angemeldeten Kontos.
 - `PUT /api/state`: `{baseRevision, state}`. Validieren, aktuelle Revision sperren und vergleichen, Änderungen atomar schreiben, neue Revision zurückgeben. Veraltete Änderungen erhalten HTTP 409. Identischer erneut gesendeter Stand bleibt ohne zusätzliche Revision oder doppelte Bewertung.
 
