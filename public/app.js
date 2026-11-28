@@ -1,4 +1,4 @@
-﻿import { dayKey, schedule, mergeEvents, progressFrom } from "./learning.js";
+import { dayKey, schedule, mergeEvents, progressFrom } from "./learning.js";
 const seeds = [
   [
     "en-1",
@@ -135,7 +135,7 @@ const defaults = () => ({
   version: 1,
   cards: seeds,
   events: [],
-  settings: { limit: 15, intervals: [1, 3, 7, 21] },
+  settings: { language: "zh", limit: 15, intervals: [1, 3, 7, 21] },
   settingsAt: 0,
 });
 let data;
@@ -144,8 +144,14 @@ try {
 } catch {
   data = defaults();
 }
+data.settings.language = ["zh", "en"].includes(data.settings.language)
+  ? data.settings.language
+  : "zh";
+const activeLanguage = () => data.settings.language;
+const languageName = () =>
+  activeLanguage() === "zh" ? "Chinesisch" : "Englisch";
+const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
 let view = "home",
-  filter = "all",
   search = "",
   session = null,
   revealed = false,
@@ -174,8 +180,13 @@ function toast(message) {
   setTimeout(() => ($("#notice").textContent = ""), 4500);
 }
 const progress = () => progressFrom(data.events, data.settings.intervals);
-const today = () => data.events.filter((e) => dayKey(e.at) === dayKey());
-function eligible(lang = "all") {
+const today = () => {
+  const ids = new Set(activeCards().map((c) => c.id));
+  return data.events.filter(
+    (e) => ids.has(e.cardId) && dayKey(e.at) === dayKey(),
+  );
+};
+function eligible(lang = activeLanguage()) {
   const p = progress();
   return data.cards
     .filter(
@@ -203,7 +214,7 @@ function nav() {
 function render() {
   const count = today().length;
   $("#app").innerHTML =
-    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/icon.svg" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Lokal auf diesem Gerät"}</div></aside><div class="workspace"><header><span>Dein täglicher Wortschatz</span><div class="header-right"><span>${!navigator.onLine ? "Du bist offline" : offlineReady ? "Offline verfügbar" : "Offline-Speicher wird vorbereitet"}</span><span class="avatar">Du</span></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Lokal & ohne Konto</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
+    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/icon.svg" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Lokal auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><span>${!navigator.onLine ? "Du bist offline" : offlineReady ? "Offline verfügbar" : "Offline-Speicher wird vorbereitet"}</span><span class="avatar">Du</span></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Lokal & ohne Konto</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
   bind();
   if (session) {
     document
@@ -219,10 +230,11 @@ function home(count) {
   const total = eligible().length;
   const done = Math.min(count, data.settings.limit);
   const p = progress();
-  return `<div class="page-title"><div><div class="eyebrow">ZEIT FÜR EIN PAAR NEUE WÖRTER</div><h1>Ein bisschen lernen.<br>Viel weiterkommen<span class="green">.</span></h1><p>Englisch und Chinesisch. In deinem Tempo.</p></div><div class="date-chip">${new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div></div><section class="hero"><div class="hero-copy"><span class="tag">DEINE TÄGLICHE PORTION</span><h2>${count >= data.settings.limit ? "Dein Tagesziel ist geschafft." : "Neue Wörter warten auf dich."}</h2><p>${total ? `${total} Karten sind bereit. Ein guter Moment für eine kleine Lernpause.` : "Alles wiederholt. Deine Karten kommen zur richtigen Zeit zurück."}</p><button class="primary light" data-start="all" ${!total || count >= data.settings.limit ? "disabled" : ""}>${count ? "Weiterlernen" : "Lernrunde starten"} <span class="key-hint">↵</span></button><span class="hero-small">Ohne Eile. Wort für Wort.</span></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">Aa<span>hello</span></div><div class="art-card front">你好<span>nǐ hǎo</span></div><span class="spark one">✳</span><span class="spark two">✦</span></div></section><section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon">◷</span><div><b>${done}<small> / ${data.settings.limit}</small></b><span>Heute wiederholt</span></div><div class="mini-progress" style="--progress:${(done / data.settings.limit) * 100}%"></div></div><div><span class="stat-icon">▤</span><div><b>${data.cards.length}</b><span>Wörter in deiner Sammlung</span></div></div><div><span class="stat-icon">✧</span><div><b>${Object.values(p).filter((x) => x.phase >= 3).length}</b><span>Schon gut verankert</span></div></div></section><div class="section-heading"><h2>Deine Sprachen</h2><button class="text-button" data-view="cards">Sammlung ansehen</button></div><section class="languages">${[
+  return `<div class="page-title"><div><div class="eyebrow">ZEIT FÜR EIN PAAR NEUE WÖRTER</div><h1>Ein bisschen lernen.<br>Viel weiterkommen<span class="green">.</span></h1><p>${languageName()}. In deinem Tempo.</p></div><div class="date-chip">${new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div></div><section class="hero"><div class="hero-copy"><span class="tag">DEINE TÄGLICHE PORTION</span><h2>${count >= data.settings.limit ? "Dein Tagesziel ist geschafft." : "Neue Wörter warten auf dich."}</h2><p>${total ? `${total} Karten sind bereit. Ein guter Moment für eine kleine Lernpause.` : "Alles wiederholt. Deine Karten kommen zur richtigen Zeit zurück."}</p><button class="primary light" data-start="${activeLanguage()}" ${!total || count >= data.settings.limit ? "disabled" : ""}>${count ? "Weiterlernen" : "Lernrunde starten"} <span class="key-hint">↵</span></button><span class="hero-small">Ohne Eile. Wort für Wort.</span></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${activeLanguage() === "zh" ? "文" : "Aa"}<span>${languageName()}</span></div><div class="art-card front">${activeLanguage() === "zh" ? "你好<span>nǐ hǎo</span>" : "hello<span>Hallo</span>"}</div><span class="spark one">✳</span><span class="spark two">✦</span></div></section><section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon">◷</span><div><b>${done}<small> / ${data.settings.limit}</small></b><span>Heute wiederholt</span></div><div class="mini-progress" style="--progress:${(done / data.settings.limit) * 100}%"></div></div><div><span class="stat-icon">▤</span><div><b>${activeCards().length}</b><span>Wörter in deiner Sammlung</span></div></div><div><span class="stat-icon">✧</span><div><b>${activeCards().filter((c) => p[c.id]?.phase >= 3).length}</b><span>Schon gut verankert</span></div></div></section><div class="section-heading"><h2>Dein ${languageName()}-Wortschatz</h2><button class="text-button" data-view="cards">Sammlung ansehen</button></div><section class="languages single-language">${[
     ["en", "EN", "Englisch", "Neue Perspektiven, neue Wörter."],
     ["zh", "文", "Chinesisch", "Zeichen für Zeichen entdecken."],
   ]
+    .filter(([id]) => id === activeLanguage())
     .map(([id, symbol, title, desc]) => {
       const cards = data.cards.filter((c) => c.lang === id);
       const n = eligible(id).length;
@@ -235,30 +247,19 @@ function home(count) {
 function collection() {
   const list = data.cards.filter(
     (c) =>
-      (filter === "all" || c.lang === filter) &&
+      c.lang === activeLanguage() &&
       `${c.word} ${c.meaning} ${c.pinyin} ${c.category}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  return `<div class="page-title"><div><div class="eyebrow">DEIN PERSÖNLICHER WORTSCHATZ</div><h1>Die Sammlung<span class="green">.</span></h1><p>Ein Platz für alles, was du dir merken möchtest.</p></div><button class="primary" id="add">＋ Wort hinzufügen</button></div><div class="collection-tools"><div class="tabs">${[
-    ["all", "Alle"],
-    ["en", "Englisch"],
-    ["zh", "Chinesisch"],
-  ]
-    .map(
-      ([id, label]) =>
-        `<button data-filter="${id}" class="${filter === id ? "selected" : ""}">${label}</button>`,
-    )
-    .join(
-      "",
-    )}</div><input id="search" type="search" placeholder="Wörter durchsuchen …" aria-label="Wörter durchsuchen" value="${esc(search)}"></div><div class="word-list">${list.length ? list.map((c) => `<article class="word-row"><span class="word-language">${c.lang === "zh" ? "文" : "EN"}</span><div><b lang="${c.lang}">${esc(c.word)}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span class="meaning">${esc(c.meaning)}</span><span class="pill">${esc(c.category)}</span></article>`).join("") : '<div class="empty">Keine passenden Wörter gefunden.</div>'}</div><p class="muted">Ein Kartentyp. Wort, Bedeutung, optional Pinyin und ein Beispielsatz.</p>`;
+  return `<div class="page-title"><div><div class="eyebrow">DEIN PERSÖNLICHER WORTSCHATZ</div><h1>Die Sammlung<span class="green">.</span></h1><p>Ein Platz für alles, was du dir merken möchtest.</p></div><button class="primary" id="add">＋ Wort hinzufügen</button></div><div class="collection-tools"><span class="pill">${languageName()}</span><input id="search" type="search" placeholder="Wörter durchsuchen …" aria-label="Wörter durchsuchen" value="${esc(search)}"></div><div class="word-list">${list.length ? list.map((c) => `<article class="word-row"><span class="word-language">${c.lang === "zh" ? "文" : "EN"}</span><div><b lang="${c.lang}">${esc(c.word)}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span class="meaning">${esc(c.meaning)}</span><span class="pill">${esc(c.category)}</span></article>`).join("") : '<div class="empty">Keine passenden Wörter gefunden.</div>'}</div><p class="muted">Ein Kartentyp. Wort, Bedeutung, optional Pinyin und ein Beispielsatz.</p>`;
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Tagesziel <span>Maximale Anzahl an Abfragen, inklusive Wiederholungen.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: 1 Minute; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Deine Karten und Antworten bleiben auf diesem Gerät. Exportiere sie als Sicherung oder übertrage sie auf ein anderes Gerät. Beim Import werden Antworten zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Automatischer Geräteabgleich folgt mit dem Server. Es ist noch keine Synchronisation eingerichtet.</p></section>`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Tagesziel <span>Maximale Anzahl an Abfragen, inklusive Wiederholungen.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: 1 Minute; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Deine Karten und Antworten bleiben auf diesem Gerät. Exportiere sie als Sicherung oder übertrage sie auf ein anderes Gerät. Beim Import werden Antworten zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Automatischer Geräteabgleich folgt mit dem Server. Es ist noch keine Synchronisation eingerichtet.</p></section>`;
 }
-function start(lang) {
+function start() {
   const remaining = data.settings.limit - today().length;
-  const cards = eligible(lang).slice(0, remaining);
+  const cards = eligible().slice(0, Math.max(0, remaining));
   if (!cards.length) {
     toast("Für heute ist alles erledigt.");
     return;
@@ -290,13 +291,6 @@ function bind() {
   document
     .querySelectorAll("[data-start]")
     .forEach((b) => (b.onclick = () => start(b.dataset.start)));
-  document.querySelectorAll("[data-filter]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        filter = b.dataset.filter;
-        render();
-      }),
-  );
   if ($("#search"))
     $("#search").oninput = (e) => {
       const pos = e.target.selectionStart;
@@ -338,10 +332,12 @@ function bind() {
       e.preventDefault();
       const f = new FormData(e.target);
       data.settings = {
+        language: f.get("language"),
         limit: Number(f.get("limit")),
         intervals: f.get("intervals").split(",").map(Number),
       };
       data.settingsAt = Date.now();
+      search = "";
       save();
       render();
       toast("Dein Lernrhythmus ist gespeichert.");
@@ -415,7 +411,12 @@ async function importData(e) {
       Number.isFinite(d.settingsAt) &&
       d.settingsAt > data.settingsAt
     ) {
-      data.settings = d.settings;
+      data.settings = {
+        ...d.settings,
+        language: ["zh", "en"].includes(d.settings.language)
+          ? d.settings.language
+          : "zh",
+      };
       data.settingsAt = d.settingsAt;
     }
     save();
@@ -427,7 +428,7 @@ async function importData(e) {
 }
 function addCard() {
   const dialog = document.createElement("dialog");
-  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>Ein neues Wort</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><label>Sprache<select name="lang"><option value="en">Englisch</option><option value="zh">Chinesisch</option></select></label><label>Wort / Schriftzeichen<input name="word" required maxlength="150"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="250"></label><label>Pinyin (optional)<input name="pinyin" maxlength="150"></label><label>Kategorie<input name="category" required value="Alltag" maxlength="80" list="categories"><datalist id="categories"><option>Alltag</option><option>Reisen</option><option>Essen & Trinken</option></datalist></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label><label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
+  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>Ein neues Wort</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="150"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="250"></label><label>Pinyin (optional)<input name="pinyin" maxlength="150"></label><label>Kategorie<input name="category" required value="Alltag" maxlength="80" list="categories"><datalist id="categories"><option>Alltag</option><option>Reisen</option><option>Essen & Trinken</option></datalist></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label><label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
   document.body.append(dialog);
   dialog.showModal();
   dialog.addEventListener("close", () => dialog.remove());
@@ -474,7 +475,14 @@ window.addEventListener("storage", (e) => {
         ).values(),
       ];
       if (remote.settingsAt > data.settingsAt) {
-        data.settings = remote.settings;
+        data.settings = {
+          ...remote.settings,
+          language: ["zh", "en"].includes(remote.settings.language)
+            ? remote.settings.language
+            : "zh",
+        };
+        session = null;
+        search = "";
         data.settingsAt = remote.settingsAt;
       }
       render();

@@ -56,3 +56,9 @@ Die Dateien unter `public/` sind statisch auslieferbar, auch auf Hostinger. Das 
 - Vier automatisierte Tests für Intervalle, Rückstufung, deterministisches Zusammenführen und lokale Kalendertage bestanden.
 
 Noch offen: echte Smartphones, Installation als vollständige PWA, langfristiger Browser-Speichererhalt und automatischer Geräteabgleich. In Chrome erzeugte Lern- und Formulardaten sind ausschließlich lokal und gehören nicht zum Git-Repository.
+
+## Übergeordnete Lernsprache
+
+Unter Einstellungen → Lernsprache wird Chinesisch oder Englisch gewählt. Standard ist Chinesisch, auch bei vorhandenen Lernständen ohne Sprachauswahl. Dashboard, Sammlung, Lernrunde und neue Karten folgen dieser Auswahl. Wortanzahl, Tagesfortschritt und Tageslimit gelten für die ausgewählte Sprache; alle Karten und Antworten beider Sprachen bleiben gespeichert. Export und Import enthalten weiterhin den gesamten Lernstand.
+
+Chrome-Prüfung: Standard Chinesisch, Wechsel zu Englisch, ausschließlich englische Sammlung und Lernkarten, Sprache neuer Karten, getrennte Tageszählung, Beibehalten nach Neuladen und Migration bestehender Daten ohne Sprachfeld erfolgreich geprüft.

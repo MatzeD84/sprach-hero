@@ -1267,3 +1267,7 @@ body.studying {
     row-gap: 9px;
   }
 }
+
+.languages.single-language {
+  grid-template-columns: 1fr;
+}
