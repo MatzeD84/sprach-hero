@@ -1,0 +1,91 @@
+﻿import { test } from "node:test";
+import assert from "node:assert/strict";
+import { defaults } from "./public/data.js";
+import { normalizeState, mergeStates, equal } from "./public/state.js";
+const state = () => normalizeState(defaults());
+test("legacy snapshots gain optional sync fields and keep Chinese text", () => {
+  const s = defaults();
+  delete s.retractedEvents;
+  const result = normalizeState(s);
+  assert.equal(result.cards.find((c) => c.id === "zh-1").word, "你好");
+  assert.deepEqual(result.retractedEvents, []);
+  assert.deepEqual(result.categoryState, {});
+});
+test("independent card edits on two devices merge without loss", () => {
+  const base = state(),
+    local = state(),
+    remote = state();
+  local.cards[0].meaning = "lokal";
+  remote.cards[1].meaning = "anderes Gerät";
+  const result = mergeStates(base, local, remote);
+  assert.deepEqual(result.conflicts, []);
+  assert.equal(result.state.cards[0].meaning, "lokal");
+  assert.equal(result.state.cards[1].meaning, "anderes Gerät");
+});
+test("concurrent edit of same card requires explicit conflict decision", () => {
+  const base = state(),
+    local = state(),
+    remote = state();
+  local.cards[0].meaning = "lokal";
+  remote.cards[0].meaning = "server";
+  assert.deepEqual(mergeStates(base, local, remote).conflicts, ["cards:en-1"]);
+  assert.equal(
+    mergeStates(base, local, remote, "remote").state.cards[0].meaning,
+    "server",
+  );
+});
+test("deletions do not resurrect unchanged cards from another device", () => {
+  const base = state(),
+    local = state(),
+    remote = state();
+  local.cards = local.cards.filter((c) => c.id !== "en-1");
+  assert.ok(
+    !mergeStates(base, local, remote).state.cards.some((c) => c.id === "en-1"),
+  );
+});
+test("delete versus edit is surfaced as a conflict", () => {
+  const base = state(),
+    local = state(),
+    remote = state();
+  local.cards.shift();
+  remote.cards[0].word = "changed";
+  assert.ok(mergeStates(base, local, remote).conflicts.includes("cards:en-1"));
+});
+test("new reviews are idempotent and undo tombstones survive old snapshots", () => {
+  const base = state(),
+    local = state(),
+    remote = state();
+  const review = { id: "review-1", cardId: "zh-1", rating: "good", at: 100 };
+  local.events = [review];
+  remote.events = [review];
+  local.retractedEvents = ["review-1"];
+  const result = mergeStates(base, local, remote);
+  assert.equal(result.state.events.length, 1);
+  assert.deepEqual(result.state.retractedEvents, ["review-1"]);
+});
+test("new browser adopts server state rather than seeding deleted demo cards through a merge base", () => {
+  const base = state(),
+    remote = state();
+  remote.cards.shift();
+  assert.ok(
+    !mergeStates(base, base, remote).state.cards.some((c) => c.id === "en-1"),
+  );
+});
+test("invalid references, duplicate IDs, oversized fields and category depth are rejected", () => {
+  let s = state();
+  s.events = [{ id: "x", cardId: "missing", rating: "good", at: 100 }];
+  assert.throws(() => normalizeState(s));
+  s = state();
+  s.cards.push(s.cards[0]);
+  assert.throws(() => normalizeState(s));
+  s = state();
+  s.cards[0].word = "x".repeat(151);
+  assert.throws(() => normalizeState(s));
+  s = state();
+  s.cards[0].category = Array(31).fill("x").join("::");
+  assert.throws(() => normalizeState(s));
+});
+test("semantic equality ignores object key order but preserves card ordering", () => {
+  assert.ok(equal({ a: 1, b: 2 }, { b: 2, a: 1 }));
+  assert.ok(!equal([1, 2], [2, 1]));
+});

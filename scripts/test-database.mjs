@@ -1,0 +1,23 @@
+﻿import { spawn } from "node:child_process";
+async function run(args) {
+  const child = spawn("docker", args, { stdio: "inherit" });
+  const code = await new Promise((resolve, reject) => {
+    child.on("error", reject);
+    child.on("exit", resolve);
+  });
+  if (code !== 0) process.exit(code || 1);
+}
+await run([
+  "compose",
+  "cp",
+  "tests/database.integration.mjs",
+  "app:/tmp/sprach-hero-database.integration.mjs",
+]);
+await run([
+  "compose",
+  "exec",
+  "-T",
+  "app",
+  "node",
+  "/tmp/sprach-hero-database.integration.mjs",
+]);

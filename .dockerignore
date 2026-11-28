@@ -21,3 +21,4 @@ data
 *.sql
 *.dump
 sprach-hero-????-??-??.json
+!db/migrations/*.sql

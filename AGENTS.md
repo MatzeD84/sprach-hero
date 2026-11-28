@@ -17,3 +17,7 @@ Keine separat abgerechneten KI-APIs oder API-Key-Fallbacks einrichten oder nutze
 ## Geplanter Excel-Import
 
 Der spätere Massenimport von Vokabeln soll über Excel-Dateien gelöst werden. Noch nicht implementieren; keine CSV-Importoberfläche als nächste Ausbaustufe vorziehen.
+
+## Datenbank und lokale Zugänge
+
+Die Anwendung verwendet jetzt MySQL im Docker-Volume und IndexedDB als Offline-Cache. Schemaänderungen ausschließlich als neue versionierte Datei unter db/migrations/ erstellen; bestehende angewandte Migrationen nicht bearbeiten. SQL-Strukturdateien sind ausdrücklich versionierbar, echte Datenbankexporte weiterhin nicht. Lokale Zugangsdaten liegen nur in ignorierten Dateien (.env und secrets/local-login.txt). Niemals diese Werte ausgeben oder in Git übernehmen. Hostinger bleibt bis zum expliziten Deployment unverändert.

@@ -1,13 +1,21 @@
-﻿{
+{
   "name": "sprach-hero",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "setup:local": "node scripts/setup-local.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "test:db": "node scripts/test-database.mjs",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/backup.mjs restore"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "mysql2": "3.24.6"
   }
 }

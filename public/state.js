@@ -1,0 +1,209 @@
+﻿// Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
+const languages = ["zh", "en"];
+const limits = [5, 10, 15, 20, 30, 50];
+const allowedIntervals = ["1,3,7,21", "1,2,5,14"];
+const validId = (id) =>
+  typeof id === "string" && id.length > 0 && id.length <= 128;
+const validTime = (t) => Number.isSafeInteger(t) && t >= 0;
+export function validPath(path) {
+  return (
+    typeof path === "string" &&
+    path.length > 0 &&
+    path.length <= 2000 &&
+    path.split("::").length <= 30 &&
+    path.split("::").every((p) => p.trim() && p.length <= 80)
+  );
+}
+export function normalizeState(input) {
+  if (
+    !input ||
+    input.version !== 1 ||
+    !Array.isArray(input.cards) ||
+    !Array.isArray(input.events) ||
+    input.cards.length > 10000 ||
+    input.events.length > 100000
+  )
+    throw Error("Ungültiger Lernstand.");
+  const ids = new Set();
+  const cards = input.cards.map((c) => {
+    if (
+      !c ||
+      !validId(c.id) ||
+      ids.has(c.id) ||
+      !languages.includes(c.lang) ||
+      !validPath(c.category)
+    )
+      throw Error("Ungültige oder doppelte Karte.");
+    ids.add(c.id);
+    const result = { id: c.id, lang: c.lang, category: c.category };
+    for (const [field, max] of Object.entries({
+      word: 150,
+      meaning: 250,
+      pinyin: 150,
+      example: 500,
+      translation: 500,
+    })) {
+      if (
+        typeof c[field] !== "string" ||
+        c[field].length > max ||
+        (["word", "meaning"].includes(field) && !c[field].trim())
+      )
+        throw Error("Ungültiges Kartenfeld.");
+      result[field] = c[field];
+    }
+    return result;
+  });
+  const eventIds = new Set();
+  const events = input.events
+    .map((e) => {
+      if (
+        !e ||
+        !validId(e.id) ||
+        eventIds.has(e.id) ||
+        !ids.has(e.cardId) ||
+        !["again", "hard", "good"].includes(e.rating) ||
+        !validTime(e.at) ||
+        e.at === 0
+      )
+        throw Error("Ungültige oder doppelte Bewertung.");
+      eventIds.add(e.id);
+      return { id: e.id, cardId: e.cardId, rating: e.rating, at: e.at };
+    })
+    .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+  const retracted = input.retractedEvents || [];
+  if (
+    !Array.isArray(retracted) ||
+    retracted.length > 100000 ||
+    !retracted.every(validId)
+  )
+    throw Error("Ungültige Rücknahmen.");
+  const settings = input.settings;
+  if (
+    !settings ||
+    !limits.includes(settings.limit) ||
+    !allowedIntervals.includes(settings.intervals?.join(","))
+  )
+    throw Error("Ungültige Lerneinstellungen.");
+  const categoryState = {};
+  for (const lang of languages) {
+    const state = input.categoryState?.[lang];
+    if (!state) continue;
+    if (
+      ![state.paths, state.order || []].every(
+        (a) => Array.isArray(a) && a.length <= 10000 && a.every(validPath),
+      ) ||
+      !validTime(state.updatedAt || 0)
+    )
+      throw Error("Ungültige Kategorien.");
+    categoryState[lang] = {
+      paths: [...new Set(state.paths)],
+      order: [...new Set(state.order || [])],
+      sort: state.sort === "manual" ? "manual" : "alpha",
+      updatedAt: state.updatedAt || 0,
+    };
+  }
+  return {
+    version: 1,
+    cards,
+    events,
+    retractedEvents: [...new Set(retracted)].sort(),
+    settings: {
+      language: languages.includes(settings.language)
+        ? settings.language
+        : "zh",
+      direction: settings.direction === "de-target" ? "de-target" : "target-de",
+      sound: settings.sound !== false,
+      limit: settings.limit,
+      intervals: [...settings.intervals],
+    },
+    settingsAt: validTime(input.settingsAt) ? input.settingsAt : 0,
+    categoryState,
+  };
+}
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((k) => [k, stable(value[k])]),
+    );
+  return value;
+}
+export const equal = (a, b) =>
+  JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+export function mergeStates(
+  baseInput,
+  localInput,
+  remoteInput,
+  preference = null,
+) {
+  const base = normalizeState(baseInput),
+    local = normalizeState(localInput),
+    remote = normalizeState(remoteInput),
+    conflicts = [];
+  function pick(b, l, r, key) {
+    if (equal(l, r)) return l;
+    if (equal(l, b)) return r;
+    if (equal(r, b)) return l;
+    conflicts.push(key);
+    return preference === "remote" ? r : l;
+  }
+  function mapMerge(key) {
+    const maps = [base, local, remote].map(
+      (state) => new Map(state[key].map((item) => [item.id, item])),
+    );
+    return [
+      ...new Set([...maps[1].keys(), ...maps[2].keys(), ...maps[0].keys()]),
+    ].flatMap((id) => {
+      const value = pick(
+        maps[0].get(id),
+        maps[1].get(id),
+        maps[2].get(id),
+        `${key}:${id}`,
+      );
+      return value ? [value] : [];
+    });
+  }
+  const cards = mapMerge("cards"),
+    ids = new Set(cards.map((c) => c.id));
+  // Reviews are immutable; deletions are meaningful when a card itself was deleted.
+  const reviews = new Map();
+  for (const e of [...remote.events, ...local.events]) {
+    const existing = reviews.get(e.id);
+    if (existing && !equal(existing, e)) conflicts.push(`events:${e.id}`);
+    if (!existing || preference !== "remote") reviews.set(e.id, e);
+  }
+  const settings = {};
+  for (const key of Object.keys(local.settings))
+    settings[key] = pick(
+      base.settings[key],
+      local.settings[key],
+      remote.settings[key],
+      `settings:${key}`,
+    );
+  const categoryState = {};
+  for (const lang of languages) {
+    const state = pick(
+      base.categoryState[lang],
+      local.categoryState[lang],
+      remote.categoryState[lang],
+      `categories:${lang}`,
+    );
+    if (state) categoryState[lang] = state;
+  }
+  return {
+    state: normalizeState({
+      version: 1,
+      cards,
+      events: [...reviews.values()].filter((e) => ids.has(e.cardId)),
+      retractedEvents: [
+        ...new Set([...remote.retractedEvents, ...local.retractedEvents]),
+      ],
+      settings,
+      settingsAt: Math.max(local.settingsAt, remote.settingsAt),
+      categoryState,
+    }),
+    conflicts: [...new Set(conflicts)],
+  };
+}

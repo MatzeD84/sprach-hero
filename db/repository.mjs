@@ -1,0 +1,364 @@
+import mysql from "mysql2/promise";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
+import { normalizeState, equal } from "../public/state.js";
+import { defaults } from "../public/data.js";
+const json = (value) => (typeof value === "string" ? JSON.parse(value) : value);
+const hash = (value) => createHash("sha256").update(value).digest("hex");
+export function createPool(env = process.env) {
+  if (!env.DB_PASSWORD)
+    throw Error(
+      "Datenbank-Konfiguration fehlt. Zuerst npm run setup:local ausführen.",
+    );
+  const options = {
+    host: env.DB_HOST || "127.0.0.1",
+    port: Number(env.DB_PORT) || 3306,
+    user: env.DB_USER,
+    database: env.DB_NAME,
+    password: env.DB_PASSWORD,
+    charset: "utf8mb4",
+    connectionLimit: 5,
+    supportBigNumbers: true,
+    bigNumberStrings: false,
+    timezone: "Z",
+    multipleStatements: false,
+  };
+  if (env.DB_SSL === "true") options.ssl = { rejectUnauthorized: true };
+  return mysql.createPool(options);
+}
+export async function migrate(pool) {
+  const conn = await pool.getConnection();
+  try {
+    const [[lock]] = await conn.query(
+      "SELECT GET_LOCK('sprach-hero-migrations',30) AS acquired",
+    );
+    if (lock.acquired !== 1) throw Error("Migration wird bereits ausgeführt.");
+    await conn.query(
+      "CREATE TABLE IF NOT EXISTS schema_migrations (version VARCHAR(100) PRIMARY KEY, checksum CHAR(64) NOT NULL, applied_at BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB",
+    );
+    const dir = new URL("./migrations/", import.meta.url);
+    for (const file of (await readdir(dir))
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
+      const raw = (await readFile(new URL(file, dir), "utf8")).replace(
+        /^\uFEFF/,
+        "",
+      );
+      const sql = raw.replace(/\r\n?/g, "\n");
+      const checksum = hash(sql);
+      const [[existing]] = await conn.execute(
+        "SELECT checksum FROM schema_migrations WHERE version=?",
+        [file],
+      );
+      if (existing) {
+        if (existing.checksum !== checksum) {
+          if (existing.checksum !== hash(raw))
+            throw Error("Bereits angewandte Migration wurde geaendert.");
+          await conn.execute(
+            "UPDATE schema_migrations SET checksum=? WHERE version=?",
+            [checksum, file],
+          );
+        }
+        continue;
+      }
+      // Schema files contain only plain CREATE statements, no dynamic data or stored procedures.
+      for (const statement of sql
+        .split(";")
+        .map((s) => s.trim())
+        .filter(Boolean))
+        await conn.query(statement);
+      await conn.execute(
+        "INSERT INTO schema_migrations(version,checksum,applied_at) VALUES(?,?,?)",
+        [file, checksum, Date.now()],
+      );
+    }
+  } finally {
+    await conn
+      .query("SELECT RELEASE_LOCK('sprach-hero-migrations')")
+      .catch(() => {});
+    conn.release();
+  }
+}
+function categoryRows(state) {
+  const rows = new Map();
+  for (const lang of ["zh", "en"]) {
+    const explicit = state.categoryState[lang]?.paths || [];
+    for (const path of [
+      ...explicit,
+      ...state.cards.filter((c) => c.lang === lang).map((c) => c.category),
+    ]) {
+      const parts = path.split("::");
+      for (let i = 1; i <= parts.length; i++) {
+        const full = parts.slice(0, i).join("::"),
+          id = hash(`${lang}\0${full}`);
+        if (!rows.has(id))
+          rows.set(id, {
+            id,
+            language: lang,
+            parent:
+              i > 1
+                ? hash(`${lang}\0${parts.slice(0, i - 1).join("::")}`)
+                : null,
+            name: parts[i - 1],
+            path: full,
+            explicit: explicit.includes(full),
+            position:
+              explicit.indexOf(full) < 0 ? 100000 : explicit.indexOf(full),
+          });
+      }
+    }
+  }
+  return [...rows.values()].sort(
+    (a, b) =>
+      a.path.split("::").length - b.path.split("::").length ||
+      a.id.localeCompare(b.id),
+  );
+}
+async function readLocked(conn, userId) {
+  const [[head]] = await conn.execute(
+    "SELECT * FROM sync_heads WHERE user_id=? FOR UPDATE",
+    [userId],
+  );
+  if (!head) throw Error("Lernkonto fehlt.");
+  const [cards] = await conn.execute(
+    "SELECT c.*,k.path AS category FROM cards c JOIN categories k ON k.user_id=c.user_id AND k.id=c.category_id WHERE c.user_id=? AND c.deleted_at IS NULL ORDER BY c.position,c.id",
+    [userId],
+  );
+  const [events] = await conn.execute(
+    "SELECT id,card_id AS cardId,rating,reviewed_at AS at FROM review_events WHERE user_id=? AND deleted_at IS NULL ORDER BY reviewed_at,id",
+    [userId],
+  );
+  const [retractions] = await conn.execute(
+    "SELECT event_id FROM review_retractions WHERE user_id=? ORDER BY event_id",
+    [userId],
+  );
+  const [layouts] = await conn.execute(
+    "SELECT * FROM category_layouts WHERE user_id=? AND deleted_at IS NULL",
+    [userId],
+  );
+  const [categories] = await conn.execute(
+    "SELECT language,path FROM categories WHERE user_id=? AND explicit_category=1 AND deleted_at IS NULL ORDER BY position,id",
+    [userId],
+  );
+  const categoryState = {};
+  for (const layout of layouts)
+    categoryState[layout.language] = {
+      paths: categories
+        .filter((c) => c.language === layout.language)
+        .map((c) => c.path),
+      order: json(layout.order_paths),
+      sort: layout.sort_mode,
+      updatedAt: Number(layout.client_updated_at),
+    };
+  return {
+    revision: Number(head.revision),
+    state: normalizeState({
+      version: Number(head.state_version),
+      cards: cards.map((c) => ({
+        id: c.id,
+        lang: c.language,
+        category: c.category,
+        word: c.word,
+        meaning: c.meaning,
+        pinyin: c.pinyin,
+        example: c.example,
+        translation: c.translation,
+      })),
+      events: events.map((e) => ({ ...e, at: Number(e.at) })),
+      retractedEvents: retractions.map((r) => r.event_id),
+      settings: json(head.settings),
+      settingsAt: Number(head.settings_updated_at),
+      categoryState,
+    }),
+  };
+}
+export async function getState(pool, userId) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await readLocked(conn, userId);
+    await conn.commit();
+    return result;
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+async function writeLocked(conn, userId, state, previous, revision) {
+  const now = Date.now();
+  const oldCategories = new Map(categoryRows(previous).map((c) => [c.id, c]));
+  const categories = categoryRows(state);
+  for (const c of categories) {
+    if (equal(oldCategories.get(c.id), c)) continue;
+    await conn.execute(
+      "INSERT INTO categories(user_id,id,language,parent_id,name,path,explicit_category,position,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE parent_id=VALUES(parent_id),name=VALUES(name),path=VALUES(path),explicit_category=VALUES(explicit_category),position=VALUES(position),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      [
+        userId,
+        c.id,
+        c.language,
+        c.parent,
+        c.name,
+        c.path,
+        c.explicit,
+        c.position,
+        revision,
+      ],
+    );
+  }
+  const currentCategories = new Set(categories.map((c) => c.id));
+  const oldCards = new Map(
+    previous.cards.map((c, i) => [c.id, { ...c, position: i }]),
+  );
+  for (const [position, c] of state.cards.entries()) {
+    if (equal(oldCards.get(c.id), { ...c, position })) continue;
+    await conn.execute(
+      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,translation,position,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),translation=VALUES(translation),position=VALUES(position),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      [
+        userId,
+        c.id,
+        c.lang,
+        hash(`${c.lang}\0${c.category}`),
+        c.word,
+        c.meaning,
+        c.pinyin,
+        c.example,
+        c.translation,
+        position,
+        revision,
+      ],
+    );
+  }
+  const cardIds = new Set(state.cards.map((c) => c.id));
+  for (const c of previous.cards)
+    if (!cardIds.has(c.id))
+      await conn.execute(
+        "UPDATE cards SET deleted_at=?,updated_revision=? WHERE user_id=? AND id=?",
+        [now, revision, userId, c.id],
+      );
+  for (const c of oldCategories.values())
+    if (!currentCategories.has(c.id))
+      await conn.execute(
+        "UPDATE categories SET deleted_at=?,updated_revision=? WHERE user_id=? AND id=?",
+        [now, revision, userId, c.id],
+      );
+  const oldEvents = new Map(previous.events.map((e) => [e.id, e]));
+  for (const e of state.events) {
+    if (equal(oldEvents.get(e.id), e)) continue;
+    if (oldEvents.has(e.id))
+      throw Error("Vorhandene Bewertungen sind unveränderlich.");
+    const [[historical]] = await conn.execute(
+      "SELECT card_id AS cardId,rating,reviewed_at AS at FROM review_events WHERE user_id=? AND id=?",
+      [userId, e.id],
+    );
+    if (
+      historical &&
+      !equal(
+        {
+          id: e.id,
+          cardId: historical.cardId,
+          rating: historical.rating,
+          at: Number(historical.at),
+        },
+        e,
+      )
+    )
+      throw Error("Vorhandene Bewertungen sind unveränderlich.");
+    await conn.execute(
+      "INSERT INTO review_events(user_id,id,card_id,rating,reviewed_at,deleted_at,updated_revision) VALUES(?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      [userId, e.id, e.cardId, e.rating, e.at, revision],
+    );
+  }
+  const eventIds = new Set(state.events.map((e) => e.id));
+  for (const e of previous.events)
+    if (!eventIds.has(e.id))
+      await conn.execute(
+        "UPDATE review_events SET deleted_at=?,updated_revision=? WHERE user_id=? AND id=?",
+        [now, revision, userId, e.id],
+      );
+  const oldRetractions = new Set(previous.retractedEvents);
+  for (const id of state.retractedEvents)
+    if (!oldRetractions.has(id))
+      await conn.execute(
+        "INSERT IGNORE INTO review_retractions(user_id,event_id,updated_revision) VALUES(?,?,?)",
+        [userId, id, revision],
+      );
+  for (const lang of ["zh", "en"]) {
+    const layout = state.categoryState[lang];
+    if (equal(layout, previous.categoryState[lang])) continue;
+    if (!layout) {
+      await conn.execute(
+        "UPDATE category_layouts SET deleted_at=? WHERE user_id=? AND language=?",
+        [now, userId, lang],
+      );
+      continue;
+    }
+    await conn.execute(
+      "INSERT INTO category_layouts(user_id,language,sort_mode,order_paths,client_updated_at,deleted_at) VALUES(?,?,?,?,?,NULL) ON DUPLICATE KEY UPDATE sort_mode=VALUES(sort_mode),order_paths=VALUES(order_paths),client_updated_at=VALUES(client_updated_at),deleted_at=NULL",
+      [
+        userId,
+        lang,
+        layout.sort,
+        JSON.stringify(layout.order),
+        layout.updatedAt,
+      ],
+    );
+  }
+  await conn.execute(
+    "UPDATE sync_heads SET revision=?,state_version=1,settings=?,settings_updated_at=?,updated_at=? WHERE user_id=?",
+    [revision, JSON.stringify(state.settings), state.settingsAt, now, userId],
+  );
+}
+export async function putState(pool, userId, input, baseRevision) {
+  const state = normalizeState(input);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const current = await readLocked(conn, userId);
+    state.retractedEvents = [
+      ...new Set([...current.state.retractedEvents, ...state.retractedEvents]),
+    ].sort();
+    if (equal(state, current.state)) {
+      await conn.commit();
+      return { ...current, ok: true };
+    }
+    if (current.revision !== baseRevision) {
+      await conn.rollback();
+      return { ...current, ok: false };
+    }
+    await writeLocked(conn, userId, state, current.state, current.revision + 1);
+    await conn.commit();
+    return { state, revision: current.revision + 1, ok: true };
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+export async function ensureOwner(pool, username, passwordHash) {
+  if (
+    !/^[a-zA-Z0-9_.-]{1,64}$/.test(username || "") ||
+    !/^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/.test(passwordHash || "")
+  )
+    throw Error("Gültiger Bootstrap-Zugang fehlt.");
+  let [[user]] = await pool.execute(
+    "SELECT id,username FROM users WHERE username=?",
+    [username],
+  );
+  const id = user?.id || randomUUID();
+  if (!user)
+    await pool.execute(
+      "INSERT INTO users(id,username,password_hash,created_at) VALUES(?,?,?,?)",
+      [id, username, passwordHash, Date.now()],
+    );
+  const initial = normalizeState(defaults());
+  await pool.execute(
+    "INSERT IGNORE INTO sync_heads(user_id,revision,settings,settings_updated_at,updated_at) VALUES(?,0,?,0,?)",
+    [id, JSON.stringify(initial.settings), Date.now()],
+  );
+  const current = await getState(pool, id);
+  if (current.revision === 0) await putState(pool, id, initial, 0);
+  return { id, username };
+}

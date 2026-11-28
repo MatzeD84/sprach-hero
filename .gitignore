@@ -24,3 +24,6 @@ data/
 *.sql
 *.dump
 sprach-hero-????-??-??.json
+
+# Versioned schema only; never database exports
+!db/migrations/*.sql

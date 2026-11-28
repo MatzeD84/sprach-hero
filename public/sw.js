@@ -1,9 +1,12 @@
-const VERSION = "sprach-hero-v13";
+const VERSION = "sprach-hero-v15";
 const ASSETS = [
   "/",
   "/index.html",
   "/style.css",
   "/app.js",
+  "/data.js",
+  "/state.js",
+  "/storage.js",
   "/learning.js",
   "/speech.js",
   "/categories.js",
@@ -32,6 +35,7 @@ self.addEventListener("activate", (event) =>
 self.addEventListener("fetch", (event) => {
   if (
     event.request.method !== "GET" ||
+    new URL(event.request.url).pathname.startsWith("/api/") ||
     new URL(event.request.url).origin !== self.location.origin
   )
     return;

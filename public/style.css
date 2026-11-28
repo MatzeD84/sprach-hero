@@ -2004,3 +2004,46 @@ body.studying #notice {
     padding-left: 12px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+.sync-conflict {
+  padding: 18px;
+  background: #f4e8d9;
+  border: 1px solid #dfc9a9;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+.sync-conflict h3 {
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+.sync-label[data-status="conflict"],
+.sync-label[data-status="error"] {
+  color: #a26934;
+}
+.header-right #sync-status {
+  max-width: 200px;
+  text-align: right;
+  line-height: 1.4;
+}
+.local-state {
+  line-height: 1.5;
+}
+.avatar {
+  border: 0;
+  flex-shrink: 0;
+}
+.avatar:hover {
+  background: #d7e2ca;
+}
+.settings-card .sync-label {
+  font-weight: 550;
+  color: var(--green);
+}
+@media (max-width: 760px) {
+  .header-right #sync-status {
+    max-width: 120px;
+    font-size: 0.7rem;
+  }
+}

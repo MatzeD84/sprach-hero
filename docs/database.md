@@ -1,0 +1,64 @@
+﻿# Datenbankstruktur und Abgleich
+
+## Aufbau
+
+```mermaid
+erDiagram
+    users ||--|| sync_heads : besitzt
+    users ||--o{ sessions : authentifiziert
+    users ||--o{ categories : organisiert
+    users ||--o{ cards : lernt
+    categories ||--o{ categories : untergeordnet
+    categories ||--o{ cards : enthaelt
+    cards ||--o{ review_events : bewertet
+    users ||--o{ review_retractions : nimmt_zurueck
+    users ||--o{ category_layouts : sortiert
+```
+
+| Tabelle | Inhalt |
+| --- | --- |
+| `schema_migrations` | Angewandte Schema-Dateien, Prüfsummen und Zeitpunkt |
+| `users` | Nutzer-ID, Benutzername, scrypt-Passworthash |
+| `sessions` | Gehashter Sitzungstoken, Konto, Ablaufdatum |
+| `sync_heads` | Globale Revision pro Konto, Einstellungen und deren Änderungszeit |
+| `categories` | Sprache, Name, vollständiger Pfad, Elternkategorie, Reihenfolge, Löschmarkierung |
+| `cards` | Stabile Karten-ID, Kategorie, Fremdwort, Bedeutung, Pinyin, Satz und Übersetzung |
+| `review_events` | Stabile Antwort-ID, Karte, Bewertung und Zeitpunkt |
+| `review_retractions` | Dauerhafte Rücknahme-IDs, auch wenn die betroffene Karte später gelöscht wird |
+| `category_layouts` | Sortiermodus und manuelle Reihenfolge pro Sprache |
+| `login_limits` | Zeitlich begrenzte, gehashte Schlüssel für Anmeldeversuche |
+
+Alle Nutzdaten sind über `user_id` getrennt. Karten und Bewertungen verwenden zusammengesetzte Primärschlüssel aus Konto und stabiler ID. Inhalte, Kategorienamen und Pinyin werden explizit als `utf8mb4` gespeichert. Dies schließt Zeichen außerhalb der BMP ein. Geheimnisse und echte Beispieldaten befinden sich nicht in den Migrationen.
+
+Die vorhandene Benutzeroberfläche identifiziert Kategorien noch über `Eltern::Kind`-Pfade. Das Backend bildet diese pro Sprache auf deterministische Hash-IDs ab und speichert die Elternbeziehung relational. Eine Umbenennung erzeugt deshalb eine neue Kategorie-ID und eine Löschmarkierung für den alten Pfad; Karten-IDs und Lernhistorie bleiben bestehen. Eine spätere Umstellung der Oberfläche auf pfadunabhängige Kategorie-IDs ist möglich, aber kein Teil dieser Migration.
+
+Lernphase, Wiederholungstermin und offene Nochmal-Karten werden aus den gültigen Bewertungen und Einstellungen deterministisch berechnet. Es gibt deshalb keine zweite, unabhängig gepflegte Fortschrittstabelle, die auseinanderlaufen könnte.
+
+## Protokoll
+
+- `GET /api/health`: Datenbankbereitschaft und Schemastand, keine Kontodaten.
+- `POST /api/auth/login`: Anmeldung; setzt HttpOnly-/SameSite-Sitzungscookie.
+- `GET /api/auth/me`: aktuell angemeldetes Konto oder `null`.
+- `POST /api/auth/logout`: Serversitzung entwerten.
+- `GET /api/state`: konsistenter Lernstand und Revision des angemeldeten Kontos.
+- `PUT /api/state`: `{baseRevision, state}`. Validieren, aktuelle Revision sperren und vergleichen, Änderungen atomar schreiben, neue Revision zurückgeben. Veraltete Änderungen erhalten HTTP 409. Identischer erneut gesendeter Stand bleibt ohne zusätzliche Revision oder doppelte Bewertung.
+
+Schreibzugriffe benötigen den eigenen Origin und einen benutzerdefinierten Request-Header. Produktionsbetrieb verlangt HTTPS; Sitzungstokens werden nur gehasht gespeichert. Es gibt keine öffentliche Registrierung oder anonyme Lese-/Schreibschnittstelle für Lernstände.
+
+## Offline-Client
+
+IndexedDB enthält einen Datensatz mit aktuellem lokalen Stand, zuletzt bestätigtem Serverstand, Revision, Warteschlangenstatus und gegebenenfalls einem Konflikt. Lokale Änderungen werden transaktional gespeichert, bevor die Übertragung angestoßen wird. Die Bestätigung des Servers ist die Grenze zwischen „lokal gespeichert“ und „mit Datenbank synchron“.
+
+Der Abgleich verwendet drei Stände: bestätigte Basis, lokaler Stand und aktueller Datenbankstand. Verschiedene Karten und unveränderliche Bewertungen werden zusammengeführt. Dieselbe unterschiedlich bearbeitete oder gleichzeitig gelöschte/geänderte Karte führt zu einer sichtbaren Konfliktentscheidung. Einstellungen werden feldweise, Kategorie-Metadaten je Sprache zusammengeführt. Eine Konfliktentscheidung betrifft nur widersprüchliche Änderungen; unabhängige Änderungen bleiben erhalten. Rücknahme-IDs werden immer vereinigt.
+
+Kommt eine Bestätigung nicht an, bleibt der lokale Stand unbestätigt. Beim nächsten Versuch erkennt der Client den bereits angekommenen Inhalt. Stabile IDs und Primärschlüssel verhindern doppelte Bewertungen. Änderungen während laufender Übertragung werden nach der Bestätigung erneut mit dem neueren lokalen Stand zusammengeführt. Parallele Tabs verwenden serialisierte IndexedDB-Transaktionen und BroadcastChannel.
+
+Aktuell werden begrenzte vollständige Lernstände übertragen, keine inkrementellen Einzeloperationen. SQL-Schreibzugriffe betreffen nur geänderte Datensätze. Bei sehr großen Sammlungen kann später ein inkrementelles Protokoll auf `updated_revision` aufgebaut werden. Die validierten Grenzen liegen bei 10.000 Karten, 100.000 Bewertungen und 16 MiB pro API-Schreibanfrage.
+
+## Betrieb
+
+Die Anwendung wartet in Compose auf eine gesunde MySQL-Datenbank und führt anschließend Migrationen aus. Nur die App ist an `127.0.0.1:3000` veröffentlicht. MySQL besitzt keinen veröffentlichten Host-Port. Inhalte liegen im benannten Volume; sie werden nicht in ein Image eingebaut.
+
+Das Bootstrap-Konto wird bei Bedarf aus den Umgebungsvariablen angelegt. Änderungen am Bootstrap-Hash ersetzen kein bereits vorhandenes Kontopasswort. Sitzungen und Anmeldebegrenzungen liegen in der Datenbank und gehen bei einem App-Neustart nicht verloren. Der Offline-Cache ist nicht verschlüsselt und bleibt nach Abmelden auf dem eigenen Gerät; Kontoanmeldung schützt die zentrale Datenbank, nicht den Zugriff auf ein entsperrtes lokales Browserprofil.
+
+Migrationen benutzen eine Sperre und eine plattformunabhängige Prüfsumme. MySQL-DDL kann implizit committen; neue Migrationen müssen wiederholbar sein und vorab gesichert werden. Frühere Migrationen werden nicht durch Bearbeiten derselben Datei ersetzt.
