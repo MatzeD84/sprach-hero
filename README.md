@@ -62,3 +62,15 @@ Noch offen: echte Smartphones, Installation als vollständige PWA, langfristiger
 Unter Einstellungen → Lernsprache wird Chinesisch oder Englisch gewählt. Standard ist Chinesisch, auch bei vorhandenen Lernständen ohne Sprachauswahl. Dashboard, Sammlung, Lernrunde und neue Karten folgen dieser Auswahl. Wortanzahl, Tagesfortschritt und Tageslimit gelten für die ausgewählte Sprache; alle Karten und Antworten beider Sprachen bleiben gespeichert. Export und Import enthalten weiterhin den gesamten Lernstand.
 
 Chrome-Prüfung: Standard Chinesisch, Wechsel zu Englisch, ausschließlich englische Sammlung und Lernkarten, Sprache neuer Karten, getrennte Tageszählung, Beibehalten nach Neuladen und Migration bestehender Daten ohne Sprachfeld erfolgreich geprüft.
+
+## Aussprache und Lernrichtung
+
+Einstellungen → Lernrichtung wählt Fremdsprache → Deutsch (bisheriger Standard) oder Deutsch → Fremdsprache. In der zweiten Richtung bleibt die Antwort einschließlich Pinyin bis zum Aufdecken verborgen. Beim Aufdecken über Button oder Leertaste wird das fremdsprachige Wort automatisch gesprochen, sofern der Ton eingeschaltet ist. Steht im Wortfeld ein ganzer Satz, wird dieser vollständig vorgelesen. Ein zusätzlicher Beispielsatz wird über „Satz anhören“ separat abgespielt.
+
+Auf jeder Lernkarte ist oben rechts ein Ton-Schalter mit beschriftetem Zustand. Die Einstellung bleibt über Karten, Runden und Neuladen erhalten. Stummschalten stoppt laufende Ausgabe und unterbindet automatisches und manuelles Abspielen. Wiedereinschalten startet keine verborgene Antwort. Wörter und Beispielsätze können bei eingeschaltetem Ton erneut abgespielt werden. Kartenwechsel, Schließen, Ausblenden des Tabs und Verlassen der Seite stoppen die Ausgabe.
+
+Die Web Speech API verwendet ausschließlich als lokal gemeldete Systemstimmen, bevorzugt Mandarin zh-CN und Englisch en-GB/en-US. Keine Sprachdateien, KI-APIs, Schlüssel oder externen Sprachdienste. Fehlt die passende lokale Stimme, zeigt die Karte einen Hinweis; es gibt keinen Rückfall auf eine deutsche oder entfernte Stimme. Die verfügbaren Stimmen hängen vom Gerät und Browser ab. Browser können automatisches Abspielen begrenzen; Ausgabefehler werden auf der Karte gemeldet. Auf echten Mobilgeräten bleibt ein separater Audiotest erforderlich.
+
+Chrome-Prüfung: lokale Microsoft-Mandarin-Stimme startet und beendet Wort sowie Beispielsatz; Deutsch bleibt bis zum Aufdecken die einzige Vorderseite; Ton aus verhindert Ausgabe auf der nächsten Karte und bleibt gespeichert. Auf diesem Rechner liefert Chrome derzeit keine lokale englische Stimme: entsprechender Hinweis geprüft. Englische Stimmauswahl und Textübergabe sind zusätzlich automatisiert mit simulierten Stimmen geprüft. Insgesamt neun Tests bestehen, einschließlich verzögert geladener Stimmen und Abbruch während der Stimmensuche. Cache v6 inklusive speech.js lädt auch bei vollständig gestopptem Docker-Container. Mobile Lernkarte bei 390 px geprüft, keine Konsolenfehler.
+
+API-Referenz: https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService

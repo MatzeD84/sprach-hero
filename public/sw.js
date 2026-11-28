@@ -1,10 +1,11 @@
-const VERSION = "sprach-hero-v5";
+const VERSION = "sprach-hero-v6";
 const ASSETS = [
   "/",
   "/index.html",
   "/style.css",
   "/app.js",
   "/learning.js",
+  "/speech.js",
   "/icon.svg",
   "/manifest.webmanifest",
 ];

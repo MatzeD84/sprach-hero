@@ -1271,3 +1271,45 @@ body.studying {
 .languages.single-language {
   grid-template-columns: 1fr;
 }
+.study-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.study-actions .round-button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.sound-toggle[aria-pressed="false"] {
+  background: #eee7dd;
+  color: #826549;
+}
+.audio-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 6px 0 12px;
+  padding: 10px 14px;
+  background: #e9efe3;
+  color: #36583c;
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+.audio-button:hover {
+  background: #dfe9d7;
+}
+.speech-status {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 20px 0 0;
+}
+.answer h2 {
+  overflow-wrap: anywhere;
+}
+.study-top > span {
+  text-align: left;
+}
