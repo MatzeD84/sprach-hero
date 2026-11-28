@@ -1,4 +1,4 @@
-const VERSION = "sprach-hero-v6";
+const VERSION = "sprach-hero-v8";
 const ASSETS = [
   "/",
   "/index.html",

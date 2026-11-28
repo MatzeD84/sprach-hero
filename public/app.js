@@ -160,22 +160,15 @@ const speaker = createSpeaker({
   synth: globalThis.speechSynthesis,
   Utterance: globalThis.SpeechSynthesisUtterance,
   notify: (message) => {
-    toast(message);
     const status = document.querySelector("#speech-status");
     if (status) status.textContent = message;
+    else toast(message);
   },
   changed: () => updateSpeechStatus(),
 });
 function updateSpeechStatus() {
   const status = document.querySelector("#speech-status");
-  if (status)
-    status.textContent = !speaker.supported
-      ? "Sprachausgabe wird von diesem Browser nicht unterstützt."
-      : !soundEnabled()
-        ? "Ton ist ausgeschaltet."
-        : speaker.available(activeLanguage())
-          ? "Lokale Systemstimme · auch offline nutzbar"
-          : "Keine passende lokale Stimme geladen. Zum Prüfen auf Anhören tippen.";
+  if (status) status.textContent = "";
 }
 const audioIcon = (enabled = true) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4Z"/>${enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m15 9 6 6m0-6-6 6"/>'}</svg>`;
@@ -317,8 +310,26 @@ function start() {
 function study() {
   const c = data.cards.find((c) => c.id === session.ids[0]);
   if (!c)
-    return `<div class="study-overlay"><section class="study-panel finished"><span class="finish-icon">✳</span><h2>Ein gutes Stück weiter.</h2><p>Du hast ${session.completed} Wörter wiederholt.<br>Deine nächste Lernpause wartet schon.</p><button class="primary" id="close-study">Zurück zu Heute</button></section></div>`;
-  return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel"><div class="study-top"><span>${c.lang === "zh" ? "Chinesisch" : "Englisch"} · ${esc(c.category)}</span><div class="study-actions"><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen">×</button></div></div><div class="study-progress"><span style="width:${(session.completed / session.initial) * 100}%"></span></div><p class="eyebrow">${session.completed + 1} VON ${session.initial} · ${reverseDirection() ? "WIE SAGST DU DAS?" : "WAS BEDEUTET …"}</p><div class="flash-word" lang="${reverseDirection() ? "de" : c.lang}">${esc(reverseDirection() ? c.meaning : c.word)}</div>${!reverseDirection() ? `<button class="audio-button" data-speak="word" ${!soundEnabled() ? "disabled" : ""}>${audioIcon()} Wort anhören</button>` : ""}${revealed ? `<div class="answer">${reverseDirection() ? `<h2 lang="${c.lang}">${esc(c.word)}</h2>` : ""}${c.pinyin ? `<p class="pinyin">${esc(c.pinyin)}</p>` : ""}${!reverseDirection() ? `<h2>${esc(c.meaning)}</h2>` : ""}<button class="audio-button" data-speak="word" ${!soundEnabled() ? "disabled" : ""}>${audioIcon()} Wort nochmal anhören</button>${c.example ? `<p lang="${c.lang}">${esc(c.example)}</p><p class="muted">${esc(c.translation)}</p><button class="audio-button" data-speak="example" ${!soundEnabled() ? "disabled" : ""}>${audioIcon()} Satz anhören</button>` : ""}</div><p class="muted">Wie gut wusstest du es?</p><div class="ratings"><button data-rate="again"><b>Nochmal</b><span>1 Minute</span></button><button data-rate="hard"><b>Unsicher</b><span>10 Minuten</span></button><button data-rate="good"><b>Gewusst</b><span>${data.settings.intervals[Math.min(progress()[c.id]?.phase || 0, data.settings.intervals.length - 1)]} ${data.settings.intervals[Math.min(progress()[c.id]?.phase || 0, data.settings.intervals.length - 1)] === 1 ? "Tag" : "Tage"}</span></button></div>` : `<p class="recall">Erst kurz überlegen. Dann umdrehen.</p><button class="primary reveal" id="reveal">Antwort zeigen <kbd>Leertaste</kbd></button>`}<p class="speech-status" id="speech-status" role="status"></p></section></div>`;
+    return `<div class="study-overlay"><section class="study-panel finished"><span class="finish-icon">✳</span><h2>Ein gutes Stück weiter.</h2><p>${session.completed} Wörter wiederholt.</p><button class="primary" id="close-study">Zurück zu Heute</button></section></div>`;
+  const reverse = reverseDirection();
+  const audio = (part, label) =>
+    soundEnabled()
+      ? `<button class="audio-button" data-speak="${part}" aria-label="${label}" title="${label}">${audioIcon()}</button>`
+      : "";
+  const days =
+    data.settings.intervals[
+      Math.min(progress()[c.id]?.phase || 0, data.settings.intervals.length - 1)
+    ];
+  return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel compact-study">
+    <div class="study-top"><div class="study-meta"><span>${languageName()} · ${esc(c.category)}</span><span class="study-count">${session.completed + 1} / ${session.initial}</span></div><div class="study-actions"><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen">×</button></div></div>
+    <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
+    <div class="study-content">
+      <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
+      ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${c.pinyin ? `<p class="pinyin">${esc(c.pinyin)}</p>` : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
+    </div>
+    <p class="speech-status" id="speech-status" role="status"></p>
+    <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>1 Minute</span></button><button data-rate="hard"><b>Unsicher</b><span>10 Minuten</span></button><button data-rate="good"><b>Gewusst</b><span>${days} ${days === 1 ? "Tag" : "Tage"}</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}</div>
+  </section></div>`;
 }
 function bind() {
   document.querySelectorAll("[data-view]").forEach(

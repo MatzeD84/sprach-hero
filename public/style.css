@@ -1313,3 +1313,166 @@ body.studying {
 .study-top > span {
   text-align: left;
 }
+
+/* Compact study layout: keep the action area visible on short mobile screens. */
+.study-overlay {
+  padding: 12px;
+  height: 100dvh;
+}
+.study-panel.compact-study {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.compact-study .study-top {
+  flex-shrink: 0;
+  gap: 12px;
+}
+.study-meta {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.study-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.compact-study .study-actions {
+  gap: 6px;
+  flex-shrink: 0;
+}
+.compact-study .study-progress {
+  flex-shrink: 0;
+  margin: 12px 0 0;
+  height: 3px;
+}
+.study-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 0 16px;
+}
+.question-line,
+.answer-line,
+.example-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.compact-study .flash-word {
+  margin: 0;
+  font-size: clamp(1.65rem, 7vw, 2.6rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.compact-study .audio-button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 50%;
+}
+.compact-study .answer {
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+}
+.compact-study .answer h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.25;
+  font-weight: 550;
+  min-width: 0;
+}
+.compact-study .answer .pinyin {
+  margin: 6px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.compact-study .example {
+  margin: 14px 0 0;
+  padding: 12px;
+  background: #eef1e8;
+  border-radius: 10px;
+  text-align: left;
+}
+.compact-study .example-line {
+  justify-content: space-between;
+  gap: 8px;
+}
+.compact-study .example p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.compact-study .example .muted {
+  margin-top: 5px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.study-controls {
+  flex-shrink: 0;
+  padding-top: 8px;
+}
+.compact-study .ratings {
+  margin: 0;
+  gap: 8px;
+}
+.compact-study .ratings button {
+  min-height: 64px;
+  padding: 12px 6px;
+  gap: 5px;
+}
+.compact-study .ratings b {
+  font-size: 0.875rem;
+}
+.compact-study .ratings span {
+  font-size: 0.8rem;
+}
+.compact-study .reveal {
+  margin: 0;
+  min-height: 48px;
+  width: 100%;
+}
+.compact-study .speech-status {
+  flex-shrink: 0;
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.speech-status:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  .study-panel.compact-study {
+    padding: 16px;
+  }
+}
+@media (max-height: 600px) {
+  .compact-study .study-content {
+    padding: 14px 0 10px;
+  }
+  .compact-study .answer {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .compact-study .example {
+    margin-top: 10px;
+    padding: 10px;
+  }
+  .compact-study .ratings button {
+    min-height: 58px;
+  }
+}

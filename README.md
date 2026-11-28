@@ -74,3 +74,9 @@ Die Web Speech API verwendet ausschließlich als lokal gemeldete Systemstimmen, 
 Chrome-Prüfung: lokale Microsoft-Mandarin-Stimme startet und beendet Wort sowie Beispielsatz; Deutsch bleibt bis zum Aufdecken die einzige Vorderseite; Ton aus verhindert Ausgabe auf der nächsten Karte und bleibt gespeichert. Auf diesem Rechner liefert Chrome derzeit keine lokale englische Stimme: entsprechender Hinweis geprüft. Englische Stimmauswahl und Textübergabe sind zusätzlich automatisiert mit simulierten Stimmen geprüft. Insgesamt neun Tests bestehen, einschließlich verzögert geladener Stimmen und Abbruch während der Stimmensuche. Cache v6 inklusive speech.js lädt auch bei vollständig gestopptem Docker-Container. Mobile Lernkarte bei 390 px geprüft, keine Konsolenfehler.
 
 API-Referenz: https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService
+
+## Kompakte Lernkarte
+
+Die Lernkarte zeigt nur Kategorie, Fortschritt, Wort, Antwort und Beispielsatz sowie die notwendigen Aktionen. Audiobuttons stehen als beschriftete Icons direkt am Wort bzw. Satz und werden bei ausgeschaltetem Ton vollständig ausgeblendet. Normale Status- und Erklärungstexte entfallen; Audiofehler erscheinen nur innerhalb der Karte. Die Bewertung bleibt außerhalb des Inhaltsbereichs erreichbar. Bei außergewöhnlich langen eigenen Texten kann ausschließlich der Inhalt innerhalb der Karte scrollen, damit Aktionen weiterhin erreichbar bleiben.
+
+Chrome-Prüfung: 320 × 568 px, alle sechs chinesischen Beispielkarten ohne Ton und alle sechs englischen Karten in umgekehrter Lernrichtung mit Ton ohne Scrollen nutzbar. Chinesische Karte auch mit beiden Audiobuttons ohne Scrollen geprüft. Ausgeschalteter Ton erzeugt keine Audiobuttons im DOM.
