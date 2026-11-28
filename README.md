@@ -1,0 +1,58 @@
+﻿# Sprach Hero
+
+Eine schlanke, mobile Vokabelanwendung für Englisch und Chinesisch (Schriftzeichen und Pinyin). Lokaler Prototyp ohne Konto, externe Dienste, KI-APIs oder Laufzeitabhängigkeiten.
+
+## Starten
+
+Mit laufendem Docker Desktop:
+
+```sh
+docker compose up --build -d
+```
+
+Öffnen: http://localhost:3000
+
+Stoppen: `docker compose down`
+
+Alternativ mit Node.js ab Version 22: `npm start`. Tests: `npm test`.
+
+## Erste Version
+
+- Ein fester Kartentyp: Sprache, Kategorie, Wort, deutsche Bedeutung, Pinyin, Beispielsatz und dessen Übersetzung.
+- 12 Beispielkarten in Alltag, Reisen und Essen & Trinken.
+- Tagesziel von 5 bis 50 Abfragen, inklusive Wiederholungen.
+- Vier einfache Phasen: 1 / 3 / 7 / 21 Tage, alternativ 1 / 2 / 5 / 14 Tage.
+- Gewusst: nächste Phase. Nochmal: Phase zurücksetzen, nach einer Minute wieder fällig. Unsicher: eine Phase zurück, nach zehn Minuten fällig. Nach der letzten Phase bleibt das längste Intervall bestehen.
+- Fällige Wiederholungen haben Vorrang vor neuen Karten. Eine Runde fragt jede ausgewählte Karte einmal ab; kurzfristige Wiederholungen stehen danach in einer neuen Runde bereit.
+- Chinesisch: zuerst das Schriftzeichen, nach dem Aufdecken Pinyin und Bedeutung.
+- Sammlung durchsuchen, nach Sprache filtern und eigene Karten hinzufügen.
+- Lernstand im Browser; JSON-Export und validierter Import mit Zusammenführen anhand stabiler Antwort-IDs.
+- Offline-App-Shell über Service Worker, ohne externe Fonts oder CDNs. Nach dem ersten vollständigen Onlinebesuch kann die Anwendung offline neu geladen werden.
+- Tastatur: Leertaste aufdecken; 1 / 2 / 3 bewerten; Escape Lernrunde schließen.
+
+## Daten und spätere Synchronisation
+
+`localStorage` enthält Karten, Einstellungen und ein append-only Antwortprotokoll (`sprach-hero-v1`). Termine werden aus diesem Protokoll deterministisch berechnet. Eine wiederholt importierte Antwort wird nicht doppelt gezählt. Bei gleichzeitig erzeugten Antworten entscheidet Zeitstempel, bei Gleichstand die ID. Geräteuhren müssen für einen späteren Abgleich berücksichtigt werden. Der Import ergänzt Karten und übernimmt die importierte Version bei gleicher Karten-ID. Neuere Einstellungen gewinnen. Beim Phasenwechsel werden Termine neu berechnet.
+
+Derzeit gibt es **keine automatische Synchronisation**, keinen Server-Datenspeicher und keine Benutzeranmeldung. Der Docker-Container liefert lediglich die Anwendung aus. Browserdaten bleiben bei einem Containerneustart vorhanden, sind aber an Browserprofil und Origin gebunden. Andere Ports, Hostnamen oder Geräte sind separate Speicher. Browserdaten können durch Löschen oder private Sitzungen verloren gehen; JSON-Sicherungen sind dafür vorgesehen.
+
+Nächster Ausbau: IndexedDB mit Datenmigration und einer dauerhaften Sync-Outbox; authentifizierter Server auf Hostinger mit Datenbank, idempotentem Upload und Download der Ereignisse sowie geregelten Kartenänderungen und Löschmarkierungen. Diesen Ausbau vor echtem Geräteabgleich testen. Noch keine Authentifizierung oder Hostingverbindung konfiguriert.
+
+## PWA und Hosting
+
+Manifest und Service Worker sind als Grundlage vorhanden. Für die vollständige installierbare PWA folgen PNG-Icons (192/512 und Apple Touch), ein sichtbarer Updateablauf und Tests auf echten Android-/iOS-Geräten. Service Worker funktionieren auf localhost oder über HTTPS; `http://<Laptop-IP>` auf einem Smartphone reicht dafür nicht. Nach Änderungen an gecachten Dateien die Cacheversion in `public/sw.js` erhöhen. Neue Service Worker aktivieren sich, wenn alte App-Tabs geschlossen wurden.
+
+Die Dateien unter `public/` sind statisch auslieferbar, auch auf Hostinger. Das spätere Backend wird gesondert eingerichtet. Tagebuch und weitere Bereiche sind bewusst noch nicht implementiert.
+
+## Durchgeführte Prüfung (28.11.2026)
+
+- Docker-Image gebaut, Container gestartet und HTTP-Auslieferung in Chrome geöffnet.
+- Desktop (1440 px) und mobile Ansicht (390 px) visuell geprüft; bei 390 px kein horizontaler Überlauf.
+- Chinesische Karte aufgedeckt, Pinyin/Bedeutung/Beispiel kontrolliert und Bewertung gespeichert.
+- Eigenes englisches Wort über das Formular hinzugefügt.
+- Tagesziel über die Einstellungen geändert und persistiert.
+- JSON-Lernstand erneut importiert: Karten und Antworten bleiben ohne Duplikate.
+- Container vollständig gestoppt, Anwendung mit aktivem Service Worker / Cache v4 neu geladen, vier Karten gelernt und Tageslimit erreicht. Erneutes Neuladen behält fünf Antworten und die Tageslimit-Sperre. Danach Container wieder gestartet und Ziel auf 15 zurückgestellt.
+- Vier automatisierte Tests für Intervalle, Rückstufung, deterministisches Zusammenführen und lokale Kalendertage bestanden.
+
+Noch offen: echte Smartphones, Installation als vollständige PWA, langfristiger Browser-Speichererhalt und automatischer Geräteabgleich. In Chrome erzeugte Lern- und Formulardaten sind ausschließlich lokal und gehören nicht zum Git-Repository.
