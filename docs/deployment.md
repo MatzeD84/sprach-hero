@@ -12,7 +12,9 @@ Die Produktionsdatenbank ist eigenständig. Persönliche lokale Lernstände werd
 
 ## Aktueller Einrichtungsstand
 
-Website und separate Datenbank sind angelegt. SSL und die Weiterleitung auf HTTPS sind aktiv. Der erste Git-Build ist noch nicht gestartet: Die aktive Hostinger-GitHub-Installation hat keinen Zugriff auf das neue Repository. In den GitHub-App-Einstellungen für Hostinger `MatzeD84/sprach-hero` ergänzen. Anschließend den ersten Node.js-Deploy starten und die automatische Bereitstellung prüfen.
+Website und separate Datenbank sind angelegt. SSL und die Weiterleitung auf HTTPS sind aktiv. Der erste Git-Build von Commit `19e62e6` wurde am 28. November 2026 erfolgreich bereitgestellt. Die GitHub-Verbindung ist freigegeben und automatische Bereitstellung für `main` ist aktiv.
+
+Live geprüft: Startseite und `/api/health` antworten mit HTTP 200, die Datenbank meldet Schema 2. `/api/state` verlangt eine Anmeldung (HTTP 401). HTTP leitet auf HTTPS um. `.env`, Git-Konfiguration, SQL-Migrationen, `server.mjs` und `package.json` sind öffentlich nicht abrufbar.
 
 ## Veröffentlichung prüfen
 
