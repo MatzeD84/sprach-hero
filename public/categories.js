@@ -1,3 +1,4 @@
+import { pendingRetryIds } from "./session.js";
 const collator = new Intl.Collator("de", {
   numeric: true,
   sensitivity: "base",
@@ -21,7 +22,14 @@ export function categoryPaths(cards, paths = []) {
   }
   return [...result];
 }
-export function categoryTree(cards, events, state = {}) {
+export function categoryTree(
+  cards,
+  events,
+  state = {},
+  progress = {},
+  now = Date.now(),
+) {
+  const retries = pendingRetryIds(events);
   const paths = categoryPaths(cards, state.paths);
   const practiced = new Set(events.map((e) => e.cardId));
   const order = state.order || [];
@@ -42,6 +50,11 @@ export function categoryTree(cards, events, state = {}) {
           name: leafName(path),
           total: all.length,
           fresh: all.filter((c) => !practiced.has(c.id)).length,
+          due: all.filter(
+            (c) =>
+              practiced.has(c.id) &&
+              (retries.has(c.id) || progress[c.id]?.due <= now),
+          ).length,
           children: children(path),
         };
       });

@@ -13,3 +13,7 @@ Dieses Repository soll später öffentlich veröffentlicht werden. Niemals Zugan
 ## KI-Kosten
 
 Keine separat abgerechneten KI-APIs oder API-Key-Fallbacks einrichten oder nutzen. Vorhandene ChatGPT-Anmeldung bevorzugen. Keine Zusatzcredits kaufen oder automatische Aufladung aktivieren. Bei Kontingent- oder Authentifizierungsproblemen stoppen und melden. Öffentliche Marktdaten-APIs und ausdrücklich autorisierte read-only Integrationen sind davon nicht pauschal ausgeschlossen.
+
+## Geplanter Excel-Import
+
+Der spätere Massenimport von Vokabeln soll über Excel-Dateien gelöst werden. Noch nicht implementieren; keine CSV-Importoberfläche als nächste Ausbaustufe vorziehen.

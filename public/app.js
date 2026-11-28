@@ -1,3 +1,9 @@
+import {
+  pendingRetryIds,
+  newSession,
+  rateSession,
+  undoSession,
+} from "./session.js";
 import { createCollection } from "./collection.js";
 import { createSpeaker } from "./speech.js";
 import { dayKey, schedule, mergeEvents, progressFrom } from "./learning.js";
@@ -137,6 +143,7 @@ const defaults = () => ({
   version: 1,
   cards: seeds,
   events: [],
+  retractedEvents: [],
   settings: {
     language: "zh",
     direction: "target-de",
@@ -190,7 +197,7 @@ const collectionUI = createCollection({
     return activeCards();
   },
   get events() {
-    return data.events;
+    return activeEvents();
   },
   get state() {
     return data.categoryState?.[activeLanguage()] || {};
@@ -198,6 +205,11 @@ const collectionUI = createCollection({
   get search() {
     return search;
   },
+  get progress() {
+    return progress();
+  },
+  startCategory: (path) => start(path),
+  cardMenu: (id) => cardMenu(id),
   languageName,
   render,
   notify: toast,
@@ -245,22 +257,32 @@ function toast(message) {
   $("#notice").textContent = message;
   setTimeout(() => ($("#notice").textContent = ""), 4500);
 }
-const progress = () => progressFrom(data.events, data.settings.intervals);
+const activeEvents = () => {
+  const retracted = new Set(data.retractedEvents || []);
+  return data.events.filter((e) => !retracted.has(e.id));
+};
+const retryIds = () => pendingRetryIds(activeEvents());
+const progress = () => progressFrom(activeEvents(), data.settings.intervals);
 const today = () => {
   const ids = new Set(activeCards().map((c) => c.id));
-  return data.events.filter(
+  return activeEvents().filter(
     (e) => ids.has(e.cardId) && dayKey(e.at) === dayKey(),
   );
 };
 function eligible(lang = activeLanguage()) {
   const p = progress();
+  const retries = retryIds();
   return data.cards
     .filter(
       (c) =>
         (lang === "all" || c.lang === lang) &&
-        (!p[c.id] || p[c.id].due <= Date.now()),
+        (!p[c.id] || p[c.id].due <= Date.now() || retries.has(c.id)),
     )
-    .sort((a, b) => (p[b.id] ? 1 : 0) - (p[a.id] ? 1 : 0));
+    .sort(
+      (a, b) =>
+        Number(retries.has(b.id)) - Number(retries.has(a.id)) ||
+        (p[b.id] ? 1 : 0) - (p[a.id] ? 1 : 0),
+    );
 }
 function icon(name) {
   return { home: "◫", cards: "▤", settings: "⚙", plus: "＋" }[name] || name;
@@ -295,9 +317,10 @@ function render() {
 }
 function home(count) {
   const total = eligible().length;
-  const done = Math.min(count, data.settings.limit);
+  const done = count;
+  const hasRetries = activeCards().some((c) => retryIds().has(c.id));
   const p = progress();
-  return `<div class="page-title"><div><div class="eyebrow">ZEIT FÜR EIN PAAR NEUE WÖRTER</div><h1>Ein bisschen lernen.<br>Viel weiterkommen<span class="green">.</span></h1><p>${languageName()}. In deinem Tempo.</p></div><div class="date-chip">${new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div></div><section class="hero"><div class="hero-copy"><span class="tag">DEINE TÄGLICHE PORTION</span><h2>${count >= data.settings.limit ? "Dein Tagesziel ist geschafft." : "Neue Wörter warten auf dich."}</h2><p>${total ? `${total} Karten sind bereit. Ein guter Moment für eine kleine Lernpause.` : "Alles wiederholt. Deine Karten kommen zur richtigen Zeit zurück."}</p><button class="primary light" data-start="${activeLanguage()}" ${!total || count >= data.settings.limit ? "disabled" : ""}>${count ? "Weiterlernen" : "Lernrunde starten"} <span class="key-hint">↵</span></button><span class="hero-small">Ohne Eile. Wort für Wort.</span></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${activeLanguage() === "zh" ? "文" : "Aa"}<span>${languageName()}</span></div><div class="art-card front">${activeLanguage() === "zh" ? "你好<span>nǐ hǎo</span>" : "hello<span>Hallo</span>"}</div><span class="spark one">✳</span><span class="spark two">✦</span></div></section><section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon">◷</span><div><b>${done}<small> / ${data.settings.limit}</small></b><span>Heute wiederholt</span></div><div class="mini-progress" style="--progress:${(done / data.settings.limit) * 100}%"></div></div><div><span class="stat-icon">▤</span><div><b>${activeCards().length}</b><span>Wörter in deiner Sammlung</span></div></div><div><span class="stat-icon">✧</span><div><b>${activeCards().filter((c) => p[c.id]?.phase >= 3).length}</b><span>Schon gut verankert</span></div></div></section><div class="section-heading"><h2>Dein ${languageName()}-Wortschatz</h2><button class="text-button" data-view="cards">Sammlung ansehen</button></div><section class="languages single-language">${[
+  return `<div class="page-title"><div><div class="eyebrow">ZEIT FÜR EIN PAAR NEUE WÖRTER</div><h1>Ein bisschen lernen.<br>Viel weiterkommen<span class="green">.</span></h1><p>${languageName()}. In deinem Tempo.</p></div><div class="date-chip">${new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div></div><section class="hero"><div class="hero-copy"><span class="tag">DEINE TÄGLICHE PORTION</span><h2>${count >= data.settings.limit ? "Dein Tagesziel ist geschafft." : "Neue Wörter warten auf dich."}</h2><p>${total ? `${total} Karten sind bereit. Ein guter Moment für eine kleine Lernpause.` : "Alles wiederholt. Deine Karten kommen zur richtigen Zeit zurück."}</p><button class="primary light" data-start="${activeLanguage()}" ${!total || (count >= data.settings.limit && !hasRetries) ? "disabled" : ""}>${count ? "Weiterlernen" : "Lernrunde starten"} <span class="key-hint">↵</span></button><span class="hero-small">Ohne Eile. Wort für Wort.</span></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${activeLanguage() === "zh" ? "文" : "Aa"}<span>${languageName()}</span></div><div class="art-card front">${activeLanguage() === "zh" ? "你好<span>nǐ hǎo</span>" : "hello<span>Hallo</span>"}</div><span class="spark one">✳</span><span class="spark two">✦</span></div></section><section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon">◷</span><div><b>${done}<small> / ${data.settings.limit}</small></b><span>Heute wiederholt</span></div><div class="mini-progress" style="--progress:${Math.min(100, (done / data.settings.limit) * 100)}%"></div></div><div><span class="stat-icon">▤</span><div><b>${activeCards().length}</b><span>Wörter in deiner Sammlung</span></div></div><div><span class="stat-icon">✧</span><div><b>${activeCards().filter((c) => p[c.id]?.phase >= 3).length}</b><span>Schon gut verankert</span></div></div></section><div class="section-heading"><h2>Dein ${languageName()}-Wortschatz</h2><button class="text-button" data-view="cards">Sammlung ansehen</button></div><section class="languages single-language">${[
     ["en", "EN", "Englisch", "Neue Perspektiven, neue Wörter."],
     ["zh", "文", "Chinesisch", "Zeichen für Zeichen entdecken."],
   ]
@@ -305,7 +328,7 @@ function home(count) {
     .map(([id, symbol, title, desc]) => {
       const cards = data.cards.filter((c) => c.lang === id);
       const n = eligible(id).length;
-      return `<article class="language-card"><div class="language-top"><span class="language-symbol ${id}">${symbol}</span><span class="pill">${cards.length} Wörter</span></div><h3>${title}</h3><p>${desc}</p><div class="language-bottom"><span><i></i>${n} bereit zum Lernen</span><button class="round-button" aria-label="${title} lernen" data-start="${id}" ${!n || count >= data.settings.limit ? "disabled" : ""}>▷</button></div></article>`;
+      return `<article class="language-card"><div class="language-top"><span class="language-symbol ${id}">${symbol}</span><span class="pill">${cards.length} Wörter</span></div><h3>${title}</h3><p>${desc}</p><div class="language-bottom"><span><i></i>${n} bereit zum Lernen</span><button class="round-button" aria-label="${title} lernen" data-start="${id}" ${!n || (count >= data.settings.limit && !hasRetries) ? "disabled" : ""}>▷</button></div></article>`;
     })
     .join(
       "",
@@ -315,28 +338,61 @@ function collection() {
   return collectionUI.render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Maximale Anzahl an Abfragen, inklusive Wiederholungen.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: 1 Minute; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Deine Karten und Antworten bleiben auf diesem Gerät. Exportiere sie als Sicherung oder übertrage sie auf ein anderes Gerät. Beim Import werden Antworten zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Automatischer Geräteabgleich folgt mit dem Server. Es ist noch keine Synchronisation eingerichtet.</p></section>`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Dein Rhythmus<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Deine Karten und Antworten bleiben auf diesem Gerät. Exportiere sie als Sicherung oder übertrage sie auf ein anderes Gerät. Beim Import werden Antworten zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Automatischer Geräteabgleich folgt mit dem Server. Es ist noch keine Synchronisation eingerichtet.</p></section>`;
 }
-function start() {
+function start(category = null) {
   speaker.cancel();
-  const remaining = data.settings.limit - today().length;
-  const cards = eligible().slice(0, Math.max(0, remaining));
+  $("#notice").textContent = "";
+  const retries = retryIds();
+  const remaining = Math.max(0, data.settings.limit - today().length);
+  const available = eligible().filter(
+    (c) =>
+      !category ||
+      c.category === category ||
+      c.category.startsWith(category + "::"),
+  );
+  const pending = available.filter((c) => retries.has(c.id));
+  const cards = [
+    ...pending,
+    ...available
+      .filter((c) => !retries.has(c.id))
+      .slice(0, Math.max(0, remaining - pending.length)),
+  ];
   if (!cards.length) {
-    toast("Für heute ist alles erledigt.");
+    toast(
+      remaining
+        ? "Hier sind gerade keine Karten fällig."
+        : "Dein Tagesziel ist erreicht.",
+    );
     return;
   }
-  session = {
-    ids: cards.map((c) => c.id),
-    initial: cards.length,
-    completed: 0,
-  };
+  session = newSession(
+    cards.map((c) => c.id),
+    [...retries],
+    category,
+  );
   revealed = false;
   render();
 }
+function undoRating() {
+  if (!session) return;
+  const result = undoSession(session);
+  if (!result) return;
+  speaker.cancel();
+  data.retractedEvents = [
+    ...new Set([...(data.retractedEvents || []), result.eventId]),
+  ];
+  session = result.session;
+  revealed = true;
+  save();
+  render();
+}
+const undoButton = () =>
+  `<button class="undo-rating" id="undo-rating" ${session?.history.length ? "" : "disabled"} aria-label="Letzte Bewertung zurücknehmen">↶ Bewertung zurücknehmen</button>`;
 function study() {
   const c = data.cards.find((c) => c.id === session.ids[0]);
   if (!c)
-    return `<div class="study-overlay"><section class="study-panel finished"><span class="finish-icon">✳</span><h2>Ein gutes Stück weiter.</h2><p>${session.completed} Wörter wiederholt.</p><button class="primary" id="close-study">Zurück zu Heute</button></section></div>`;
+    return `<div class="study-overlay"><section class="study-panel finished"><span class="finish-icon">✳</span><h2>Ein gutes Stück weiter.</h2><p>${session.completed} Wörter wiederholt.</p><button class="primary" id="close-study">Runde schließen</button>${undoButton()}</section></div>`;
   const reverse = reverseDirection();
   const audio = (part, label) =>
     soundEnabled()
@@ -347,17 +403,20 @@ function study() {
       Math.min(progress()[c.id]?.phase || 0, data.settings.intervals.length - 1)
     ];
   return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel compact-study">
-    <div class="study-top"><div class="study-meta"><span>${languageName()} · ${esc(c.category)}</span><span class="study-count">${session.completed + 1} / ${session.initial}</span></div><div class="study-actions"><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen">×</button></div></div>
+    <div class="study-top"><div class="study-meta"><span>${languageName()} · ${esc(c.category)}</span><span class="study-count">${session.completed} / ${session.initial} gelernt${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen">⋯</button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen">×</button></div></div>
     <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
     <div class="study-content">
       <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
       ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${c.pinyin ? `<p class="pinyin">${esc(c.pinyin)}</p>` : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
     </div>
     <p class="speech-status" id="speech-status" role="status"></p>
-    <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>1 Minute</span></button><button data-rate="hard"><b>Unsicher</b><span>10 Minuten</span></button><button data-rate="good"><b>Gewusst</b><span>${days} ${days === 1 ? "Tag" : "Tage"}</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}</div>
+    <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>Wiederholen</span></button><button data-rate="hard"><b>Unsicher</b><span>10 Minuten</span></button><button data-rate="good"><b>Gewusst</b><span>${days} ${days === 1 ? "Tag" : "Tage"}</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}${undoButton()}</div>
   </section></div>`;
 }
 function bind() {
+  if ($("#undo-rating")) $("#undo-rating").onclick = undoRating;
+  if ($("#study-card-menu"))
+    $("#study-card-menu").onclick = () => cardMenu(session.ids[0]);
   if (view === "cards") collectionUI.bind();
   document.querySelectorAll("[data-view]").forEach(
     (b) =>
@@ -370,7 +429,7 @@ function bind() {
   );
   document
     .querySelectorAll("[data-start]")
-    .forEach((b) => (b.onclick = () => start(b.dataset.start)));
+    .forEach((b) => (b.onclick = () => start()));
   if ($("#search"))
     $("#search").oninput = (e) => {
       const pos = e.target.selectionStart;
@@ -415,14 +474,17 @@ function bind() {
     (b) =>
       (b.onclick = () => {
         speaker.cancel();
-        data.events.push({
+        const event = {
           id: crypto.randomUUID(),
-          cardId: session.ids.shift(),
+          cardId: session.ids[0],
           rating: b.dataset.rate,
-          at: Date.now(),
-        });
-        session.completed++;
-        if (today().length >= data.settings.limit) session.ids = [];
+          at: Math.max(
+            Date.now(),
+            data.events.reduce((last, e) => Math.max(last, e.at), 0) + 1,
+          ),
+        };
+        data.events.push(event);
+        session = rateSession(session, event.rating, event.id);
         save();
         revealed = false;
         render();
@@ -458,7 +520,7 @@ function bind() {
     };
   if ($("#import-open")) $("#import-open").onclick = () => $("#import").click();
   if ($("#import")) $("#import").onchange = importData;
-  if ($("#add")) $("#add").onclick = addCard;
+  if ($("#add")) $("#add").onclick = () => addCard();
 }
 function mergeCategoryState(incoming) {
   if (!incoming || typeof incoming !== "object") return;
@@ -526,6 +588,15 @@ async function importData(e) {
       )
     )
       throw Error();
+    if (
+      d.retractedEvents !== undefined &&
+      (!Array.isArray(d.retractedEvents) ||
+        d.retractedEvents.length > 100000 ||
+        !d.retractedEvents.every(
+          (id) => typeof id === "string" && id.length < 200,
+        ))
+    )
+      throw Error();
     const ids = new Set([...data.cards, ...d.cards].map((c) => c.id));
     if (
       !d.events.every(
@@ -542,6 +613,12 @@ async function importData(e) {
       ...new Map([...data.cards, ...d.cards].map((c) => [c.id, c])).values(),
     ];
     data.events = mergeEvents(data.events, d.events);
+    data.retractedEvents = [
+      ...new Set([
+        ...(data.retractedEvents || []),
+        ...(d.retractedEvents || []),
+      ]),
+    ];
     mergeCategoryState(d.categoryState);
     if (
       d.settings &&
@@ -565,15 +642,110 @@ async function importData(e) {
     toast("Die Datei ist kein gültiger Sprach-Hero-Lernstand.");
   }
 }
-function addCard() {
+function rememberCategories() {
+  data.categoryState = {
+    ...data.categoryState,
+    [activeLanguage()]: {
+      ...data.categoryState?.[activeLanguage()],
+      paths: collectionUI.paths(),
+      updatedAt: Date.now(),
+    },
+  };
+}
+function cardDialog(content) {
+  speaker.cancel();
   const dialog = document.createElement("dialog");
-  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>Ein neues Wort</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="150"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="250"></label><label>Pinyin (optional)<input name="pinyin" maxlength="150"></label><label>Kategorie<input name="category" required value="${esc(collectionUI.paths()[0] || "Alltag")}" maxlength="500" list="categories"><datalist id="categories">${collectionUI
+  dialog.className = "card-action-dialog";
+  dialog.innerHTML = content;
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog
+    .querySelectorAll("[data-cancel]")
+    .forEach((b) => (b.onclick = () => dialog.close()));
+  return dialog;
+}
+function cardMenu(id) {
+  const card = data.cards.find((c) => c.id === id);
+  if (!card) return;
+  const dialog = cardDialog(
+    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">×</button></div><div class="category-menu"><button data-card-action="edit">✎ Bearbeiten</button><button data-card-action="move">Kategorie ändern</button><button data-card-action="delete" class="danger">Karte löschen</button></div>`,
+  );
+  dialog.querySelectorAll("[data-card-action]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        dialog.close();
+        if (b.dataset.cardAction === "edit") addCard(id);
+        else if (b.dataset.cardAction === "move") moveCard(id);
+        else deleteCard(id);
+      }),
+  );
+}
+function moveCard(id) {
+  const card = data.cards.find((c) => c.id === id);
+  const dialog = cardDialog(
+    `<form><div class="section-heading"><h2>Karte verschieben</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">×</button></div><p>${esc(card.word)}</p><label>Kategorie<select name="category">${collectionUI
+      .paths()
+      .sort((a, b) => a.localeCompare(b, "de", { numeric: true }))
+      .map(
+        (path) =>
+          `<option value="${esc(path)}" ${path === card.category ? "selected" : ""}>${esc(path.replaceAll("::", " / "))}</option>`,
+      )
+      .join(
+        "",
+      )}</select></label><button class="primary">Verschieben</button></form>`,
+  );
+  dialog.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    rememberCategories();
+    card.category = new FormData(e.target).get("category");
+    save();
+    dialog.close();
+    render();
+    toast("Karte verschoben.");
+  };
+}
+function deleteCard(id) {
+  const card = data.cards.find((c) => c.id === id);
+  const dialog = cardDialog(
+    `<form><div class="section-heading"><h2>Karte löschen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">×</button></div><p><b>${esc(card.word)}</b> · ${esc(card.meaning)}</p><p class="muted">Die Karte und ihre bisherigen Bewertungen werden gelöscht.</p><div class="button-group"><button type="button" class="secondary" data-cancel>Abbrechen</button><button class="primary delete-confirm">Karte löschen</button></div></form>`,
+  );
+  dialog.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    rememberCategories();
+    data.cards = data.cards.filter((c) => c.id !== id);
+    data.events = data.events.filter((event) => event.cardId !== id);
+    if (session) {
+      const pending = session.ids.includes(id);
+      session.ids = session.ids.filter((cardId) => cardId !== id);
+      session.retryIds = session.retryIds.filter((cardId) => cardId !== id);
+      if (pending)
+        session.initial = Math.max(session.completed, session.initial - 1);
+      session.history = [];
+      revealed = false;
+    }
+    save();
+    dialog.close();
+    render();
+    toast("Karte gelöscht.");
+  };
+}
+function addCard(existingId = null) {
+  const existing = data.cards.find((c) => c.id === existingId);
+  speaker.cancel();
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="150"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="250"></label><label>Pinyin (optional)<input name="pinyin" maxlength="150"></label><label>Kategorie<input name="category" required value="${esc(collectionUI.paths()[0] || "Alltag")}" maxlength="500" list="categories"><datalist id="categories">${collectionUI
     .paths()
     .map((path) => `<option value="${esc(path)}"></option>`)
     .join(
       "",
     )}</datalist></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label><label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
   document.body.append(dialog);
+  if (existing)
+    dialog.querySelectorAll("[name]").forEach((field) => {
+      if (typeof existing[field.name] === "string")
+        field.value = existing[field.name];
+    });
   dialog.showModal();
   dialog.addEventListener("close", () => dialog.remove());
   $("#cancel-card").onclick = () => dialog.close();
@@ -589,37 +761,50 @@ function addCard() {
       toast("Bitte einen gültigen Kategorienamen eingeben.");
       return;
     }
-    data.cards.push({ id: crypto.randomUUID(), ...values });
+    rememberCategories();
+    if (existing)
+      data.cards = data.cards.map((c) =>
+        c.id === existing.id ? { ...c, ...values } : c,
+      );
+    else data.cards.push({ id: crypto.randomUUID(), ...values });
     save();
     dialog.close();
     render();
-    toast("Dein neues Wort ist bereit.");
+    toast(existing ? "Karte gespeichert." : "Dein neues Wort ist bereit.");
   };
 }
 document.addEventListener("keydown", (e) => {
   if (
-    ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(
-      document.activeElement.tagName,
-    ) ||
+    ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) ||
     document.querySelector("dialog[open]")
   )
     return;
-  if (session && e.code === "Space" && !revealed) {
+  if (session && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    undoRating();
+  } else if (session && e.key === "Escape") {
+    speaker.cancel();
+    session = null;
+    render();
+  } else if (document.activeElement.tagName === "BUTTON") {
+    return;
+  } else if (session && e.code === "Space" && !revealed) {
     e.preventDefault();
     revealCard();
   } else if (session && revealed && ["1", "2", "3"].includes(e.key))
     document.querySelectorAll("[data-rate]")[Number(e.key) - 1]?.click();
-  else if (session && e.key === "Escape") {
-    speaker.cancel();
-    session = null;
-    render();
-  }
 });
 window.addEventListener("storage", (e) => {
   if (e.key === KEY && e.newValue) {
     try {
       const remote = JSON.parse(e.newValue);
       data.events = mergeEvents(data.events, remote.events);
+      data.retractedEvents = [
+        ...new Set([
+          ...(data.retractedEvents || []),
+          ...(remote.retractedEvents || []),
+        ]),
+      ];
       mergeCategoryState(remote.categoryState);
       data.cards = [
         ...new Map(

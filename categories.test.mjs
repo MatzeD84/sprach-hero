@@ -14,7 +14,10 @@ const cards = [
   { id: "d", category: "Alltag::Begrüßung" },
 ];
 test("alphabetical tree counts all descendants and only never reviewed cards as new", () => {
-  const tree = categoryTree(cards, [{ cardId: "c" }, { cardId: "c" }]);
+  const tree = categoryTree(cards, [
+    { id: "e1", cardId: "c", rating: "good", at: 1 },
+    { id: "e2", cardId: "c", rating: "good", at: 2 },
+  ]);
   assert.deepEqual(
     tree.map((n) => n.name),
     ["Alltag", "Reisen"],
@@ -83,4 +86,26 @@ test("removing the fallback category still removes that category while keeping i
     "Ohne Kategorie",
   );
   assert.equal(result.cards[0].category, "Unsortiert");
+});
+test("due counts exclude new and future cards but include unresolved again cards", () => {
+  const cards = [
+    { id: "a", category: "Alltag" },
+    { id: "b", category: "Alltag" },
+    { id: "c", category: "Alltag" },
+    { id: "d", category: "Alltag" },
+  ];
+  const events = [
+    { id: "e1", cardId: "a", rating: "good", at: 1 },
+    { id: "e2", cardId: "b", rating: "again", at: 2 },
+    { id: "e3", cardId: "c", rating: "good", at: 3 },
+  ];
+  const tree = categoryTree(
+    cards,
+    events,
+    {},
+    { a: { due: 10 }, b: { due: 1000 }, c: { due: 1000 } },
+    100,
+  );
+  assert.equal(tree[0].fresh, 1);
+  assert.equal(tree[0].due, 2);
 });

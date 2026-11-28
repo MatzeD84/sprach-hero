@@ -1,4 +1,4 @@
-﻿# Sprach Hero
+# Sprach Hero
 
 Eine schlanke, mobile Vokabelanwendung für Englisch und Chinesisch (Schriftzeichen und Pinyin). Lokaler Prototyp ohne Konto, externe Dienste, KI-APIs oder Laufzeitabhängigkeiten.
 
@@ -20,10 +20,10 @@ Alternativ mit Node.js ab Version 22: `npm start`. Tests: `npm test`.
 
 - Ein fester Kartentyp: Sprache, Kategorie, Wort, deutsche Bedeutung, Pinyin, Beispielsatz und dessen Übersetzung.
 - 12 Beispielkarten in Alltag, Reisen und Essen & Trinken.
-- Tagesziel von 5 bis 50 Abfragen, inklusive Wiederholungen.
+- Tagesziel von 5 bis 50 Abfragen. Begonnene Runden und offene Nochmal-Wiederholungen können dieses Ziel überschreiten.
 - Vier einfache Phasen: 1 / 3 / 7 / 21 Tage, alternativ 1 / 2 / 5 / 14 Tage.
-- Gewusst: nächste Phase. Nochmal: Phase zurücksetzen, nach einer Minute wieder fällig. Unsicher: eine Phase zurück, nach zehn Minuten fällig. Nach der letzten Phase bleibt das längste Intervall bestehen.
-- Fällige Wiederholungen haben Vorrang vor neuen Karten. Eine Runde fragt jede ausgewählte Karte einmal ab; kurzfristige Wiederholungen stehen danach in einer neuen Runde bereit.
+- Gewusst: nächste Phase. Nochmal: Phase zurücksetzen und in derselben Runde erneut zeigen, bis mindestens Unsicher gewählt wurde. Unsicher: eine Phase zurück, nach zehn Minuten wieder fällig. Nach der letzten Phase bleibt das längste Intervall bestehen.
+- Fällige Wiederholungen haben Vorrang vor neuen Karten. Nochmal-Karten bleiben in der Runde und werden nach bis zu zwei anderen Karten erneut gezeigt.
 - Chinesisch: zuerst das Schriftzeichen, nach dem Aufdecken Pinyin und Bedeutung.
 - Sammlung durchsuchen, nach Sprache filtern und eigene Karten hinzufügen.
 - Lernstand im Browser; JSON-Export und validierter Import mit Zusammenführen anhand stabiler Antwort-IDs.
@@ -92,3 +92,19 @@ Am Griff links kann mit Maus oder Touch gezogen werden: mittig auf eine andere K
 Die Kategorie wird auf Karten weiterhin als Pfad mit `::` zwischen den Ebenen gespeichert. `categoryState` enthält je Sprache zusätzlich leere Pfade, Sortiermodus, Reihenfolge und Änderungszeit. Bestehende Karten werden ohne Änderung ihrer IDs oder Lernereignisse dargestellt. Export und Import enthalten diese Metadaten; pro Sprache werden neuere Metadaten übernommen. Die vorhandene Importfunktion führt Karten zusammen und kann beim Import alter Sicherungen zuvor gelöschte Karten wiederherstellen. Ein späterer automatischer Abgleich benötigt weiterhin Löschmarkierungen und Konfliktauflösung.
 
 Prüfung in Chrome: Desktop 1440 px, mobile 390 und 320 px ohne horizontalen Überlauf; Aufklappen, Suche nach Pinyin, neue Unterkategorie, Umbenennen, Verschieben, Löschen mit und ohne Karten, aggregierte Zähler und Aktualisierung von „Neu“ nach dem ersten Lernen. Drag-and-drop mit echter Maus-Eingabesimulation zum Verschachteln und Umsortieren geprüft; Touch-Pointer-Ablauf zusätzlich simuliert, echter Smartphone-Test noch offen. Reihenfolge bleibt nach Neuladen erhalten; alphabetische Rücksetzung und JSON-Import geprüft. Cache v10 enthält beide neuen Module. Insgesamt 17 automatisierte Tests bestehen.
+
+## Kategorie-Lernrunden, Kartenaktionen und Rücknahme
+
+Das Lernsymbol an jeder Kategorie startet eine Runde nur für diese Kategorie einschließlich aller Unterkategorien. Die Spalten zeigen Gesamtzahl, Neu und Fällig; Fällig umfasst bereits geübte Karten mit erreichtem Wiederholungstermin sowie offene Nochmal-Karten, niemals neue Karten.
+
+Einzelne Karten sind über ihr Menü in der aufgeklappten Sammlung und direkt auf der Lernkarte bearbeitbar, verschiebbar und löschbar. Bearbeiten und Verschieben behalten Karten-ID und Antworten bei. Die ursprüngliche Kategorie bleibt auch nach Verschieben der letzten Karte leer erhalten. Löschen verlangt eine Bestätigung in der Anwendung und entfernt auch die Antworten. Beim Löschen der aktuellen Lernkarte wird die Runde mit der nächsten vorhandenen Karte fortgesetzt; die bisherige Rücknahmehistorie wird dabei geleert.
+
+Nochmal legt eine Karte nach bis zu zwei anderen Karten wieder vor. Ohne andere Karten kommt sie unmittelbar erneut. Erst Unsicher oder Gewusst entfernt sie aus der laufenden Runde. Das Tagesziel wird vor Beginn neuer Runden geprüft, beendet eine begonnene Runde aber nicht vorzeitig. Offene Nochmal-Karten sind jederzeit wieder lernbar, auch nach Überschreiten des Tagesziels, Schließen der Runde oder Neuladen der App. Fortschritt in der Runde zählt erfolgreich abgeschlossene Karten, nicht Fehlversuche.
+
+„Bewertung zurücknehmen“ stellt Reihenfolge, Wiederholungsstatus, Lernphase und Tageszählung wieder her und zeigt die vorherige Karte aufgedeckt zur erneuten Bewertung. Es sind mehrere Schritte innerhalb der offenen Runde möglich, auch vom Abschlussbildschirm aus. Strg+Z funktioniert zusätzlich, sofern kein Eingabefeld oder Dialog aktiv ist. Die verfügbare Rücknahmehistorie lebt nur in der offenen Runde; bereits ausgeführte Rücknahmen bleiben dauerhaft gespeichert.
+
+Zurückgenommene Antwort-IDs stehen in `retractedEvents`. Die Antworten werden aus der Berechnung ausgeschlossen; beim Import und Abgleich offener Tabs werden diese IDs vereinigt. So reaktiviert ein älterer JSON-Export keine zurückgenommene Bewertung. Der spätere automatische Geräteabgleich bleibt ein eigener Ausbau.
+
+Geplant: Vokabel-Massenimport über Excel-Dateien; bewusst noch keine neue Importoberfläche umgesetzt. Diese Vorgabe ist auch in AGENTS.md festgehalten.
+
+Chrome-Prüfung: Kategorieauswahl; mehrfache Nochmal-Schleife bis mindestens Unsicher; Fortsetzung über das Tagesziel hinaus; Wiederaufnahme nach Neuladen; Rücknahme einer normalen und der letzten Bewertung; Import eines alten Lernstands ohne Wiederbelebung zurückgenommener Antworten. Karten während des Lernens korrigiert, verschoben und gelöscht; Kartenaktionen aus der Sammlung geprüft. Mobile Karte mit Audiobuttons, Kartenmenü und Rücknahme bei 320 × 568 px ohne Scrollen nutzbar. 23 automatisierte Tests bestehen. Cache v13 enthält das neue Lernrundenmodul.
