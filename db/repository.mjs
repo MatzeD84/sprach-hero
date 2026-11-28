@@ -11,7 +11,7 @@ export function createPool(env = process.env) {
       "Datenbank-Konfiguration fehlt. Zuerst npm run setup:local ausführen.",
     );
   const options = {
-    host: env.DB_HOST || "127.0.0.1",
+    host: env.DB_HOST === "localhost" ? "127.0.0.1" : env.DB_HOST || "127.0.0.1",
     port: Number(env.DB_PORT) || 3306,
     user: env.DB_USER,
     database: env.DB_NAME,
