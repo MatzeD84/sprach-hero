@@ -1,7 +1,7 @@
-import { createExcelUI } from "./excel-ui.js?v=c7cbf43bf01b7cec";
+import { createExcelUI } from "./excel-ui.js?v=7c3d77362c421642";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { normalizeState } from "./state.js?v=9d227b4a84d037ed";
-import { openStorage } from "./storage.js?v=774c7f27d18b8264";
+import { normalizeState } from "./state.js?v=ee4849647703efd8";
+import { openStorage } from "./storage.js?v=7fbbdeaa5662ab9c";
 import { defaults } from "./data.js?v=8c8d6a8296790f25";
 import {
   pendingRetryIds,
@@ -358,7 +358,7 @@ function study() {
     <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
     <div class="study-content">
       <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
-      ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${c.pinyin ? `<p class="pinyin">${esc(c.pinyin)}</p>` : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
+      ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${c.pinyin ? `<p class="pinyin">${esc(c.pinyin)}</p>` : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${c.lang === "zh" && c.examplePinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.examplePinyin)}</p>` : ""}${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
     </div>
     <p class="speech-status" id="speech-status" role="status"></p>
     <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>Wiederholen</span></button><button data-rate="hard" title="Eine Phase zurück, nach zehn Minuten erneut fällig"><b>Unsicher</b><span>−1 Phase</span></button><button data-rate="good"><b>Gewusst</b><span>${days} ${days === 1 ? "Tag" : "Tage"}</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}${undoButton()}</div>
@@ -735,7 +735,7 @@ function addCard(existingId = null) {
     .map((path) => `<option value="${esc(path)}"></option>`)
     .join(
       "",
-    )}</datalist></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label><label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
+    )}</datalist></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label>${activeLanguage() === "zh" ? '<label>Pinyin des Beispielsatzes (optional)<input name="examplePinyin" maxlength="500"></label>' : ''}<label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
   document.body.append(dialog);
   if (existing)
     dialog.querySelectorAll("[name]").forEach((field) => {

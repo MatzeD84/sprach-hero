@@ -21,7 +21,7 @@ Die Kopfzeile wird in den ersten 25 Zeilen gesucht; Groß-/Kleinschreibung ist u
 | Chinesisch | Chinesisch, Pinyin, Deutsch, Lektion | 中国, 中文, Hanzi, Chinese; Übersetzung, Uebersetzung, Translation; Lesson, Quelle |
 | Englisch | Englisch, Deutsch, Lektion | English, Word; Translation; Lesson, Quelle |
 
-Englisch kann zusätzlich Pinyin enthalten. Optionale Beispiel-/Übersetzungsspalten ergänzen das feste Kartenformat. Chinesische oder englische Sätze können direkt in der Wortspalte stehen und werden beim Lernen wie andere Karten vorgelesen. Wort, Bedeutung und Pinyin erlauben jeweils bis zu 2.000 Zeichen; zusätzliche Beispielsätze und deren Übersetzung bis zu 500 Zeichen.
+Englisch kann zusätzlich Pinyin enthalten. Optionales Satz-Pinyin kann in „Beispielsatz Pinyin“ oder „Example Pinyin“ stehen (bis zu 500 Zeichen). Optionale Beispiel-/Übersetzungsspalten ergänzen das feste Kartenformat. Chinesische oder englische Sätze können direkt in der Wortspalte stehen und werden beim Lernen wie andere Karten vorgelesen. Wort, Bedeutung und Pinyin erlauben jeweils bis zu 2.000 Zeichen; zusätzliche Beispielsätze und deren Übersetzung bis zu 500 Zeichen.
 
 | Importart | Kategorie |
 | --- | --- |

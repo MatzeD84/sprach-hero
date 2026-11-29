@@ -51,6 +51,10 @@ export function normalizeState(input) {
         throw Error("Ungültiges Kartenfeld.");
       result[field] = c[field];
     }
+    const examplePinyin = c.examplePinyin === undefined ? "" : c.examplePinyin;
+    if (typeof examplePinyin !== "string" || examplePinyin.length > 500)
+      throw Error("Ungültiges Pinyin des Beispielsatzes.");
+    result.examplePinyin = examplePinyin;
     return result;
   });
   const eventIds = new Set();

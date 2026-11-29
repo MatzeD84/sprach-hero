@@ -103,6 +103,8 @@ try {
     updatedAt: Date.now(),
   };
   state.cards.find((c) => c.id === "zh-1").category = "词汇::问候";
+  state.cards.find((c) => c.id === "zh-1").examplePinyin =
+    "Nǐ hǎo, wǒ jiào Lín.";
   state.events = [
     { id: "review-qa", cardId: "zh-1", rating: "again", at: Date.now() },
   ];
@@ -116,6 +118,15 @@ try {
   const loaded = await getState(pool, first.id);
   assert.ok(equal(update.data.state, loaded.state));
   assert.equal(loaded.state.cards.find((c) => c.id === "zh-1").word, "你好🍵");
+  assert.equal(
+    loaded.state.cards.find((c) => c.id === "zh-1").examplePinyin,
+    "Nǐ hǎo, wǒ jiào Lín.",
+  );
+  const [[examplePinyinRow]] = await pool.execute(
+    "SELECT example_pinyin FROM cards WHERE user_id=? AND id='zh-1'",
+    [first.id],
+  );
+  assert.equal(examplePinyinRow.example_pinyin, "Nǐ hǎo, wǒ jiào Lín.");
   check(
     "Unicode, Pinyin, Kategorien, Antworten und Rücknahmen werden relational gespeichert",
   );

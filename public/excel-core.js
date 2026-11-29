@@ -1,4 +1,4 @@
-import { normalizeState, validPath } from "./state.js?v=9d227b4a84d037ed";
+import { normalizeState, validPath } from "./state.js?v=ee4849647703efd8";
 import { summaryKeys } from "./import-history.js?v=1000037f35b13087";
 export const emptySummary = () =>
   Object.fromEntries(summaryKeys.map((k) => [k, 0]));
@@ -122,7 +122,9 @@ export function createPlanner(stateInput, options) {
       [row.word, row.meaning, row.pinyin].some(
         (s) => typeof s !== "string" || s.length > 2000,
       ) ||
-      [row.example || "", row.translation || ""].some((s) => s.length > 500)
+      [row.example || "", row.examplePinyin || "", row.translation || ""].some(
+        (s) => typeof s !== "string" || s.length > 500,
+      )
     ) {
       summary.skippedInvalid++;
       status = "invalid";
@@ -164,6 +166,7 @@ export function applyExcelImport(stateInput, rows, options, meta) {
     meaning: r.meaning,
     pinyin: r.pinyin,
     example: r.example || "",
+    examplePinyin: r.examplePinyin || "",
     translation: r.translation || "",
   }));
   const entries = planner.accepted.map((r) => ({

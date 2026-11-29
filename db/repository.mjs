@@ -167,6 +167,7 @@ async function readLocked(conn, userId) {
         meaning: c.meaning,
         pinyin: c.pinyin,
         example: c.example,
+        examplePinyin: c.example_pinyin,
         translation: c.translation,
       })),
       events: events.map((e) => ({ ...e, at: Number(e.at) })),
@@ -231,7 +232,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
   for (const [position, c] of state.cards.entries()) {
     if (equal(oldCards.get(c.id), { ...c, position })) continue;
     await conn.execute(
-      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,translation,position,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),translation=VALUES(translation),position=VALUES(position),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,translation,position,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),translation=VALUES(translation),position=VALUES(position),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
       [
         userId,
         c.id,
@@ -241,6 +242,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
         c.meaning,
         c.pinyin,
         c.example,
+        c.examplePinyin,
         c.translation,
         position,
         revision,

@@ -3,6 +3,26 @@ import assert from "node:assert/strict";
 import { defaults } from "./public/data.js";
 import { normalizeState, mergeStates, equal } from "./public/state.js";
 const state = () => normalizeState(defaults());
+test("example pinyin is optional for legacy backups and validates Unicode length", () => {
+  const s = state();
+  assert.equal(s.cards[0].examplePinyin, "");
+  s.cards[0].examplePinyin = "Wǒ xiǎng hē chá.";
+  assert.equal(normalizeState(s).cards[0].examplePinyin, "Wǒ xiǎng hē chá.");
+  s.cards[0].examplePinyin = "a".repeat(501);
+  assert.throws(() => normalizeState(s));
+});
+test("example pinyin survives device merges and conflicting edits are surfaced", () => {
+  const base = state(),
+    local = state(),
+    remote = state();
+  local.cards[0].examplePinyin = "Nǐ hǎo.";
+  remote.cards[1].meaning = "anderes Gerät";
+  const merged = mergeStates(base, local, remote);
+  assert.deepEqual(merged.conflicts, []);
+  assert.equal(merged.state.cards[0].examplePinyin, "Nǐ hǎo.");
+  remote.cards[0].examplePinyin = "Zǎoshang hǎo.";
+  assert.ok(mergeStates(base, local, remote).conflicts.includes("cards:en-1"));
+});
 test("legacy snapshots gain optional sync fields and keep Chinese text", () => {
   const s = defaults();
   delete s.retractedEvents;

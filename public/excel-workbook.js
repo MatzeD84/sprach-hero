@@ -4,7 +4,7 @@ import {
   strFromU8,
   strToU8,
 } from "./fflate.js?v=5c88bb8bb7d4d3e4";
-import { text, isGreen } from "./excel-core.js?v=63a54ba0e81b7e05";
+import { text, isGreen } from "./excel-core.js?v=bc5b99f5b54ac4d2";
 const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const children = (node, name) =>
   [...node.childNodes].filter((n) => n.nodeType === 1 && n.localName === name);
@@ -52,6 +52,13 @@ const aliases = {
   ]),
   lesson: new Set(["lektion", "lesson", "kategorie", "category", "quelle"]),
   example: new Set(["beispielsatz", "beispiel", "example"]),
+  examplePinyin: new Set([
+    "beispielpinyin",
+    "beispiel pinyin",
+    "beispielsatz pinyin",
+    "pinyin des beispielsatzes",
+    "example pinyin",
+  ]),
   translation: new Set([
     "beispielübersetzung",
     "beispieluebersetzung",
@@ -208,6 +215,7 @@ export async function readExcel(
         meaning: value("meaning"),
         pinyin: value("pinyin"),
         example: value("example"),
+        examplePinyin: value("examplePinyin"),
         translation: value("translation"),
         green: isGreen(
           fills[Number(xfs[styleIndex]?.getAttribute("fillId") || 0)],

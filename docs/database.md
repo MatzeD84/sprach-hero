@@ -73,3 +73,7 @@ Migrationen benutzen eine Sperre und eine plattformunabhängige Prüfsumme. MySQ
 ## Excel-Import (Migration 004)
 
 Wort, Bedeutung und Pinyin erlauben bis zu 2.000 Zeichen. Importierte Karten und Protokolle werden in einer gemeinsamen Transaktion gespeichert. Bestehende Importprotokolle werden bei veralteten Clients beibehalten; eine nachträgliche Inhaltsänderung wird abgewiesen. Sie bleiben auch nach dem Löschen einzelner Karten als Historie erhalten. Der Browser vereinigt Protokolle bei der Synchronisierung anhand ihrer stabilen Lauf-ID. Die rohe Excel-Datei wird nicht hochgeladen.
+
+## Beispielsatz-Pinyin (Migration 005)
+
+`cards.example_pinyin` speichert optional bis zu 500 Zeichen in utf8mb4. Im gemeinsamen Zustand heißt das Feld `examplePinyin`; alte Karten und Sicherungen ohne dieses Feld erhalten einen leeren Wert. Es wird zusammen mit der Karte offline gespeichert, gesichert und synchronisiert. Konkurrierende Änderungen folgen der vorhandenen Konfliktbehandlung für Karten.

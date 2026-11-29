@@ -1,9 +1,9 @@
-import { readExcel, markedExcel } from "./excel-workbook.js?v=86b34b4cd8803259";
+import { readExcel, markedExcel } from "./excel-workbook.js?v=98ba5686e0d66ccd";
 import {
   identifyRows,
   createPlanner,
   importCsv,
-} from "./excel-core.js?v=63a54ba0e81b7e05";
+} from "./excel-core.js?v=bc5b99f5b54ac4d2";
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -93,7 +93,7 @@ export function createExcelUI(ctx) {
               `<small>${esc(s.name)}: ${Object.entries(s.header)
                 .map(
                   ([k, v]) =>
-                    `${esc(v)} → ${esc({ word: "Wort", meaning: "Deutsch", pinyin: "Pinyin", lesson: "Lektion / Quelle", example: "Beispiel", translation: "Beispielübersetzung" }[k] || k)}`,
+                    `${esc(v)} → ${esc({ word: "Wort", meaning: "Deutsch", pinyin: "Pinyin", lesson: "Lektion / Quelle", example: "Beispiel", examplePinyin: "Beispiel-Pinyin", translation: "Beispielübersetzung" }[k] || k)}`,
                 )
                 .join(" · ")}</small>`,
           )
