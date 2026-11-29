@@ -768,6 +768,28 @@ function addCard(existingId = null) {
     toast(existing ? "Karte gespeichert." : "Dein neues Wort ist bereit.");
   };
 }
+// Require the gesture to start outside, so dragging/selecting text out of a modal does not close it.
+let backdropTarget = null;
+function isModalBackdrop(event) {
+  const target = event.target;
+  if (!(target instanceof Element)) return false;
+  if (target.matches(".study-overlay")) return true;
+  if (!target.matches("dialog[open]")) return false;
+  const r = target.getBoundingClientRect();
+  return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+}
+document.addEventListener("pointerdown", (event) => {
+  backdropTarget = event.button === 0 && isModalBackdrop(event) ? event.target : null;
+});
+document.addEventListener("pointercancel", () => { backdropTarget = null; });
+document.addEventListener("click", (event) => {
+  const target = backdropTarget;
+  backdropTarget = null;
+  if (!target || target !== event.target || !isModalBackdrop(event)) return;
+  if (target.matches("dialog")) target.close();
+  else $("#close-study")?.click();
+});
+
 document.addEventListener("keydown", (e) => {
   if (
     ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) ||
