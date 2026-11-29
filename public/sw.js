@@ -1,7 +1,7 @@
-const VERSION = "sprach-hero-b786c69f4d371d35";
+const VERSION = "sprach-hero-9dfc4a2b4ac2af24";
 const ASSETS = [
   "/",
-  "/app.js?v=79e08fb58025c8e8",
+  "/app.js?v=e7c67745a8e1394e",
   "/auth-ui.js?v=376b941c3f3cd132",
   "/categories.js?v=d650c717a40c9c53",
   "/collection.js?v=5522012de5a24ed8",
