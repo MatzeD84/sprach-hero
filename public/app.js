@@ -1,5 +1,5 @@
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=7c3d77362c421642";
+import { createExcelUI } from "./excel-ui.js?v=5f85ef1183523ab4";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
 import { normalizeState } from "./state.js?v=ee4849647703efd8";
 import { openStorage } from "./storage.js?v=7fbbdeaa5662ab9c";
