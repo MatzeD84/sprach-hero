@@ -106,7 +106,13 @@ try {
   state.cards.find((c) => c.id === "zh-1").examplePinyin =
     "Nǐ hǎo, wǒ jiào Lín.";
   state.events = [
-    { id: "review-qa", cardId: "zh-1", rating: "again", at: Date.now() },
+    {
+      id: "review-qa",
+      cardId: "zh-1",
+      rating: "again",
+      at: Date.now(),
+      scheduleVersion: 2,
+    },
   ];
   state.retractedEvents = ["review-qa"];
   const update = await api("/api/state", {
@@ -117,6 +123,7 @@ try {
   assert.equal(update.response.status, 200);
   const loaded = await getState(pool, first.id);
   assert.ok(equal(update.data.state, loaded.state));
+  assert.equal(loaded.state.events[0].scheduleVersion, 2);
   assert.equal(loaded.state.cards.find((c) => c.id === "zh-1").word, "你好🍵");
   assert.equal(
     loaded.state.cards.find((c) => c.id === "zh-1").examplePinyin,

@@ -8,7 +8,7 @@ import {
   relocate,
   removeCategory,
   reorder,
-} from "./categories.js?v=d650c717a40c9c53";
+} from "./categories.js?v=652d7e5d59468598";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -43,7 +43,8 @@ export function createCollection(ctx) {
   };
   function wordRow(c) {
     const fresh = !ctx.events.some((e) => e.cardId === c.id);
-    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span>${fresh ? '<span class="new-badge">Neu</span>' : '<span class="practiced-label">Geübt</span>'}<button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
+    const learned = ctx.progress[c.id]?.learned;
+    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span>${learned ? '<span class="new-badge">Gelernt</span>' : fresh ? '<span class="new-badge">Neu</span>' : '<span class="practiced-label">Geübt</span>'}<button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
   }
   function render() {
     const search = ctx.search.trim().toLocaleLowerCase("de");

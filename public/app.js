@@ -1,23 +1,23 @@
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=f2a4762f2c150b3a";
+import { createExcelUI } from "./excel-ui.js?v=bbe2bf351787eb57";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { normalizeState } from "./state.js?v=7c6afac5414598d8";
-import { openStorage } from "./storage.js?v=a947b6d73228af87";
-import { defaults } from "./data.js?v=8c8d6a8296790f25";
+import { normalizeState } from "./state.js?v=c33ddfd0c8359419";
+import { openStorage } from "./storage.js?v=f10a053417212e69";
+import { defaults } from "./data.js?v=e6de5bdad7451846";
 import {
   pendingRetryIds,
   newSession,
   rateSession,
   undoSession,
 } from "./session.js?v=98d699cffc110913";
-import { createCollection } from "./collection.js?v=600f53451ad46138";
+import { createCollection } from "./collection.js?v=ca9145daf12059ba";
 import { createSpeaker } from "./speech.js?v=840aee94c1f5442a";
 import {
   dayKey,
   schedule,
   mergeEvents,
   progressFrom,
-} from "./learning.js?v=edb1e99cb48a02ab";
+} from "./learning.js?v=d745c04bd31d8e82";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -153,6 +153,7 @@ function eligible(lang = activeLanguage()) {
     .filter(
       (c) =>
         (lang === "all" || c.lang === lang) &&
+        !p[c.id]?.learned &&
         (!p[c.id] || p[c.id].due <= Date.now() || retries.has(c.id)),
     )
     .sort(
@@ -231,7 +232,7 @@ function home(count) {
   const done = count;
   const hasRetries = activeCards().some((c) => retryIds().has(c.id));
   const p = progress();
-  return `<div class="page-title dashboard-date"><div class="date-chip">${new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div></div><section class="hero"><div class="hero-copy"><span class="tag">DEINE TÄGLICHE PORTION</span><h2>${count >= data.settings.limit ? "Dein Tagesziel ist geschafft." : "Neue Wörter warten auf dich."}</h2><p>${total ? `${total} Karten sind bereit. Ein guter Moment für eine kleine Lernpause.` : "Alles wiederholt. Deine Karten kommen zur richtigen Zeit zurück."}</p><button class="primary light" data-start="${activeLanguage()}" ${!total || (count >= data.settings.limit && !hasRetries) ? "disabled" : ""}>${count ? "Weiterlernen" : "Lernrunde starten"} <span class="key-hint">↵</span></button><span class="hero-small">Ohne Eile. Wort für Wort.</span></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${activeLanguage() === "zh" ? "文" : "Aa"}<span>${languageName()}</span></div><div class="art-card front">${activeLanguage() === "zh" ? "你好<span>nǐ hǎo</span>" : "hello<span>Hallo</span>"}</div><span class="spark one">✳</span><span class="spark two">✦</span></div></section><section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon">◷</span><div><b>${done}<small> / ${data.settings.limit}</small></b><span>Heute wiederholt</span></div><div class="mini-progress" style="--progress:${Math.min(100, (done / data.settings.limit) * 100)}%"></div></div><div><span class="stat-icon">▤</span><div><b>${activeCards().length}</b><span>Wörter in deiner Sammlung</span></div></div><div><span class="stat-icon">✧</span><div><b>${activeCards().filter((c) => p[c.id]?.phase >= 3).length}</b><span>Schon gut verankert</span></div></div></section><div class="section-heading"><h2>Dein ${languageName()}-Wortschatz</h2><button class="text-button" data-view="cards">Sammlung ansehen</button></div><section class="languages single-language">${[
+  return `<div class="page-title dashboard-date"><div class="date-chip">${new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div></div><section class="hero"><div class="hero-copy"><span class="tag">DEINE TÄGLICHE PORTION</span><h2>${count >= data.settings.limit ? "Dein Tagesziel ist geschafft." : "Neue Wörter warten auf dich."}</h2><p>${total ? `${total} Karten sind bereit. Ein guter Moment für eine kleine Lernpause.` : "Alles wiederholt. Deine Karten kommen zur richtigen Zeit zurück."}</p><button class="primary light" data-start="${activeLanguage()}" ${!total || (count >= data.settings.limit && !hasRetries) ? "disabled" : ""}>${count ? "Weiterlernen" : "Lernrunde starten"} <span class="key-hint">↵</span></button><span class="hero-small">Ohne Eile. Wort für Wort.</span></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${activeLanguage() === "zh" ? "文" : "Aa"}<span>${languageName()}</span></div><div class="art-card front">${activeLanguage() === "zh" ? "你好<span>nǐ hǎo</span>" : "hello<span>Hallo</span>"}</div><span class="spark one">✳</span><span class="spark two">✦</span></div></section><section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon">◷</span><div><b>${done}<small> / ${data.settings.limit}</small></b><span>Heute wiederholt</span></div><div class="mini-progress" style="--progress:${Math.min(100, (done / data.settings.limit) * 100)}%"></div></div><div><span class="stat-icon">▤</span><div><b>${activeCards().length}</b><span>Wörter in deiner Sammlung</span></div></div><div><span class="stat-icon">✧</span><div><b>${activeCards().filter((c) => p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section><div class="section-heading"><h2>Dein ${languageName()}-Wortschatz</h2><button class="text-button" data-view="cards">Sammlung ansehen</button></div><section class="languages single-language">${[
     ["en", "EN", "Englisch", "Neue Perspektiven, neue Wörter."],
     ["zh", "文", "Chinesisch", "Zeichen für Zeichen entdecken."],
   ]
@@ -289,7 +290,7 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
 }
 
 function start(category = null) {
@@ -362,7 +363,7 @@ function study() {
       ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${c.pinyin ? `<p class="pinyin">${esc(c.pinyin)}</p>` : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${c.lang === "zh" && c.examplePinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.examplePinyin)}</p>` : ""}${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
     </div>
     <p class="speech-status" id="speech-status" role="status"></p>
-    <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>Wiederholen</span></button><button data-rate="hard" title="Eine Phase zurück, nach zehn Minuten erneut fällig"><b>Unsicher</b><span>−1 Phase</span></button><button data-rate="good"><b>Gewusst</b><span>${days} ${days === 1 ? "Tag" : "Tage"}</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}${undoButton()}</div>
+    <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>Wiederholen</span></button><button data-rate="hard" title="Eine Phase zurück, nach zehn Minuten erneut fällig"><b>Unsicher</b><span>−1 Phase</span></button><button data-rate="good"><b>Gewusst</b><span>${(progress()[c.id]?.phase || 0) >= data.settings.intervals.length ? "Gelernt" : `${days} ${days === 1 ? "Tag" : "Tage"}`}</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}${undoButton()}</div>
   </section></div>`;
 }
 function bind() {
@@ -464,6 +465,7 @@ function bind() {
           id: crypto.randomUUID(),
           cardId: session.ids[0],
           rating: b.dataset.rate,
+          scheduleVersion: 2,
           at: Math.max(
             Date.now(),
             data.events.reduce((last, e) => Math.max(last, e.at), 0) + 1,
@@ -615,7 +617,12 @@ async function importData(e) {
     if (
       d.settings &&
       [5, 10, 15, 20, 30, 50].includes(d.settings.limit) &&
-      ["1,3,7,21", "1,2,5,14"].includes(d.settings.intervals?.join(",")) &&
+      [
+        "1,3,7,21",
+        "1,2,5,14",
+        "1,3,7,21,64,180,300",
+        "1,2,5,14,64,180,300",
+      ].includes(d.settings.intervals?.join(",")) &&
       Number.isFinite(d.settingsAt) &&
       d.settingsAt > data.settingsAt
     ) {
@@ -730,10 +737,15 @@ function deleteCard(id) {
 function addCard(existingId = null) {
   const existing = data.cards.find((c) => c.id === existingId);
   speaker.cancel();
-  const categoryOptions = [...new Set([...collectionUI.paths(), ...(existing ? [existing.category] : [])])].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+  const categoryOptions = [
+    ...new Set([
+      ...collectionUI.paths(),
+      ...(existing ? [existing.category] : []),
+    ]),
+  ].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
   if (!categoryOptions.length) categoryOptions.push("Alltag");
   const dialog = document.createElement("dialog");
-  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">${closeIcon}</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<select name="category" required>${categoryOptions.map((path) => `<option value="${esc(path)}">${esc(path.replaceAll("::", " / "))}</option>`).join("")}</select></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label>${activeLanguage() === "zh" ? '<label>Pinyin des Beispielsatzes (optional)<input name="examplePinyin" maxlength="500"></label>' : ''}<label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
+  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">${closeIcon}</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<select name="category" required>${categoryOptions.map((path) => `<option value="${esc(path)}">${esc(path.replaceAll("::", " / "))}</option>`).join("")}</select></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label>${activeLanguage() === "zh" ? '<label>Pinyin des Beispielsatzes (optional)<input name="examplePinyin" maxlength="500"></label>' : ""}<label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
   document.body.append(dialog);
   if (existing)
     dialog.querySelectorAll("[name]").forEach((field) => {
@@ -777,12 +789,20 @@ function isModalBackdrop(event) {
   if (target.matches(".study-overlay")) return true;
   if (!target.matches("dialog[open]")) return false;
   const r = target.getBoundingClientRect();
-  return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+  return (
+    event.clientX < r.left ||
+    event.clientX > r.right ||
+    event.clientY < r.top ||
+    event.clientY > r.bottom
+  );
 }
 document.addEventListener("pointerdown", (event) => {
-  backdropTarget = event.button === 0 && isModalBackdrop(event) ? event.target : null;
+  backdropTarget =
+    event.button === 0 && isModalBackdrop(event) ? event.target : null;
 });
-document.addEventListener("pointercancel", () => { backdropTarget = null; });
+document.addEventListener("pointercancel", () => {
+  backdropTarget = null;
+});
 document.addEventListener("click", (event) => {
   const target = backdropTarget;
   backdropTarget = null;

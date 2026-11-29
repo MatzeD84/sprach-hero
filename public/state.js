@@ -1,7 +1,12 @@
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];
-const allowedIntervals = ["1,3,7,21", "1,2,5,14"];
+const allowedIntervals = [
+  "1,3,7,21",
+  "1,2,5,14",
+  "1,3,7,21,64,180,300",
+  "1,2,5,14,64,180,300",
+];
 const validId = (id) =>
   typeof id === "string" && id.length > 0 && id.length <= 128;
 const validTime = (t) => Number.isSafeInteger(t) && t >= 0;
@@ -67,11 +72,18 @@ export function normalizeState(input) {
         !ids.has(e.cardId) ||
         !["again", "hard", "good"].includes(e.rating) ||
         !validTime(e.at) ||
-        e.at === 0
+        e.at === 0 ||
+        (e.scheduleVersion !== undefined && ![1, 2].includes(e.scheduleVersion))
       )
         throw Error("Ungültige oder doppelte Bewertung.");
       eventIds.add(e.id);
-      return { id: e.id, cardId: e.cardId, rating: e.rating, at: e.at };
+      return {
+        id: e.id,
+        cardId: e.cardId,
+        rating: e.rating,
+        at: e.at,
+        ...(e.scheduleVersion === 2 ? { scheduleVersion: 2 } : {}),
+      };
     })
     .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   const retracted = input.retractedEvents || [];
@@ -119,7 +131,10 @@ export function normalizeState(input) {
       direction: settings.direction === "de-target" ? "de-target" : "target-de",
       sound: settings.sound !== false,
       limit: settings.limit,
-      intervals: [...settings.intervals],
+      intervals:
+        settings.intervals.length === 4
+          ? [...settings.intervals, 64, 180, 300]
+          : [...settings.intervals],
     },
     settingsAt: validTime(input.settingsAt) ? input.settingsAt : 0,
     categoryState,

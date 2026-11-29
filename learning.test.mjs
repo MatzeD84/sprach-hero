@@ -34,3 +34,63 @@ test("imports are idempotent and replay deterministic", () => {
 });
 test("day key follows local calendar", () =>
   assert.equal(dayKey(new Date(2026, 10, 28, 23, 59).getTime()), "2026-11-28"));
+test("seven phases finish only after the 300-day interval has been answered correctly", () => {
+  const intervals = [1, 3, 7, 21, 64, 180, 300];
+  let p,
+    now = 1000;
+  for (const [i, days] of intervals.entries()) {
+    p = schedule(p, "good", intervals, now);
+    assert.equal(p.phase, i + 1);
+    assert.equal(p.due, now + days * DAY);
+    assert.ok(!p.learned);
+    now = p.due;
+  }
+  p = schedule(p, "good", intervals, now);
+  assert.equal(p.learned, true);
+  assert.equal(p.due, null);
+  const hard = schedule(p, "hard", intervals, now);
+  assert.equal(hard.phase, 6);
+  assert.equal(hard.due, now + 600000);
+  assert.ok(!hard.learned);
+  assert.equal(schedule(p, "again", intervals, now).phase, 0);
+});
+test("legacy reviews remain capped at phase four, new reviews enter the added phases", () => {
+  const intervals = [1, 3, 7, 21, 64, 180, 300];
+  const old = Array.from({ length: 20 }, (_, i) => ({
+    id: `old-${i}`,
+    cardId: "x",
+    rating: "good",
+    at: (i + 1) * DAY,
+  }));
+  const prior = progressFrom(old, intervals).x;
+  assert.equal(prior.phase, 4);
+  assert.ok(!prior.learned);
+  const next = progressFrom(
+    [
+      ...old,
+      {
+        id: "new",
+        cardId: "x",
+        rating: "good",
+        at: 30 * DAY,
+        scheduleVersion: 2,
+      },
+    ],
+    intervals,
+  ).x;
+  assert.equal(next.phase, 5);
+  assert.equal(next.due, 94 * DAY);
+});
+test("undoing final success restores the pending last-phase repetition", () => {
+  const intervals = [1, 3, 7, 21, 64, 180, 300];
+  const events = Array.from({ length: 8 }, (_, i) => ({
+    id: `r${i}`,
+    cardId: "x",
+    rating: "good",
+    at: (i + 1) * DAY,
+    scheduleVersion: 2,
+  }));
+  assert.equal(progressFrom(events, intervals).x.learned, true);
+  assert.ok(!progressFrom(events.slice(0, -1), intervals).x.learned);
+  assert.equal(progressFrom(events.slice(0, -1), intervals).x.phase, 7);
+});

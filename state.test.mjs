@@ -3,6 +3,18 @@ import assert from "node:assert/strict";
 import { defaults } from "./public/data.js";
 import { normalizeState, mergeStates, equal } from "./public/state.js";
 const state = () => normalizeState(defaults());
+test("old interval presets expand without upgrading historical review semantics", () => {
+  const s = defaults();
+  s.settings.intervals = [1, 2, 5, 14];
+  s.events = [{ id: "old", cardId: s.cards[0].id, rating: "good", at: 1000 }];
+  const result = normalizeState(s);
+  assert.deepEqual(result.settings.intervals, [1, 2, 5, 14, 64, 180, 300]);
+  assert.equal(result.events[0].scheduleVersion, undefined);
+  s.events[0].scheduleVersion = 2;
+  assert.equal(normalizeState(s).events[0].scheduleVersion, 2);
+  s.events[0].scheduleVersion = 3;
+  assert.throws(() => normalizeState(s));
+});
 test("example pinyin is optional for legacy backups and validates Unicode length", () => {
   const s = state();
   assert.equal(s.cards[0].examplePinyin, "");

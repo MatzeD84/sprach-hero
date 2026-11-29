@@ -3,13 +3,26 @@ export function dayKey(time = Date.now()) {
   const d = new Date(time);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-export function schedule(previous, rating, intervals, now = Date.now()) {
+export function schedule(
+  previous,
+  rating,
+  intervals,
+  now = Date.now(),
+  scheduleVersion = 2,
+) {
+  const lastPhase =
+    scheduleVersion === 1 ? Math.min(4, intervals.length) : intervals.length;
+  const learned =
+    scheduleVersion === 2 &&
+    intervals.length > 4 &&
+    rating === "good" &&
+    (previous?.phase || 0) >= intervals.length;
   const phase =
     rating === "again"
       ? 0
       : rating === "hard"
         ? Math.max(0, (previous?.phase || 0) - 1)
-        : Math.min((previous?.phase || 0) + 1, intervals.length);
+        : Math.min((previous?.phase || 0) + 1, lastPhase);
   const delay =
     rating === "again"
       ? 60000
@@ -18,7 +31,8 @@ export function schedule(previous, rating, intervals, now = Date.now()) {
         : intervals[phase - 1] * DAY;
   return {
     phase,
-    due: now + delay,
+    due: learned ? null : now + delay,
+    ...(learned ? { learned: true } : {}),
     updatedAt: now,
     reviews: (previous?.reviews || 0) + 1,
   };
@@ -33,6 +47,12 @@ export function progressFrom(events, intervals) {
   for (const e of [...events].sort(
     (a, b) => a.at - b.at || a.id.localeCompare(b.id),
   ))
-    result[e.cardId] = schedule(result[e.cardId], e.rating, intervals, e.at);
+    result[e.cardId] = schedule(
+      result[e.cardId],
+      e.rating,
+      intervals,
+      e.at,
+      e.scheduleVersion || 1,
+    );
   return result;
 }

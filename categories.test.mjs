@@ -13,6 +13,18 @@ const cards = [
   { id: "c", category: "Alltag::Begrüßung" },
   { id: "d", category: "Alltag::Begrüßung" },
 ];
+test("learned cards with no due date are excluded from due counts", () => {
+  const tree = categoryTree(
+    [{ id: "x", category: "Test" }],
+    [{ id: "r", cardId: "x", rating: "good", at: 1 }],
+    {},
+    { x: { phase: 7, learned: true, due: null } },
+    1000,
+  );
+  assert.equal(tree[0].total, 1);
+  assert.equal(tree[0].fresh, 0);
+  assert.equal(tree[0].due, 0);
+});
 test("alphabetical tree counts all descendants and only never reviewed cards as new", () => {
   const tree = categoryTree(cards, [
     { id: "e1", cardId: "c", rating: "good", at: 1 },

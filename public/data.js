@@ -139,7 +139,7 @@ export const defaults = () => ({
     direction: "target-de",
     sound: true,
     limit: 15,
-    intervals: [1, 3, 7, 21],
+    intervals: [1, 3, 7, 21, 64, 180, 300],
   },
   settingsAt: 0,
 });

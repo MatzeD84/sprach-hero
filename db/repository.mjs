@@ -126,7 +126,7 @@ async function readLocked(conn, userId) {
     [userId],
   );
   const [events] = await conn.execute(
-    "SELECT id,card_id AS cardId,rating,reviewed_at AS at FROM review_events WHERE user_id=? AND deleted_at IS NULL ORDER BY reviewed_at,id",
+    "SELECT id,card_id AS cardId,rating,reviewed_at AS at,schedule_version AS scheduleVersion FROM review_events WHERE user_id=? AND deleted_at IS NULL ORDER BY reviewed_at,id",
     [userId],
   );
   const [retractions] = await conn.execute(
@@ -268,7 +268,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
     if (oldEvents.has(e.id))
       throw Error("Vorhandene Bewertungen sind unveränderlich.");
     const [[historical]] = await conn.execute(
-      "SELECT card_id AS cardId,rating,reviewed_at AS at FROM review_events WHERE user_id=? AND id=?",
+      "SELECT card_id AS cardId,rating,reviewed_at AS at,schedule_version AS scheduleVersion FROM review_events WHERE user_id=? AND id=?",
       [userId, e.id],
     );
     if (
@@ -279,14 +279,25 @@ async function writeLocked(conn, userId, state, previous, revision) {
           cardId: historical.cardId,
           rating: historical.rating,
           at: Number(historical.at),
+          ...(Number(historical.scheduleVersion) === 2
+            ? { scheduleVersion: 2 }
+            : {}),
         },
         e,
       )
     )
       throw Error("Vorhandene Bewertungen sind unveränderlich.");
     await conn.execute(
-      "INSERT INTO review_events(user_id,id,card_id,rating,reviewed_at,deleted_at,updated_revision) VALUES(?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE deleted_at=NULL,updated_revision=VALUES(updated_revision)",
-      [userId, e.id, e.cardId, e.rating, e.at, revision],
+      "INSERT INTO review_events(user_id,id,card_id,rating,reviewed_at,schedule_version,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      [
+        userId,
+        e.id,
+        e.cardId,
+        e.rating,
+        e.at,
+        e.scheduleVersion || 1,
+        revision,
+      ],
     );
   }
   const eventIds = new Set(state.events.map((e) => e.id));

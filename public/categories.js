@@ -53,6 +53,7 @@ export function categoryTree(
           due: all.filter(
             (c) =>
               practiced.has(c.id) &&
+              !progress[c.id]?.learned &&
               (retries.has(c.id) || progress[c.id]?.due <= now),
           ).length,
           children: children(path),
