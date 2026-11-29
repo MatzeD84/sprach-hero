@@ -1,3 +1,4 @@
+import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
 import {
   categoryPaths,
   categoryTree,
@@ -89,7 +90,7 @@ export function createCollection(ctx) {
   function action(action, path) {
     if (action === "menu") {
       const d = dialog(
-        `<div class="section-heading"><h2>${esc(leafName(path))}</h2><button class="round-button" data-cancel aria-label="Schließen">×</button></div><div class="category-menu">${[
+        `<div class="section-heading"><h2>${esc(leafName(path))}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="category-menu">${[
           ["learn", "Kategorie lernen"],
           ["edit", "Bearbeiten"],
           ["move", "Verschieben"],
@@ -139,7 +140,7 @@ export function createCollection(ctx) {
           ? "Kategorie bearbeiten"
           : "Neue Kategorie";
     const d = dialog(
-      `<form><div class="section-heading"><h2>${title}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">×</button></div>${deleting ? `<p><b>${esc(path.replaceAll("::", " / "))}</b> und ihre Unterkategorien entfernen?</p><label>Karten<select name="deletion"><option value="keep">${affected.length} Karten behalten</option><option value="remove">${affected.length} Karten ebenfalls löschen</option></select></label><p class="muted">Behaltene Karten landen in „${esc(parentPath(path).replaceAll("::", " / ") || (path === "Ohne Kategorie" ? "Unsortiert" : "Ohne Kategorie"))}“. Ihr Lernstand bleibt erhalten.</p>` : `${!moving ? `<label>Name<input name="name" value="${editing ? esc(leafName(path)) : ""}" required maxlength="80" autocomplete="off" autofocus></label>` : `<p>${esc(path.replaceAll("::", " / "))}</p>`}<label>Übergeordnete Kategorie<select name="parent">${options}</select></label>${moving ? '<label>Reihenfolge<select name="position"><option value="alpha">Alphabetisch</option><option value="first">An den Anfang</option><option value="last">An das Ende</option></select></label>' : ""}`}<p class="form-error" role="alert"></p><div class="button-group"><button type="button" class="secondary" data-cancel>Abbrechen</button><button class="primary ${deleting ? "delete-confirm" : ""}">${deleting ? "Löschen" : moving ? "Verschieben" : "Speichern"}</button></div></form>`,
+      `<form><div class="section-heading"><h2>${title}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div>${deleting ? `<p><b>${esc(path.replaceAll("::", " / "))}</b> und ihre Unterkategorien entfernen?</p><label>Karten<select name="deletion"><option value="keep">${affected.length} Karten behalten</option><option value="remove">${affected.length} Karten ebenfalls löschen</option></select></label><p class="muted">Behaltene Karten landen in „${esc(parentPath(path).replaceAll("::", " / ") || (path === "Ohne Kategorie" ? "Unsortiert" : "Ohne Kategorie"))}“. Ihr Lernstand bleibt erhalten.</p>` : `${!moving ? `<label>Name<input name="name" value="${editing ? esc(leafName(path)) : ""}" required maxlength="80" autocomplete="off" autofocus></label>` : `<p>${esc(path.replaceAll("::", " / "))}</p>`}<label>Übergeordnete Kategorie<select name="parent">${options}</select></label>${moving ? '<label>Reihenfolge<select name="position"><option value="alpha">Alphabetisch</option><option value="first">An den Anfang</option><option value="last">An das Ende</option></select></label>' : ""}`}<p class="form-error" role="alert"></p><div class="button-group"><button type="button" class="secondary" data-cancel>Abbrechen</button><button class="primary ${deleting ? "delete-confirm" : ""}">${deleting ? "Löschen" : moving ? "Verschieben" : "Speichern"}</button></div></form>`,
     );
     d.querySelector("form").onsubmit = (e) => {
       e.preventDefault();
