@@ -354,7 +354,7 @@ function study() {
       Math.min(progress()[c.id]?.phase || 0, data.settings.intervals.length - 1)
     ];
   return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel compact-study">
-    <div class="study-top"><div class="study-meta"><span>${languageName()} · ${esc(c.category)}</span><span class="study-count">${session.completed} / ${session.initial} gelernt${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen">⋯</button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen">×</button></div></div>
+    <div class="study-top"><div class="study-meta"><span>${languageName()} · ${esc(c.category)}</span><span class="study-count">${session.completed} / ${session.initial} gelernt${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
     <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
     <div class="study-content">
       <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
@@ -673,7 +673,7 @@ function cardMenu(id) {
   const card = data.cards.find((c) => c.id === id);
   if (!card) return;
   const dialog = cardDialog(
-    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">×</button></div><div class="category-menu"><button data-card-action="edit">✎ Bearbeiten</button><button data-card-action="move">Kategorie ändern</button><button data-card-action="delete" class="danger">Karte löschen</button></div>`,
+    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="category-menu"><button data-card-action="edit">✎ Bearbeiten</button><button data-card-action="move">Kategorie ändern</button><button data-card-action="delete" class="danger">Karte löschen</button></div>`,
   );
   dialog.querySelectorAll("[data-card-action]").forEach(
     (b) =>
@@ -688,7 +688,7 @@ function cardMenu(id) {
 function moveCard(id) {
   const card = data.cards.find((c) => c.id === id);
   const dialog = cardDialog(
-    `<form><div class="section-heading"><h2>Karte verschieben</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">×</button></div><p>${esc(card.word)}</p><label>Kategorie<select name="category">${collectionUI
+    `<form><div class="section-heading"><h2>Karte verschieben</h2><button type="button" class="round-button" data-cancel aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p>${esc(card.word)}</p><label>Kategorie<select name="category">${collectionUI
       .paths()
       .sort((a, b) => a.localeCompare(b, "de", { numeric: true }))
       .map(
@@ -713,7 +713,7 @@ function moveCard(id) {
 function deleteCard(id) {
   const card = data.cards.find((c) => c.id === id);
   const dialog = cardDialog(
-    `<form><div class="section-heading"><h2>Karte löschen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">×</button></div><p><b>${esc(card.word)}</b> · ${esc(card.meaning)}</p><p class="muted">Die Karte und ihre bisherigen Bewertungen werden gelöscht.</p><div class="button-group"><button type="button" class="secondary" data-cancel>Abbrechen</button><button class="primary delete-confirm">Karte löschen</button></div></form>`,
+    `<form><div class="section-heading"><h2>Karte löschen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p><b>${esc(card.word)}</b> · ${esc(card.meaning)}</p><p class="muted">Die Karte und ihre bisherigen Bewertungen werden gelöscht.</p><div class="button-group"><button type="button" class="secondary" data-cancel>Abbrechen</button><button class="primary delete-confirm">Karte löschen</button></div></form>`,
   );
   dialog.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
@@ -739,7 +739,7 @@ function addCard(existingId = null) {
   const existing = data.cards.find((c) => c.id === existingId);
   speaker.cancel();
   const dialog = document.createElement("dialog");
-  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<input name="category" required value="${esc(collectionUI.paths()[0] || "Alltag")}" maxlength="500" list="categories"><datalist id="categories">${collectionUI
+  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<input name="category" required value="${esc(collectionUI.paths()[0] || "Alltag")}" maxlength="500" list="categories"><datalist id="categories">${collectionUI
     .paths()
     .map((path) => `<option value="${esc(path)}"></option>`)
     .join(
