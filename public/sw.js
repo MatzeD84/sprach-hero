@@ -1,7 +1,7 @@
-const VERSION = "sprach-hero-dfd068af36df6998";
+const VERSION = "sprach-hero-749e57ea4cd02603";
 const ASSETS = [
   "/",
-  "/app.js?v=d698de9b3c32aea2",
+  "/app.js?v=b4e01917cfde483a",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=f521b12ad4e364da",
   "/categories.js?v=a9b00e57ed3794cc",
@@ -23,47 +23,34 @@ const ASSETS = [
   "/learning.js?v=bbe8842e94932bf7",
   "/logo-hero.png",
   "/manifest.webmanifest",
+  "/pwa.js?v=ec11e9f644d16523",
   "/reports.css?v=5b5d94e607215cc0",
   "/reports.js?v=95764c9e598c4f92",
   "/session.js?v=98d699cffc110913",
   "/speech.js?v=840aee94c1f5442a",
   "/state.js?v=ea9101b1a7f9014a",
-  "/storage.js?v=2cac8781ba4a452f",
-  "/style.css?v=d5eb23f646ae6f67",
+  "/storage.js?v=c8a8e432c15e673c",
+  "/style.css?v=ae57b7858e4cc2bb",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
-self.addEventListener("install", (event) =>
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())),
-);
-self.addEventListener("activate", (event) =>
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k.startsWith("sprach-hero-") && k !== VERSION)
-            .map((k) => caches.delete(k)),
-        ),
-      )
-      .then(() => self.clients.claim()),
-  ),
-);
-self.addEventListener("fetch", (event) => {
-  if (
-    event.request.method !== "GET" ||
-    new URL(event.request.url).pathname.startsWith("/api/") ||
-    new URL(event.request.url).origin !== self.location.origin
-  )
-    return;
-  event.respondWith(
-    fetch(event.request).catch(() =>
-      caches
-        .match(event.request)
-        .then(
-          (hit) =>
-            hit || new Response("Offline nicht verfügbar", { status: 503 }),
-        ),
-    ),
-  );
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
+});
+self.addEventListener("message", event => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+});
+self.addEventListener("activate", event => {
+  event.waitUntil(self.clients.claim());
+});
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const key = event.request.mode === "navigate" ? "/" : event.request;
+    const hit = await cache.match(key) || await caches.match(key);
+    if (hit) return hit;
+    try { return await fetch(event.request); }
+    catch { return new Response("Offline nicht verfügbar", { status: 503 }); }
+  })());
 });

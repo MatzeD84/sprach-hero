@@ -97,3 +97,12 @@ Geprüft: 67 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung u
 Der [Lernreport](docs/learning-report.md) auf der Startseite zeigt Aktivität, Bewertungen, aktuelle Lernphasen und die nächsten Wiederholungen je Sprache.
 
 Die Sammlung bietet Lernstatusfilter und „Wieder lernen“ für gelernte Karten. Kategorien werden als lesbare Hierarchie angezeigt; neue Kategorien entstehen über Name und übergeordnete Kategorie, auch im Excel-Import.
+
+
+### Installation, Updates und Sicherungen
+
+Unter Einstellungen → Lernen & Daten lässt sich die App installieren oder nach Updates suchen. Auf iOS erfolgt die Installation über Teilen → Zum Home-Bildschirm. Der erste vollständige Online-Aufruf richtet den Offline-Cache ein. Neue Versionen warten auf „Jetzt aktualisieren“; offene Lernrunden und Formulare sollen vorher abgeschlossen werden. API-Antworten werden nicht im Service-Worker-Cache gespeichert. Frühere Asset-Caches bleiben für noch offene Tabs erhalten.
+
+Der Geräteabgleich zeigt ausstehende lokale Änderungen und den letzten erfolgreichen Abgleich, auch nach einer Prüfung ohne Änderungen. Offline kann der aktuelle Serverstand nicht bestätigt werden.
+
+„Sicherung herunterladen“ erzeugt eine private JSON-Datei mit Karten, Lernereignissen und Einstellungen. „Sicherung wiederherstellen“ zeigt vorab neue und geänderte Karten sowie zusätzliche Lernereignisse. Die Wiederherstellung führt Daten zusammen und löscht keine vorhandenen Karten. Widersprüchliche unveränderliche Historieneinträge werden abgewiesen. Sicherungen niemals in Git aufnehmen.

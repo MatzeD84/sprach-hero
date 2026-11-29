@@ -2815,3 +2815,6 @@ body.studying #notice {
     min-width: 0;
   }
 }
+
+.pwa-notice { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); left: 1rem; right: 1rem; z-index: 1000; padding: 1rem; background: var(--paper, #fafbf6); color: #214f45; border: 1px solid #c9d3c3; box-shadow: 0 4px 24px #0003; border-radius: 16px; display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.pwa-notice[hidden] { display: none; }

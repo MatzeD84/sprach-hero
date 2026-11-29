@@ -293,7 +293,8 @@ export async function openStorage({ legacy, fallback }) {
         captured.revision === acknowledged.revision &&
         equal(captured.data, acknowledged.state)
       ) {
-        adopt(captured, true, capturedGeneration);
+        const checked = await enqueue(() => transact(latest => ({ ...latest, lastSync: Date.now() })));
+        adopt(checked, true, capturedGeneration);
         status("saved");
         return;
       }
@@ -510,6 +511,7 @@ export async function openStorage({ legacy, fallback }) {
       }[currentStatus];
     },
     save,
+    async flush() { await queue; },
     importExcel,
     sync,
     login,

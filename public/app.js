@@ -1,3 +1,4 @@
+import { setupPWA } from "./pwa.js?v=ec11e9f644d16523";
 import { categoryLabel, categoryOptionLabel } from "./categories.js?v=a9b00e57ed3794cc";
 import {
   renderLearningReport,
@@ -6,8 +7,8 @@ import {
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
 import { createExcelUI } from "./excel-ui.js?v=3867b48386012dda";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { normalizeState } from "./state.js?v=ea9101b1a7f9014a";
-import { openStorage } from "./storage.js?v=2cac8781ba4a452f";
+import { equal, normalizeState } from "./state.js?v=ea9101b1a7f9014a";
+import { openStorage } from "./storage.js?v=c8a8e432c15e673c";
 import { defaults } from "./data.js?v=e6de5bdad7451846";
 import {
   pendingRetryIds,
@@ -258,9 +259,12 @@ function collection() {
   return collectionUI.render();
 }
 function connectionSettings() {
-  return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="primary sync-action" id="sync-now" data-sync>Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
+  return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><p id="sync-detail" class="muted" aria-live="polite"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="primary sync-action" id="sync-now" data-sync>Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
 }
 function updateConnectionStatus() {
+  const detail = document.querySelector("#sync-detail");
+  if (detail) detail.textContent = `${storage.dirty ? "Lokale Änderungen warten auf Übertragung." : "Keine lokalen Änderungen ausstehend."} Letzter erfolgreicher Abgleich: ${storage.lastSync ? new Date(storage.lastSync).toLocaleString("de-DE") : "noch keiner"}. ${!navigator.onLine ? "Offline – Serverstand kann gerade nicht geprüft werden." : ""}`;
+
   if (renderedAccess !== accessState()) {
     render();
     return;
@@ -298,7 +302,7 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<section class="settings-card"><h2>App &amp; Offline</h2><p>Installiere Sprach Hero auf deinem Gerät. Nach dem ersten Laden steht die Anwendung auch offline bereit. Updates werden vor der Aktivierung angezeigt.</p><div class="button-group"><button class="secondary" data-install-app>App installieren</button><button class="secondary" data-check-update>Nach Updates suchen</button></div></section><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
 }
 
 function start(category = null, filter = "all") {
@@ -626,6 +630,24 @@ async function importData(e) {
       )
     )
       throw Error();
+    const localEvents = new Map(data.events.map(x => [x.id, x]));
+    if (d.events.some(x => localEvents.has(x.id) && !equal(localEvents.get(x.id), x)))
+      throw Error("conflicting history");
+    const localRuns = new Map((data.importRuns || []).map(x => [x.id, x]));
+    if ((d.importRuns || []).some(x => localRuns.has(x.id) && !equal(localRuns.get(x.id), x))) throw Error("conflicting import history");
+    const before = JSON.stringify(data);
+    const existing = new Map(data.cards.map(x => [x.id, x]));
+    const added = d.cards.filter(x => !existing.has(x.id)).length;
+    const changed = d.cards.filter(x => existing.has(x.id) && !equal(existing.get(x.id), x)).length;
+    const answers = d.events.filter(x => !localEvents.has(x.id)).length;
+    const confirmed = await new Promise(resolve => {
+      const dialog = cardDialog(`<h2>Sicherung wiederherstellen</h2><p>${added} neue Karten · ${changed} geänderte Karten · ${answers} zusätzliche Lernereignisse</p><p>Vorhandene Karten bleiben erhalten. Geänderte Karten aus der Sicherung ersetzen Karten mit derselben ID. Neuere Einstellungen und Kategorieanordnungen werden übernommen.</p><div class="button-group"><button class="primary" data-restore>Zusammenführen</button><button class="secondary" data-cancel>Abbrechen</button></div>`);
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "restore"));
+      dialog.querySelector("[data-restore]").onclick = () => dialog.close("restore");
+    });
+    e.target.value = "";
+    if (!confirmed) return;
+    if (JSON.stringify(data) !== before) return toast("Der Lernstand hat sich geändert. Bitte die Sicherung erneut auswählen und prüfen.");
     data.cards = [
       ...new Map([...data.cards, ...d.cards].map((c) => [c.id, c])).values(),
     ];
@@ -661,12 +683,13 @@ async function importData(e) {
     for (const run of d.importRuns || [])
       if (!runs.has(run.id)) runs.set(run.id, run);
     data.importRuns = [...runs.values()];
-    save();
+    try { await storage.save(data); }
+    catch (error) { data = storage.data; render(); throw error; }
     render();
-    toast("Lernstand zusammengeführt.");
+    toast("Sicherung zusammengeführt und auf diesem Gerät gespeichert.");
   } catch {
-    toast("Die Datei ist kein gültiger Sprach-Hero-Lernstand.");
-  }
+    toast("Sicherung konnte nicht wiederhergestellt werden: ungültige Datei, widersprüchliche Historie oder Speicherfehler.");
+  } finally { e.target.value = ""; }
 }
 function rememberCategories() {
   data.categoryState = {
@@ -924,3 +947,6 @@ if ("serviceWorker" in navigator)
       render();
     })
     .catch(() => toast("Offline-Speicher konnte nicht eingerichtet werden."));
+
+document.addEventListener("input", e => { const form = e.target.closest("form"); if (form) form.dataset.unsaved = "true"; });
+setupPWA({ notify: toast, flush: () => storage.flush(), canUpdate: () => !session && !document.querySelector("dialog[open]") && !document.querySelector("form[data-unsaved=\"true\"]") && ![...document.querySelectorAll("input[type=file]")].some(input => input.files.length) });

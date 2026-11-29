@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test categories.test.mjs learning.test.mjs session.test.mjs speech.test.mjs state.test.mjs excel.test.mjs reports.test.mjs",
+    "test": "node --test categories.test.mjs learning.test.mjs session.test.mjs speech.test.mjs state.test.mjs excel.test.mjs reports.test.mjs pwa.test.mjs",
     "assets:version": "node scripts/version-assets.mjs",
     "assets:check": "node scripts/version-assets.mjs --check",
     "setup:local": "node scripts/setup-local.mjs",
