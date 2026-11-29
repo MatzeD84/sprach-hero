@@ -11,7 +11,8 @@ export function createPool(env = process.env) {
       "Datenbank-Konfiguration fehlt. Zuerst npm run setup:local ausführen.",
     );
   const options = {
-    host: env.DB_HOST === "localhost" ? "127.0.0.1" : env.DB_HOST || "127.0.0.1",
+    host:
+      env.DB_HOST === "localhost" ? "127.0.0.1" : env.DB_HOST || "127.0.0.1",
     port: Number(env.DB_PORT) || 3306,
     user: env.DB_USER,
     database: env.DB_NAME,
@@ -141,6 +142,10 @@ async function readLocked(conn, userId) {
     [userId],
   );
   const categoryState = {};
+  const [imports] = await conn.execute(
+    "SELECT payload FROM import_runs WHERE user_id=? ORDER BY imported_at,id",
+    [userId],
+  );
   for (const layout of layouts)
     categoryState[layout.language] = {
       paths: categories
@@ -169,6 +174,7 @@ async function readLocked(conn, userId) {
       settings: json(head.settings),
       settingsAt: Number(head.settings_updated_at),
       categoryState,
+      importRuns: imports.map((r) => json(r.payload)),
     }),
   };
 }
@@ -188,6 +194,17 @@ export async function getState(pool, userId) {
 }
 async function writeLocked(conn, userId, state, previous, revision) {
   const now = Date.now();
+  const previousRuns = new Map(previous.importRuns.map((r) => [r.id, r]));
+  for (const run of state.importRuns) {
+    if (previousRuns.has(run.id)) {
+      if (!equal(previousRuns.get(run.id), run))
+        throw Error("Vorhandene Importprotokolle sind unveränderlich.");
+    } else
+      await conn.execute(
+        "INSERT INTO import_runs(user_id,id,payload,imported_at) VALUES(?,?,?,?)",
+        [userId, run.id, JSON.stringify(run), run.at],
+      );
+  }
   const oldCategories = new Map(categoryRows(previous).map((c) => [c.id, c]));
   const categories = categoryRows(state);
   for (const c of categories) {
@@ -316,6 +333,13 @@ export async function putState(pool, userId, input, baseRevision) {
   try {
     await conn.beginTransaction();
     const current = await readLocked(conn, userId);
+    const runs = new Map(state.importRuns.map((r) => [r.id, r]));
+    for (const old of current.state.importRuns)
+      if (!runs.has(old.id)) runs.set(old.id, old);
+    state.importRuns = [...runs.values()].sort(
+      (a, b) => a.at - b.at || a.id.localeCompare(b.id),
+    );
+    state.importRuns = normalizeState(state).importRuns;
     state.retractedEvents = [
       ...new Set([...current.state.retractedEvents, ...state.retractedEvents]),
     ].sort();

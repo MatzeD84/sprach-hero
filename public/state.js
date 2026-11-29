@@ -1,4 +1,4 @@
-﻿// Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
+import { normalizeImportRuns } from "./import-history.js?v=1000037f35b13087"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];
 const allowedIntervals = ["1,3,7,21", "1,2,5,14"];
@@ -37,9 +37,9 @@ export function normalizeState(input) {
     ids.add(c.id);
     const result = { id: c.id, lang: c.lang, category: c.category };
     for (const [field, max] of Object.entries({
-      word: 150,
-      meaning: 250,
-      pinyin: 150,
+      word: 2000,
+      meaning: 2000,
+      pinyin: 2000,
       example: 500,
       translation: 500,
     })) {
@@ -107,6 +107,7 @@ export function normalizeState(input) {
     cards,
     events,
     retractedEvents: [...new Set(retracted)].sort(),
+    importRuns: normalizeImportRuns(input.importRuns),
     settings: {
       language: languages.includes(settings.language)
         ? settings.language
@@ -174,6 +175,12 @@ export function mergeStates(
     if (existing && !equal(existing, e)) conflicts.push(`events:${e.id}`);
     if (!existing || preference !== "remote") reviews.set(e.id, e);
   }
+  const runs = new Map(remote.importRuns.map((r) => [r.id, r]));
+  for (const r of local.importRuns) {
+    const previous = runs.get(r.id);
+    if (previous && !equal(previous, r)) conflicts.push(`imports:${r.id}`);
+    if (!previous || preference !== "remote") runs.set(r.id, r);
+  }
   const settings = {};
   for (const key of Object.keys(local.settings))
     settings[key] = pick(
@@ -203,6 +210,7 @@ export function mergeStates(
       settings,
       settingsAt: Math.max(local.settingsAt, remote.settingsAt),
       categoryState,
+      importRuns: [...runs.values()],
     }),
     conflicts: [...new Set(conflicts)],
   };

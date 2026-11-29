@@ -2532,3 +2532,174 @@ body.studying #notice {
     min-height: 48px;
   }
 }
+.excel-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.3fr);
+  gap: 20px;
+  align-items: start;
+}
+.excel-layout .settings-card {
+  max-width: none;
+}
+.excel-config label {
+  margin-bottom: 16px;
+}
+.excel-config details {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.excel-config summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 28px;
+}
+.excel-choices {
+  max-height: 220px;
+  overflow: auto;
+  padding-top: 12px;
+}
+.excel-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  min-height: 36px;
+  margin: 0 0 4px !important;
+}
+.excel-check input {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--green);
+}
+.excel-check span {
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+.excel-check small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.excel-upload input {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  font-size: 0.8rem;
+}
+.excel-config input[type="number"] {
+  width: 100%;
+  display: block;
+  margin-top: 8px;
+}
+.excel-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.excel-output {
+  min-width: 0;
+}
+.excel-output progress {
+  width: 100%;
+  margin: 12px 0;
+  accent-color: var(--green);
+}
+.excel-counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.excel-counts span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.excel-counts b {
+  display: block;
+  font-size: 1.4rem;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+.excel-downloads {
+  margin: 14px 0;
+}
+.excel-results {
+  max-height: 600px;
+  overflow: auto;
+}
+.excel-result {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.excel-result > b {
+  display: block;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+.excel-result > span,
+.excel-result small {
+  color: var(--muted);
+  display: block;
+}
+.excel-result p {
+  margin: 7px 0;
+  font-size: 0.875rem;
+}
+.excel-result.invalid > b {
+  color: #964e3e;
+}
+.excel-result.duplicate > b {
+  color: #8c6d35;
+}
+.excel-history > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.excel-history b,
+.excel-history small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.excel-history small {
+  color: var(--muted);
+  margin-top: 5px;
+}
+@media (max-width: 1000px) {
+  .excel-layout {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+@media (max-width: 760px) {
+  .excel-check {
+    min-height: 44px;
+  }
+  .excel-results {
+    max-height: 420px;
+  }
+  .excel-actions > button {
+    flex: 1;
+    min-height: 44px;
+  }
+  .collection-add {
+    flex-wrap: wrap;
+  }
+  .collection-add #excel-open {
+    flex-basis: 100%;
+  }
+  .excel-history > div {
+    align-items: flex-start;
+  }
+}

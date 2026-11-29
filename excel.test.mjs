@@ -1,0 +1,199 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
+import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
+import { readExcel, markedExcel } from "./public/excel-workbook.js";
+import {
+  identifyRows,
+  createPlanner,
+  applyExcelImport,
+  importCsv,
+  isGreen,
+} from "./public/excel-core.js";
+import { normalizeState, mergeStates } from "./public/state.js";
+import { defaults } from "./public/data.js";
+import { excelFixture } from "./tests/excel-fixture.mjs";
+globalThis.DOMParser = DOMParser;
+globalThis.XMLSerializer = XMLSerializer;
+test("marking a workbook without styles adds the required package references", async () => {
+  const files = unzipSync(excelFixture());
+  delete files["xl/styles.xml"];
+  const book = await readExcel(zipSync(files));
+  const entry = book.rows.find((r) => r.row === 6);
+  const output = markedExcel(book, [entry]);
+  const marked = unzipSync(output);
+  assert.match(
+    strFromU8(marked["xl/_rels/workbook.xml.rels"]),
+    /relationships\/styles/,
+  );
+  assert.match(
+    strFromU8(marked["[Content_Types].xml"]),
+    /spreadsheetml.styles\+xml/,
+  );
+  assert.equal(
+    (await readExcel(output)).rows.find((r) => r.row === 6).green,
+    true,
+  );
+});
+const opts = {
+  lang: "zh",
+  type: "saetze",
+  skipMissingLesson: true,
+  includeGreen: false,
+  allowOtherCategories: false,
+};
+const meta = () => ({
+  id: crypto.randomUUID(),
+  at: Date.now(),
+  filename: "Test.xlsx",
+});
+async function fixture() {
+  const book = await readExcel(excelFixture());
+  await identifyRows(book.rows, "zh", "saetze");
+  return book;
+}
+test("real XLSX ZIP reads header below title, all sheets, Unicode and theme green", async () => {
+  const b = await fixture();
+  assert.equal(b.sheets.length, 3);
+  assert.equal(b.rows.find((r) => r.row === 5).green, true);
+  assert.equal(b.rows.find((r) => r.row === 6).word, "新的词");
+  assert.equal(b.rows.find((r) => r.row === 6).category, "Sätze::Test::Tag 1");
+  assert.ok(b.rows.some((r) => r.kind === "sheet" && r.sheet === "Hinweise"));
+});
+test("dry run detects existing and intra-file duplicates without mutating the collection", async () => {
+  const b = await fixture(),
+    state = normalizeState(defaults()),
+    before = structuredClone(state),
+    p = createPlanner(state, opts);
+  b.rows.forEach(p.add);
+  assert.equal(p.accepted.length, 1);
+  assert.equal(p.summary.duplicates, 3);
+  assert.equal(p.summary.skippedGreen, 1);
+  assert.equal(p.summary.skippedInvalid, 1);
+  assert.equal(p.summary.skippedMissingLesson, 1);
+  assert.deepEqual(state, before);
+});
+test("sheet and lesson multi-selection and limit restrict candidates", async () => {
+  const b = await fixture(),
+    p = createPlanner(defaults(), {
+      ...opts,
+      sheets: ["Test"],
+      lessons: ["Tag 1"],
+      limit: 1,
+    });
+  b.rows.forEach(p.add);
+  assert.equal(p.accepted.length, 1);
+  assert.equal(p.summary.processed, 1);
+  assert.equal(p.accepted[0].row, 6);
+});
+test("other-category duplicates are optional; same-category word remains unique", async () => {
+  const b = await fixture(),
+    p = createPlanner(defaults(), { ...opts, allowOtherCategories: true });
+  b.rows.forEach(p.add);
+  assert.equal(p.accepted.length, 3);
+  assert.equal(p.summary.duplicates, 1);
+  assert.equal(new Set(p.accepted.map((r) => r.cardId)).size, 3);
+});
+test("including green and empty lessons preserves the old import switches", async () => {
+  const b = await fixture(),
+    p = createPlanner(
+      { ...defaults(), cards: [] },
+      { ...opts, includeGreen: true, skipMissingLesson: false },
+    );
+  b.rows.forEach(p.add);
+  assert.equal(p.accepted.length, 4);
+  assert.ok(p.accepted.some((r) => r.category.endsWith("Ohne Lektion")));
+  assert.ok(isGreen({ rgb: "FFC6EFCE" }));
+  assert.ok(!isGreen({ theme: "8", tint: ".8" }));
+});
+test("atomic import retains learning history and immutable source log; reimport adds no cards", async () => {
+  const b = await fixture(),
+    state = normalizeState(defaults());
+  state.events = [
+    { id: "test-review", cardId: "zh-1", rating: "good", at: 100 },
+  ];
+  const a = applyExcelImport(state, b.rows, opts, meta());
+  assert.equal(a.state.cards.length, state.cards.length + 1);
+  assert.deepEqual(a.state.events, state.events);
+  assert.equal(a.run.entries[0].word, "新的词");
+  const again = applyExcelImport(a.state, b.rows, opts, meta());
+  assert.equal(again.run.summary.imported, 0);
+  assert.equal(again.state.importRuns.length, 2);
+  const merged = mergeStates(state, a.state, state);
+  assert.equal(merged.state.importRuns.length, 1);
+});
+test("marking changes only imported lesson styles and preserves other workbook XML", async () => {
+  const b = await fixture(),
+    a = applyExcelImport(defaults(), b.rows, opts, meta());
+  const before = unzipSync(excelFixture()),
+    marked = markedExcel(b, a.run.entries),
+    after = unzipSync(marked);
+  assert.deepEqual(after["docProps/custom.xml"], before["docProps/custom.xml"]);
+  assert.deepEqual(
+    after["xl/worksheets/sheet2.xml"],
+    before["xl/worksheets/sheet2.xml"],
+  );
+  assert.match(strFromU8(after["xl/styles.xml"]), /wrapText="1"/);
+  assert.match(
+    strFromU8(after["xl/worksheets/sheet1.xml"]),
+    /mergeCell ref="A1:D1"/,
+  );
+  const readBack = await readExcel(marked);
+  assert.equal(readBack.rows.find((r) => r.row === 6).green, true);
+  assert.equal(readBack.rows.find((r) => r.row === 4).green, false);
+});
+test("canceled prefix import records only rows actually committed", async () => {
+  const b = await fixture(),
+    a = applyExcelImport(defaults(), b.rows.slice(0, 3), opts, {
+      ...meta(),
+      canceled: true,
+    });
+  assert.equal(a.run.canceled, true);
+  assert.equal(a.run.summary.imported, 1);
+  assert.equal(a.run.entries[0].row, 6);
+});
+test("XLSX formulas are read only from cached values and never evaluated", async () => {
+  const files = unzipSync(excelFixture());
+  const s = strFromU8(files["xl/worksheets/sheet1.xml"]).replace(
+    '<c r="A6" t="inlineStr"><is><t>新的词</t></is></c>',
+    '<c r="A6" t="str"><f>HYPERLINK("https://example.invalid")</f><v>缓存值</v></c>',
+  );
+  files["xl/worksheets/sheet1.xml"] = strToU8(s);
+  const b = await readExcel(zipSync(files));
+  assert.equal(b.rows.find((r) => r.row === 6).word, "缓存值");
+});
+test("invalid ZIP, XML entities and oversized inflated entries are rejected", async () => {
+  await assert.rejects(readExcel(new Uint8Array([1, 2, 3])));
+  const files = unzipSync(excelFixture());
+  files["xl/workbook.xml"] = strToU8(
+    '<!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]><x/>',
+  );
+  await assert.rejects(readExcel(zipSync(files)), /XML/);
+  await assert.rejects(
+    readExcel(zipSync({ "huge.xml": new Uint8Array(21 * 1024 * 1024) })),
+    /Größenbegrenzung/,
+  );
+});
+test("file parsing can be canceled before processing", async () => {
+  const c = new AbortController();
+  c.abort();
+  await assert.rejects(readExcel(excelFixture(), { signal: c.signal }), {
+    name: "AbortError",
+  });
+});
+test("long sentences fit the single card type and CSV cannot inject formulas", async () => {
+  const b = await fixture(),
+    r = b.rows.find((r) => r.row === 6);
+  r.word = "汉".repeat(500);
+  r.meaning = "=SUM(1;2)";
+  await identifyRows([r], "zh", "saetze");
+  const a = applyExcelImport(defaults(), [r], opts, meta());
+  assert.equal(a.run.summary.imported, 1);
+  assert.ok(importCsv(a.run).includes("'=SUM"));
+  assert.throws(() =>
+    applyExcelImport(defaults(), [{ ...r, word: "汉".repeat(2001) }], opts, {
+      ...meta(),
+      id: "invalid id",
+    }),
+  );
+});

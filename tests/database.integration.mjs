@@ -9,6 +9,7 @@ import {
   migrate,
 } from "/app/db/repository.mjs";
 import { equal } from "/app/public/state.js";
+import { identifyRows, applyExcelImport } from "/app/public/excel-core.js";
 const pool = createPool(),
   users = [],
   buckets = [];
@@ -48,7 +49,9 @@ try {
     second = await ensureOwner(pool, name2, passwordHash);
   users.push(first.id, second.id);
   for (const n of [name, name2])
-    buckets.push(createHash("sha256").update(`127.0.0.1\0password:${n}`).digest("hex"));
+    buckets.push(
+      createHash("sha256").update(`127.0.0.1\0password:${n}`).digest("hex"),
+    );
   assert.equal((await api("/api/state")).response.status, 401);
   check("Lernstände erfordern Anmeldung");
   assert.equal(
@@ -203,12 +206,78 @@ try {
   check(
     "Private Sicherung und Wiederherstellung funktionieren auf einem separaten Testkonto",
   );
+  const longWord = "汉".repeat(500);
+  const excelRows = [
+    {
+      kind: "row",
+      sheet: "Sätze",
+      row: 4,
+      word: longWord,
+      meaning: "Langer Beispielsatz",
+      pinyin: "hàn ".repeat(125).trim(),
+      lesson: "Tag 1",
+      green: false,
+    },
+  ];
+  await identifyRows(excelRows, "zh", "saetze");
+  const beforeExcel = await getState(pool, first.id);
+  const imported = applyExcelImport(
+    beforeExcel.state,
+    excelRows,
+    { lang: "zh", type: "saetze", skipMissingLesson: true },
+    { id: "test-excel-run", at: Date.now(), filename: "Test.xlsx" },
+  );
+  const storedExcel = await putState(
+    pool,
+    first.id,
+    imported.state,
+    beforeExcel.revision,
+  );
+  assert.equal(storedExcel.ok, true);
+  const readExcel = await getState(pool, first.id);
+  assert.equal(
+    readExcel.state.cards.find((c) => c.word === longWord).word.length,
+    500,
+  );
+  assert.equal(readExcel.state.importRuns[0].entries[0].word, longWord);
+  assert.equal((await getState(pool, second.id)).state.importRuns.length, 0);
+  check(
+    "Lange Excel-Sätze und Importprotokolle werden gemeinsam und kontogetrennt gespeichert",
+  );
+  const legacyReplay = await putState(
+    pool,
+    first.id,
+    { ...readExcel.state, importRuns: [] },
+    readExcel.revision,
+  );
+  assert.equal(legacyReplay.state.importRuns.length, 1);
+  const tampered = structuredClone(legacyReplay.state);
+  tampered.importRuns[0].filename = "tampered.xlsx";
+  assert.equal(
+    (
+      await api("/api/state", {
+        method: "PUT",
+        cookie,
+        body: { baseRevision: legacyReplay.revision, state: tampered },
+      })
+    ).response.status,
+    422,
+  );
+  assert.equal(
+    (await getState(pool, first.id)).state.importRuns[0].filename,
+    "Test.xlsx",
+  );
+  check(
+    "Importprotokolle überstehen alte Snapshots und sind nachträglich nicht veränderbar",
+  );
   await api("/api/auth/logout", { method: "POST", cookie, body: {} });
   assert.equal((await api("/api/state", { cookie })).response.status, 401);
   check("Abmelden entwertet die Serversitzung");
   const limitedName = name + "-limited";
   buckets.push(
-    createHash("sha256").update(`127.0.0.1\0password:${limitedName}`).digest("hex"),
+    createHash("sha256")
+      .update(`127.0.0.1\0password:${limitedName}`)
+      .digest("hex"),
   );
   for (let attempt = 0; attempt < 5; attempt++)
     assert.equal(

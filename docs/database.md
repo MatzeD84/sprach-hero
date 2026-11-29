@@ -13,6 +13,7 @@ erDiagram
     cards ||--o{ review_events : bewertet
     users ||--o{ review_retractions : nimmt_zurueck
     users ||--o{ category_layouts : sortiert
+    users ||--o{ import_runs : importiert
 ```
 
 | Tabelle | Inhalt |
@@ -26,6 +27,7 @@ erDiagram
 | `review_events` | Stabile Antwort-ID, Karte, Bewertung und Zeitpunkt |
 | `review_retractions` | Dauerhafte Rücknahme-IDs, auch wenn die betroffene Karte später gelöscht wird |
 | `category_layouts` | Sortiermodus und manuelle Reihenfolge pro Sprache |
+| `import_runs` | Unveränderliche Excel-Importprotokolle als JSON mit Quellzeilen, Ergebnis und Zeitpunkt |
 | `login_limits` | Zeitlich begrenzte, gehashte Schlüssel für Anmeldeversuche |
 
 Alle Nutzdaten sind über `user_id` getrennt. Karten und Bewertungen verwenden zusammengesetzte Primärschlüssel aus Konto und stabiler ID. Inhalte, Kategorienamen und Pinyin werden explizit als `utf8mb4` gespeichert. Dies schließt Zeichen außerhalb der BMP ein. Geheimnisse und echte Beispieldaten befinden sich nicht in den Migrationen.
@@ -67,3 +69,7 @@ Die Anwendung wartet in Compose auf eine gesunde MySQL-Datenbank und führt ansc
 Das Bootstrap-Konto wird bei Bedarf aus den Umgebungsvariablen angelegt. Änderungen am Bootstrap-Hash ersetzen kein bereits vorhandenes Kontopasswort. Sitzungen und Anmeldebegrenzungen liegen in der Datenbank und gehen bei einem App-Neustart nicht verloren. Der Offline-Cache ist nicht verschlüsselt und bleibt nach Abmelden auf dem eigenen Gerät; Kontoanmeldung schützt die zentrale Datenbank, nicht den Zugriff auf ein entsperrtes lokales Browserprofil.
 
 Migrationen benutzen eine Sperre und eine plattformunabhängige Prüfsumme. MySQL-DDL kann implizit committen; neue Migrationen müssen wiederholbar sein und vorab gesichert werden. Frühere Migrationen werden nicht durch Bearbeiten derselben Datei ersetzt.
+
+## Excel-Import (Migration 004)
+
+Wort, Bedeutung und Pinyin erlauben bis zu 2.000 Zeichen. Importierte Karten und Protokolle werden in einer gemeinsamen Transaktion gespeichert. Bestehende Importprotokolle werden bei veralteten Clients beibehalten; eine nachträgliche Inhaltsänderung wird abgewiesen. Sie bleiben auch nach dem Löschen einzelner Karten als Historie erhalten. Der Browser vereinigt Protokolle bei der Synchronisierung anhand ihrer stabilen Lauf-ID. Die rohe Excel-Datei wird nicht hochgeladen.

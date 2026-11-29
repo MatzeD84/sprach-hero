@@ -79,7 +79,7 @@ test("invalid references, duplicate IDs, oversized fields and category depth are
   s.cards.push(s.cards[0]);
   assert.throws(() => normalizeState(s));
   s = state();
-  s.cards[0].word = "x".repeat(151);
+  s.cards[0].word = "x".repeat(2001);
   assert.throws(() => normalizeState(s));
   s = state();
   s.cards[0].category = Array(31).fill("x").join("::");

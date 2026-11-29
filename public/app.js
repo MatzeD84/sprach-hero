@@ -1,6 +1,7 @@
+import { createExcelUI } from "./excel-ui.js?v=d3017d182ea46b0d";
 import { createAuthUI } from "./auth-ui.js?v=376b941c3f3cd132";
-import { normalizeState } from "./state.js?v=fb4dad21984303a8";
-import { openStorage } from "./storage.js?v=92283ff3995d7ce3";
+import { normalizeState } from "./state.js?v=9d227b4a84d037ed";
+import { openStorage } from "./storage.js?v=337aafd07459bb2b";
 import { defaults } from "./data.js?v=8c8d6a8296790f25";
 import {
   pendingRetryIds,
@@ -8,7 +9,7 @@ import {
   rateSession,
   undoSession,
 } from "./session.js?v=98d699cffc110913";
-import { createCollection } from "./collection.js?v=ed5994485ae76936";
+import { createCollection } from "./collection.js?v=5522012de5a24ed8";
 import { createSpeaker } from "./speech.js?v=840aee94c1f5442a";
 import {
   dayKey,
@@ -176,6 +177,17 @@ function nav() {
 }
 let renderedAccess = null;
 const authUI = createAuthUI({ storage, render, notify: toast });
+const excelUI = createExcelUI({
+  storage,
+  state: () => storage.data,
+  language: activeLanguage,
+  render,
+  notify: toast,
+  back: () => {
+    view = "cards";
+    render();
+  },
+});
 function accessState() {
   return storage.unlocked
     ? "open"
@@ -187,6 +199,7 @@ function render() {
   renderedAccess = accessState();
   if (renderedAccess !== "open") {
     speaker.cancel();
+    excelUI.cancel();
     session = null;
     document.querySelectorAll("dialog").forEach((dialog) => dialog.remove());
     document.body.classList.remove("studying");
@@ -194,11 +207,13 @@ function render() {
     authUI.bindGate();
     return;
   }
+  if (excelUI.busy && document.querySelector("#excel-file")) return;
   const count = today().length;
   $("#app").innerHTML =
-    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/icon.svg" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><button class="primary sync-action" data-sync><span aria-hidden="true">\u21bb</span> <span class="sync-button-label">Synchronisieren</span></button><span id="sync-status" class="sync-label">${esc(storage.label)}</span><button class="avatar" id="account-button" aria-label="Anmeldung und Synchronisation" title="Anmeldung und Synchronisation">${storage.user ? "Du" : "⇄"}</button></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
+    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/icon.svg" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><button class="primary sync-action" data-sync><span aria-hidden="true">\u21bb</span> <span class="sync-button-label">Synchronisieren</span></button><span id="sync-status" class="sync-label">${esc(storage.label)}</span><button class="avatar" id="account-button" aria-label="Anmeldung und Synchronisation" title="Anmeldung und Synchronisation">${storage.user ? "Du" : "⇄"}</button></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : view === "excel" ? excelUI.render() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
   bind();
   if (view === "settings") authUI.bindSettings();
+  if (view === "excel") excelUI.bind();
   if (session) {
     document
       .querySelectorAll(".sidebar,.workspace,.mobile-nav")
@@ -269,7 +284,7 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21" ${data.settings.intervals.join(",") === "1,3,7,21" ? "selected" : ""}>Entspannt · 1, 3, 7, 21 Tage</option><option value="1,2,5,14" ${data.settings.intervals.join(",") === "1,2,5,14" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14 Tage</option></select></label><p class="muted">Nach der letzten Phase bleibt das längste Intervall bestehen. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
 }
 
 function start(category = null) {
@@ -493,6 +508,12 @@ function bind() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
+  if ($("#excel-open"))
+    $("#excel-open").onclick = () => {
+      view = "excel";
+      render();
+      window.scrollTo(0, 0);
+    };
   if ($("#import-open")) $("#import-open").onclick = () => $("#import").click();
   if ($("#import")) $("#import").onchange = importData;
   if ($("#add")) $("#add").onclick = () => addCard();
@@ -610,6 +631,10 @@ async function importData(e) {
       };
       data.settingsAt = d.settingsAt;
     }
+    const runs = new Map((data.importRuns || []).map((r) => [r.id, r]));
+    for (const run of d.importRuns || [])
+      if (!runs.has(run.id)) runs.set(run.id, run);
+    data.importRuns = [...runs.values()];
     save();
     render();
     toast("Lernstand zusammengeführt.");
@@ -710,7 +735,7 @@ function addCard(existingId = null) {
   const existing = data.cards.find((c) => c.id === existingId);
   speaker.cancel();
   const dialog = document.createElement("dialog");
-  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="150"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="250"></label><label>Pinyin (optional)<input name="pinyin" maxlength="150"></label><label>Kategorie<input name="category" required value="${esc(collectionUI.paths()[0] || "Alltag")}" maxlength="500" list="categories"><datalist id="categories">${collectionUI
+  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">×</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<input name="category" required value="${esc(collectionUI.paths()[0] || "Alltag")}" maxlength="500" list="categories"><datalist id="categories">${collectionUI
     .paths()
     .map((path) => `<option value="${esc(path)}"></option>`)
     .join(

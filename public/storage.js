@@ -1,4 +1,9 @@
-import { normalizeState, mergeStates, equal } from "./state.js?v=fb4dad21984303a8";
+import { applyExcelImport } from "./excel-core.js?v=e3d1d9e0435322a2";
+import {
+  normalizeState,
+  mergeStates,
+  equal,
+} from "./state.js?v=9d227b4a84d037ed";
 const clone = (value) => structuredClone(value);
 function database() {
   return new Promise((resolve, reject) => {
@@ -386,6 +391,35 @@ export async function openStorage({ legacy, fallback }) {
     status("login");
     await sync();
   }
+  async function importExcel(rows, options, meta) {
+    if (!allowed()) throw Error("Bitte zuerst anmelden.");
+    if (record.conflict)
+      throw Error("Bitte zuerst den Synchronisationskonflikt loesen.");
+    let result;
+    const generation = ++saveGeneration;
+    await enqueue(async () => {
+      const next = await transact((latest) => {
+        if (!allowed() || latest.conflict || latest.logoutPending)
+          throw Error(
+            "Import abgebrochen: Anmeldung oder Synchronisation pruefen.",
+          );
+        result = applyExcelImport(latest.data, rows, options, meta);
+        return {
+          ...latest,
+          data: result.state,
+          dirty: true,
+          pristine: false,
+          seq: latest.seq + 1,
+        };
+      });
+      adopt(next, true, generation);
+      broadcast();
+      status("local");
+    });
+    clearTimeout(timer);
+    timer = setTimeout(() => sync(), 250);
+    return result;
+  }
   async function resolve(preference) {
     await enqueue(async () => {
       const next = await transact((latest) => {
@@ -476,6 +510,7 @@ export async function openStorage({ legacy, fallback }) {
       }[currentStatus];
     },
     save,
+    importExcel,
     sync,
     login,
     logout,

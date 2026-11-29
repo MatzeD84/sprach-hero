@@ -78,7 +78,7 @@ npm run test:db
 
 Der zweite Befehl benötigt laufende Docker-Dienste. Er verwendet nur temporäre Testkonten und räumt sie wieder auf. Es werden keine Zugangsdaten ausgegeben.
 
-Geprüft: 32 automatisierte Tests für Lernlogik, Kategorien und Zusammenführung, 16 reale Datenbank-/API-Prüfungen und 27 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
+Geprüft: 45 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung und Excel-Import, 18 reale Datenbank-/API-Prüfungen und 27 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
 
 ## Lernen und weitere Entwicklung
 
@@ -89,5 +89,6 @@ Geprüft: 32 automatisierte Tests für Lernlogik, Kategorien und Zusammenführun
 - Bewertungen sind innerhalb der offenen Runde rücknehmbar. Bereits ausgeführte Rücknahmen bleiben dauerhaft gespeichert.
 - Lernphasen: 1/3/7/21 Tage oder 1/2/5/14 Tage. Unsicher: zehn Minuten. Dauerhaft offene Nochmal-Karten bleiben auch nach Neuladen lernbar.
 - Lokale Systemstimmen lesen Wörter und Sätze vor; in Richtung Deutsch → Fremdsprache erfolgt die Ausgabe beim Aufdecken. Fehlt eine passende lokale Stimme, erscheint ein Hinweis. Keine KI-API oder entfernte Sprach-API eingebunden.
-- Später: Excel-Import und Tagebuch; bewusst noch nicht implementiert.
+- Excel-Import direkt unter Sammlung: Blatt-/Lektionsauswahl, Prüflauf, Duplikatprüfung, markierte Excel-Kopie und synchronisierte Protokolle. [Anleitung](docs/excel-import.md).
+- Später: Tagebuch.
 - Noch ausstehend: vollständige PWA-Installationsprüfung auf echten iOS-/Android-Geräten und sichtbarer Updateablauf.

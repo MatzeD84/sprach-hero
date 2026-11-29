@@ -1,20 +1,25 @@
-const VERSION = "sprach-hero-424b118d184e17b8";
+const VERSION = "sprach-hero-c0874be4846efcaa";
 const ASSETS = [
   "/",
-  "/app.js?v=130daa5f2eef7164",
+  "/app.js?v=fd4147a7a7cc543a",
   "/auth-ui.js?v=376b941c3f3cd132",
   "/categories.js?v=d650c717a40c9c53",
-  "/collection.js?v=ed5994485ae76936",
+  "/collection.js?v=5522012de5a24ed8",
   "/data.js?v=8c8d6a8296790f25",
+  "/excel-core.js?v=e3d1d9e0435322a2",
+  "/excel-ui.js?v=d3017d182ea46b0d",
+  "/excel-workbook.js?v=2682c485d341d685",
+  "/fflate.js?v=5c88bb8bb7d4d3e4",
   "/icon.svg",
+  "/import-history.js?v=1000037f35b13087",
   "/index.html",
   "/learning.js?v=edb1e99cb48a02ab",
   "/manifest.webmanifest",
   "/session.js?v=98d699cffc110913",
   "/speech.js?v=840aee94c1f5442a",
-  "/state.js?v=fb4dad21984303a8",
-  "/storage.js?v=92283ff3995d7ce3",
-  "/style.css?v=97f2b1e4cbd61dda",
+  "/state.js?v=9d227b4a84d037ed",
+  "/storage.js?v=337aafd07459bb2b",
+  "/style.css?v=6545da0ccb623d73",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
 self.addEventListener("install", (event) =>

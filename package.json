@@ -5,20 +5,25 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test categories.test.mjs learning.test.mjs session.test.mjs speech.test.mjs state.test.mjs",
+    "test": "node --test categories.test.mjs learning.test.mjs session.test.mjs speech.test.mjs state.test.mjs excel.test.mjs",
     "assets:version": "node scripts/version-assets.mjs",
     "assets:check": "node scripts/version-assets.mjs --check",
     "setup:local": "node scripts/setup-local.mjs",
     "migrate": "node scripts/migrate.mjs",
     "test:db": "node scripts/test-database.mjs",
     "backup": "node scripts/backup.mjs",
-    "restore": "node scripts/backup.mjs restore"
+    "restore": "node scripts/backup.mjs restore",
+    "vendor:importer": "node scripts/vendor-importer.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
     "@simplewebauthn/server": "14.1.0",
+    "fflate": "0.8.3",
     "mysql2": "3.24.6"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "0.9.12"
   }
 }
