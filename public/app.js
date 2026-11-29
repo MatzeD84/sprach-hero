@@ -266,12 +266,16 @@ function updateConnectionStatus() {
   if (login) login.hidden = !!storage.user;
   if (logout) logout.hidden = !storage.user;
   document.querySelectorAll("[data-sync]").forEach((button) => {
+    const synced = storage.status === "saved" && !storage.dirty;
+    button.classList.toggle("is-synced", synced);
     button.disabled =
       !navigator.onLine || !storage.user || storage.status === "syncing";
     button.setAttribute("aria-busy", String(storage.status === "syncing"));
     button.title = !navigator.onLine
       ? "Offline gespeichert. Abgleich erfolgt wieder mit Internet."
-      : "Jetzt mit der Datenbank synchronisieren";
+      : synced
+        ? "Daten sind synchron. Erneut mit der Datenbank abgleichen."
+        : "Jetzt mit der Datenbank synchronisieren";
   });
   if (conflict) conflict.hidden = !storage.conflict;
   if (account)

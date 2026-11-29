@@ -2031,6 +2031,16 @@ body.studying #notice {
   text-align: right;
   line-height: 1.4;
 }
+.sync-action.is-synced {
+  background: #e8ebe8;
+  color: #505c55;
+  border-color: #d5dcd6;
+  box-shadow: none;
+}
+.sync-action.is-synced:hover {
+  background: #dce3dd;
+  color: #263f34;
+}
 .local-state {
   line-height: 1.5;
 }

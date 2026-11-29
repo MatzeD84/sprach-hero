@@ -1,7 +1,7 @@
-const VERSION = "sprach-hero-7b4ef7847f9aba42";
+const VERSION = "sprach-hero-b786c69f4d371d35";
 const ASSETS = [
   "/",
-  "/app.js?v=bb3bcb5a6838f0d0",
+  "/app.js?v=79e08fb58025c8e8",
   "/auth-ui.js?v=376b941c3f3cd132",
   "/categories.js?v=d650c717a40c9c53",
   "/collection.js?v=5522012de5a24ed8",
@@ -19,7 +19,7 @@ const ASSETS = [
   "/speech.js?v=840aee94c1f5442a",
   "/state.js?v=9d227b4a84d037ed",
   "/storage.js?v=774c7f27d18b8264",
-  "/style.css?v=d74f9e2fede1418e",
+  "/style.css?v=0d480510b5ba63a3",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
 self.addEventListener("install", (event) =>
