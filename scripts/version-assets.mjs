@@ -55,9 +55,10 @@ const assets = [
 ];
 const worker = path.join(root, "sw.js"),
   original = await readFile(worker, "utf8");
+const assetHashes = await Promise.all(files.map(async (f) => results.get(path.join(root, f))?.hash || hash(await readFile(path.join(root, f)))));
 const workerContent = original.replace(
   /^const VERSION = .*?;[\s\S]*?const ASSETS = \[[\s\S]*?\];/,
-  `const VERSION = "sprach-hero-${hash(JSON.stringify([...results.values()].map((r) => r.hash)))}";\nconst ASSETS = ${JSON.stringify(assets, null, 2)};`,
+  `const VERSION = "sprach-hero-${hash(JSON.stringify(assetHashes))}";\nconst ASSETS = ${JSON.stringify(assets, null, 2)};`,
 );
 results.set(worker, { original, content: workerContent });
 const changed = [...results].filter(([, r]) => r.content !== r.original);
