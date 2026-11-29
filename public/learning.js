@@ -13,16 +13,19 @@ export function schedule(
   const lastPhase =
     scheduleVersion === 1 ? Math.min(4, intervals.length) : intervals.length;
   const learned =
-    scheduleVersion === 2 &&
-    intervals.length > 4 &&
-    rating === "good" &&
-    (previous?.phase || 0) >= intervals.length;
+    rating === "known" ||
+    (scheduleVersion === 2 &&
+      intervals.length > 4 &&
+      rating === "good" &&
+      (previous?.phase || 0) >= intervals.length);
   const phase =
-    rating === "again"
-      ? 0
-      : rating === "hard"
-        ? Math.max(0, (previous?.phase || 0) - 1)
-        : Math.min((previous?.phase || 0) + 1, lastPhase);
+    rating === "known"
+      ? intervals.length
+      : rating === "again"
+        ? 0
+        : rating === "hard"
+          ? Math.max(0, (previous?.phase || 0) - 1)
+          : Math.min((previous?.phase || 0) + 1, lastPhase);
   const delay =
     rating === "again"
       ? 60000

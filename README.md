@@ -78,7 +78,7 @@ npm run test:db
 
 Der zweite Befehl benötigt laufende Docker-Dienste. Er verwendet nur temporäre Testkonten und räumt sie wieder auf. Es werden keine Zugangsdaten ausgegeben.
 
-Geprüft: 56 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung und Excel-Import, 18 reale Datenbank-/API-Prüfungen und 27 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
+Geprüft: 58 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung und Excel-Import, 18 reale Datenbank-/API-Prüfungen und 27 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
 
 ## Lernen und weitere Entwicklung
 
@@ -86,6 +86,7 @@ Geprüft: 56 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung u
 - Kategoriebaum mit Gesamt-, Neu- und Fällig-Zahlen; Bearbeiten, Löschen und Verschieben mit Maus, Touch oder Dialog.
 - Kategorie-Lernrunden schließen Unterkategorien ein. Karten sind in der Sammlung und beim Lernen bearbeitbar.
 - „Nochmal“ wiederholt innerhalb der Runde bis mindestens „Unsicher“ gewählt wird; begonnene Runden können das Tagesziel überschreiten.
+- „Weiß ich“ markiert eine Karte sofort als gelernt und nimmt sie aus regulären Wiederholungen.
 - Bewertungen sind innerhalb der offenen Runde rücknehmbar. Bereits ausgeführte Rücknahmen bleiben dauerhaft gespeichert.
 - Lernphasen: 1/3/7/21/64/180/300 Tage oder 1/2/5/14/64/180/300 Tage. Nach erfolgreicher Wiederholung nach 300 Tagen gilt die Karte als gelernt und wird nicht mehr regulär abgefragt. Unsicher: zehn Minuten. Dauerhaft offene Nochmal-Karten bleiben auch nach Neuladen lernbar.
 - Lokale Systemstimmen lesen Wörter und Sätze vor; in Richtung Deutsch → Fremdsprache erfolgt die Ausgabe beim Aufdecken. Fehlt eine passende lokale Stimme, erscheint ein Hinweis. Keine KI-API oder entfernte Sprach-API eingebunden.

@@ -34,6 +34,21 @@ test("imports are idempotent and replay deterministic", () => {
 });
 test("day key follows local calendar", () =>
   assert.equal(dayKey(new Date(2026, 10, 28, 23, 59).getTime()), "2026-11-28"));
+test("known marks new and retry cards learned immediately and replay/undo remain deterministic", () => {
+  const intervals = [1, 3, 7, 21, 64, 180, 300];
+  for (const previous of [undefined, { phase: 0 }, { phase: 3 }]) {
+    const p = schedule(previous, "known", intervals, 1000);
+    assert.equal(p.learned, true);
+    assert.equal(p.phase, 7);
+    assert.equal(p.due, null);
+  }
+  const events = [
+    { id: "a", cardId: "x", rating: "again", at: 1, scheduleVersion: 2 },
+    { id: "b", cardId: "x", rating: "known", at: 2, scheduleVersion: 2 },
+  ];
+  assert.equal(progressFrom(events, intervals).x.learned, true);
+  assert.ok(!progressFrom(events.slice(0, -1), intervals).x.learned);
+});
 test("seven phases finish only after the 300-day interval has been answered correctly", () => {
   const intervals = [1, 3, 7, 21, 64, 180, 300];
   let p,

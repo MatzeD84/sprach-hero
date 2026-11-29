@@ -1,8 +1,8 @@
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=bbe2bf351787eb57";
+import { createExcelUI } from "./excel-ui.js?v=bf60673a25912e18";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { normalizeState } from "./state.js?v=c33ddfd0c8359419";
-import { openStorage } from "./storage.js?v=f10a053417212e69";
+import { normalizeState } from "./state.js?v=58adaf383a67f068";
+import { openStorage } from "./storage.js?v=4152113cb05a4be8";
 import { defaults } from "./data.js?v=e6de5bdad7451846";
 import {
   pendingRetryIds,
@@ -17,7 +17,7 @@ import {
   schedule,
   mergeEvents,
   progressFrom,
-} from "./learning.js?v=d745c04bd31d8e82";
+} from "./learning.js?v=8fa108571b17b0fa";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -363,7 +363,7 @@ function study() {
       ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${c.pinyin ? `<p class="pinyin">${esc(c.pinyin)}</p>` : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${c.lang === "zh" && c.examplePinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.examplePinyin)}</p>` : ""}${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
     </div>
     <p class="speech-status" id="speech-status" role="status"></p>
-    <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>Wiederholen</span></button><button data-rate="hard" title="Eine Phase zurück, nach zehn Minuten erneut fällig"><b>Unsicher</b><span>−1 Phase</span></button><button data-rate="good"><b>Gewusst</b><span>${(progress()[c.id]?.phase || 0) >= data.settings.intervals.length ? "Gelernt" : `${days} ${days === 1 ? "Tag" : "Tage"}`}</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}${undoButton()}</div>
+    <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>Wiederholen</span></button><button data-rate="hard" title="Eine Phase zurück, nach zehn Minuten erneut fällig"><b>Unsicher</b><span>−1 Phase</span></button><button data-rate="good"><b>Gewusst</b><span>${(progress()[c.id]?.phase || 0) >= data.settings.intervals.length ? "Gelernt" : `${days} ${days === 1 ? "Tag" : "Tage"}`}</span></button><button data-rate="known" title="Sofort als gelernt markieren und nicht mehr regulär abfragen"><b>Weiß ich</b><span>Direkt gelernt</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}${undoButton()}</div>
   </section></div>`;
 }
 function bind() {
@@ -597,7 +597,7 @@ async function importData(e) {
         (x) =>
           typeof x.id === "string" &&
           ids.has(x.cardId) &&
-          ["again", "hard", "good"].includes(x.rating) &&
+          ["again", "hard", "good", "known"].includes(x.rating) &&
           Number.isFinite(x.at) &&
           x.at > 0,
       )
@@ -829,7 +829,7 @@ document.addEventListener("keydown", (e) => {
   } else if (session && e.code === "Space" && !revealed) {
     e.preventDefault();
     revealCard();
-  } else if (session && revealed && ["1", "2", "3"].includes(e.key))
+  } else if (session && revealed && ["1", "2", "3", "4"].includes(e.key))
     document.querySelectorAll("[data-rate]")[Number(e.key) - 1]?.click();
 });
 window.addEventListener("pagehide", () => speaker.cancel());

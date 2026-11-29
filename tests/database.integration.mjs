@@ -109,7 +109,7 @@ try {
     {
       id: "review-qa",
       cardId: "zh-1",
-      rating: "again",
+      rating: "known",
       at: Date.now(),
       scheduleVersion: 2,
     },

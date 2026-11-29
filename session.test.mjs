@@ -6,6 +6,17 @@ import {
   undoSession,
   pendingRetryIds,
 } from "./public/session.js";
+test("known completes a retry and undo restores the pending card", () => {
+  const s = newSession(["a"], ["a"]);
+  const done = rateSession(s, "known", "k1");
+  assert.equal(done.completed, 1);
+  assert.deepEqual(done.ids, []);
+  assert.deepEqual(done.retryIds, []);
+  const undone = undoSession(done);
+  assert.deepEqual(undone.session.ids, ["a"]);
+  assert.deepEqual(undone.session.retryIds, ["a"]);
+  assert.equal(undone.eventId, "k1");
+});
 test("again returns after other cards without advancing completed count", () => {
   let s = newSession(["a", "b", "c", "d"]);
   s = rateSession(s, "again", "e1");

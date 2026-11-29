@@ -81,3 +81,7 @@ Wort, Bedeutung und Pinyin erlauben bis zu 2.000 Zeichen. Importierte Karten und
 ## Erweiterte Lernphasen (Migration 006)
 
 `review_events.schedule_version` unterscheidet bestehende Bewertungen (1) von neuen Bewertungen (2). Bestehende Bewertungen bleiben beim Replay auf den bisherigen vier Phasen begrenzt; sie werden nicht nachträglich als bestandene 64-/180-/300-Tage-Phasen interpretiert. Neue Antworten führen durch alle sieben Phasen. Alte Vier-Phasen-Einstellungen und Sicherungen werden beim Laden um 64, 180 und 300 Tage ergänzt. Nach einer richtigen Antwort aus Phase 7 ergibt die Berechnung `learned: true` und `due: null`. Der Status wird aus der synchronisierten Antwortgeschichte berechnet und benötigt keine zusätzliche veränderliche Kartenmarkierung. Rücknahmen werden vor der Berechnung herausgefiltert. Die Bewertungs-Version gehört zum unveränderlichen Inhalt eines Ereignisses und bleibt in Sicherungen erhalten.
+
+## Direkt als gelernt markieren (Migration 007)
+
+Die Bewertung `known` („Weiß ich“) setzt die berechnete Phase sofort auf die letzte Phase, `learned: true` und `due: null`. Sie wird als normales unveränderliches Antwortereignis gespeichert und synchronisiert. Die bestehende Rücknahme entfernt ihre Wirkung beim Replay, einschließlich vorher offener Nochmal-Karten. JSON-Sicherungen unterstützen die neue Bewertung ebenfalls. Tastaturkürzel: 4 nach dem Aufdecken.
