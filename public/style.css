@@ -196,16 +196,6 @@ header {
   align-items: center;
   font-size: 0.75rem;
 }
-.avatar {
-  background: #e6eadf;
-  color: #5a6950;
-  border-radius: 50%;
-  height: 34px;
-  width: 34px;
-  display: grid;
-  place-items: center;
-  font-size: 0.75rem;
-}
 main {
   max-width: 1190px;
   margin: auto;
@@ -2053,13 +2043,6 @@ body.studying #notice {
 .local-state {
   line-height: 1.5;
 }
-.avatar {
-  border: 0;
-  flex-shrink: 0;
-}
-.avatar:hover {
-  background: #d7e2ca;
-}
 .settings-card .sync-label {
   font-weight: 550;
   color: var(--green);
@@ -2221,9 +2204,6 @@ body.studying #notice {
   .header-right .sync-action {
     padding: 9px 12px;
     font-size: 12px;
-  }
-  .header-right .avatar {
-    display: none;
   }
 }
 .passkey-list li {

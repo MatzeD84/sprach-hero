@@ -166,7 +166,7 @@ export function createExcelUI(ctx) {
   function busyState(value) {
     busy = value;
     document
-      .querySelectorAll("[data-view],#account-button,[data-sync]")
+      .querySelectorAll("[data-view],[data-sync]")
       .forEach((e) => (e.disabled = value));
     document
       .querySelectorAll(

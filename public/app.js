@@ -1,4 +1,4 @@
-import { createExcelUI } from "./excel-ui.js?v=b71b5410736242ec";
+import { createExcelUI } from "./excel-ui.js?v=c7cbf43bf01b7cec";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
 import { normalizeState } from "./state.js?v=9d227b4a84d037ed";
 import { openStorage } from "./storage.js?v=774c7f27d18b8264";
@@ -210,7 +210,7 @@ function render() {
   if (excelUI.busy && document.querySelector("#excel-file")) return;
   const count = today().length;
   $("#app").innerHTML =
-    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/logo-hero.png" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><button class="primary sync-action" data-sync><span aria-hidden="true">\u21bb</span> <span class="sync-button-label">Synchronisieren</span></button><span id="sync-status" class="sync-label">${esc(storage.label)}</span><button class="avatar" id="account-button" aria-label="Anmeldung und Synchronisation" title="Anmeldung und Synchronisation">${storage.user ? "Du" : "⇄"}</button></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : view === "excel" ? excelUI.render() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
+    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/logo-hero.png" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span>${languageName()} · Dein Wortschatz</span><div class="header-right"><button class="primary sync-action" data-sync><span aria-hidden="true">\u21bb</span> <span class="sync-button-label">Synchronisieren</span></button><span id="sync-status" class="sync-label">${esc(storage.label)}</span></div></header><main>${view === "home" ? home(count) : view === "cards" ? collection() : view === "excel" ? excelUI.render() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
   bind();
   if (view === "settings") authUI.bindSettings();
   if (view === "excel") excelUI.bind();
@@ -369,15 +369,6 @@ function bind() {
   if ($("#study-card-menu"))
     $("#study-card-menu").onclick = () => cardMenu(session.ids[0]);
   if (view === "cards") collectionUI.bind();
-  if ($("#account-button"))
-    $("#account-button").onclick = () => {
-      if (storage.user || storage.conflict) {
-        view = "settings";
-        render();
-        if (storage.conflict)
-          $("#sync-conflict")?.scrollIntoView({ block: "center" });
-      } else openLogin();
-    };
   if ($("#login-open")) $("#login-open").onclick = openLogin;
   document.querySelectorAll("[data-settings-section]").forEach(
     (button) =>
