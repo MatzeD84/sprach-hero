@@ -20,7 +20,7 @@ Keine separat abgerechneten KI-APIs oder API-Key-Fallbacks einrichten oder nutze
 
 ## Geplanter Excel-Import
 
-Der Massenimport wird auf ausdrücklichen Auftrag vom 29.11.2026 direkt in der Anwendung umgesetzt. Als Funktionsvorbild dient der eigene Excel-to-Anki-Importer unter Dokumente/Anki Importer. Excel (.xlsx), Blatt-/Lektionsfilter, Prüflauf, Duplikatprüfung, Importmarkierung und Protokoll erhalten; Anki-spezifische Funktionen entfallen. Keine CSV-Importoberfläche ergänzen. Private Quelldateien und Importprotokolle niemals versionieren.
+Der Massenimport wird auf ausdrücklichen Auftrag vom 29.11.2026 direkt in der Anwendung umgesetzt. Als Funktionsvorbild dient der eigene Excel-to-Anki-Importer unter Dokumente/Anki Importer. Excel (.xlsx), Blatt-/Lektionsfilter, Prüflauf, Duplikatprüfung, Importmarkierung und Protokoll erhalten; Anki-spezifische Funktionen entfallen. Die Auswahl Vokabeln/Sätze ist auf Nutzerwunsch entfallen: einheitlicher Import mit Zielkategorie pro Datenblatt/Lektion, Vorschlag Datenblatt::Lektion. Bestehende Kategorien und historische Protokolle bleiben erhalten. Keine CSV-Importoberfläche ergänzen. Private Quelldateien und Importprotokolle niemals versionieren.
 
 ## Datenbank und lokale Zugänge
 

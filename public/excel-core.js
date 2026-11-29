@@ -1,13 +1,16 @@
-import { normalizeState, validPath } from "./state.js?v=ee4849647703efd8";
-import { summaryKeys } from "./import-history.js?v=1000037f35b13087";
+import { normalizeState, validPath } from "./state.js?v=7c6afac5414598d8";
+import { summaryKeys } from "./import-history.js?v=3387f24037ec3c42";
 export const emptySummary = () =>
   Object.fromEntries(summaryKeys.map((k) => [k, 0]));
 export const text = (v) => String(v ?? "").trim();
+export const lessonKey = (sheet, lesson) => JSON.stringify([sheet, lesson]);
 export function categoryFor(type, sheet, lesson) {
   const part = (v) => text(v).replace(/[\r\n]+/g, " ") || "Ohne Lektion";
-  return type === "saetze"
-    ? `Sätze::${part(sheet)}::${part(lesson)}`
-    : `Vokabeln::${part(lesson)}`;
+  return type === "mapped"
+    ? `${part(sheet)}::${part(lesson)}`
+    : type === "saetze"
+      ? `Sätze::${part(sheet)}::${part(lesson)}`
+      : `Vokabeln::${part(lesson)}`;
 }
 export function isGreen(color) {
   return !!(
@@ -26,12 +29,19 @@ const identity = (s, lang) =>
   (lang === "en" ? text(s).toLocaleLowerCase("en") : text(s))
     .normalize("NFC")
     .replace(/\s+/g, " ");
-export async function identifyRows(rows, lang, type, { signal } = {}) {
+export async function identifyRows(
+  rows,
+  lang,
+  type,
+  { signal, targets = {} } = {},
+) {
   for (let i = 0; i < rows.length; i++) {
     signal?.throwIfAborted();
     const row = rows[i];
     if (!row.word || !row.meaning) continue;
-    row.category = categoryFor(type, row.sheet, row.lesson);
+    row.category = Object.hasOwn(targets, lessonKey(row.sheet, row.lesson))
+      ? text(targets[lessonKey(row.sheet, row.lesson)])
+      : categoryFor(type, row.sheet, row.lesson);
     const source = JSON.stringify([
       lang,
       row.category,
@@ -239,7 +249,7 @@ export function importCsv(run) {
       rows.push([
         new Date(item.at).toISOString(),
         item.filename,
-        item.type,
+        item.type === "mapped" ? "Excel" : item.type,
         item.lang,
         e.sheet,
         e.row,

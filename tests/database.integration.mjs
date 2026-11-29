@@ -230,12 +230,17 @@ try {
       green: false,
     },
   ];
-  await identifyRows(excelRows, "zh", "saetze");
+  await identifyRows(excelRows, "zh", "mapped", {
+    targets: {
+      [JSON.stringify([excelRows[0].sheet, excelRows[0].lesson])]:
+        "Importziel::Test",
+    },
+  });
   const beforeExcel = await getState(pool, first.id);
   const imported = applyExcelImport(
     beforeExcel.state,
     excelRows,
-    { lang: "zh", type: "saetze", skipMissingLesson: true },
+    { lang: "zh", type: "mapped", skipMissingLesson: true },
     { id: "test-excel-run", at: Date.now(), filename: "Test.xlsx" },
   );
   const storedExcel = await putState(

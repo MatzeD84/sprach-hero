@@ -4,8 +4,8 @@ Unter **Sammlung → Excel-Import** läuft der Import vollständig in der Webanw
 
 ## Ablauf
 
-1. `.xlsx` auswählen und Sätze oder Vokabeln festlegen.
-2. Datenblätter und Lektionen auswählen. Die angebotenen Lektionen folgen der Blattauswahl; „Alle“ ist die Voreinstellung.
+1. `.xlsx` auswählen. Wörter und Sätze werden einheitlich importiert.
+2. Datenblätter und Lektionen auswählen. Die angebotenen Lektionen folgen der Blattauswahl; „Alle“ ist die Voreinstellung. Unter **Zielkategorien** pro Datenblatt/Lektion eine vorhandene Kategorie wählen oder „Neue Kategorie“ auswählen und einen Pfad angeben, z. B. `Alltag::Essen`.
 3. Mit **Prüfen** Kandidaten, Duplikate und übersprungene Zeilen ansehen. Dabei wird nichts gespeichert.
 4. **Importieren** legt Karten und fehlende Kategorien an. Bestehende Karten und Lernstände werden nicht überschrieben.
 5. **Markierte Excel herunterladen** speichert eine Kopie mit grünen Lektionszellen für erfolgreich importierte Zeilen. Die Originaldatei bleibt unverändert. Diese Kopie vor dem Schließen oder Neuladen herunterladen; die Quelldatei wird nicht dauerhaft gespeichert.
@@ -23,14 +23,11 @@ Die Kopfzeile wird in den ersten 25 Zeilen gesucht; Groß-/Kleinschreibung ist u
 
 Englisch kann zusätzlich Pinyin enthalten. Optionales Satz-Pinyin kann in „Beispielsatz Pinyin“ oder „Example Pinyin“ stehen (bis zu 500 Zeichen). Optionale Beispiel-/Übersetzungsspalten ergänzen das feste Kartenformat. Chinesische oder englische Sätze können direkt in der Wortspalte stehen und werden beim Lernen wie andere Karten vorgelesen. Wort, Bedeutung und Pinyin erlauben jeweils bis zu 2.000 Zeichen; zusätzliche Beispielsätze und deren Übersetzung bis zu 500 Zeichen.
 
-| Importart | Kategorie |
-| --- | --- |
-| Sätze | `Sätze::Datenblatt::Lektion` |
-| Vokabeln | `Vokabeln::Lektion` |
+Standardvorschlag ist `Datenblatt::Lektion`, ohne zusätzliche Oberkategorie für Sätze oder Vokabeln. Jede ausgewählte Kombination aus Blatt und Lektion hat eine eigene Zielauswahl; gleichnamige Lektionen verschiedener Blätter lassen sich getrennt zuordnen. Mehrere Lektionen können dieselbe Zielkategorie verwenden. Kategorien und Unterkategorien werden bei Bedarf automatisch angelegt. Die Vorschläge gelten nur für neue Karten; bestehende Karten werden durch den Import nicht verschoben. Die Zuordnung bleibt während der geöffneten Dateisitzung erhalten, nach Neuladen muss die Datei neu ausgewählt und die Zuordnung erneut festgelegt werden.
 
 Ohne Lektionswert wird eine Zeile standardmäßig übersprungen. Nach Abschalten dieser Option landet sie unter „Ohne Lektion“. Datenblätter ohne passende Kopfzeile erscheinen im Ergebnis als übersprungen.
 
-Bei Dateien mit einer Spalte „Quelle“ wird diese als Lektion und damit als Kategorie verwendet. Der Importer zeigt die erkannten Spalten, die Quellzeilenzahl und vorhandene grüne Markierungen an. Dateinamen mit „Vokabel“ wählen die Importart Vokabeln vor; sie bleibt manuell änderbar.
+Bei Dateien mit einer Spalte „Quelle“ wird diese als Lektion und damit als Kategorie verwendet. Der Importer zeigt die erkannten Spalten, die Quellzeilenzahl und vorhandene grüne Markierungen an.
 
 Ergebnisse lassen sich nach Status filtern. Übersprungene Zeilen werden getrennt nach Grund gezählt; Duplikate nennen ihre vorhandene Kategorie. Grün markierte, aber in der Sammlung fehlende Zeilen erhalten einen Wiederherstellungshinweis. Der Verlauf zeigt, wie viele Karten eines Imports aktuell noch vorhanden sind. Ein Hinweis erinnert an den Download der markierten Kopie, bevor sie durch eine andere Datei ersetzt wird.
 
@@ -38,7 +35,8 @@ Ergebnisse lassen sich nach Status filtern. Übersprungene Zeilen werden getrenn
 
 | Bisheriger Anki-Importer | Webanwendung |
 | --- | --- |
-| Blatt- und Lektionsauswahl, Importarten | Beibehalten |
+| Blatt- und Lektionsauswahl | Beibehalten, Auswahlzähler ergänzt |
+| Importarten Sätze/Vokabeln | Durch einheitlichen Import mit freier Zielkategorie pro Lektion ersetzt |
 | Prüflauf, Limit, Fortschritt, Abbruch, Zeilenstatus | Beibehalten |
 | Grüne Markierungen erkennen, einschließen oder neu setzen | Beibehalten, Ausgabe als herunterladbare Kopie |
 | Duplikatprüfung | Gegen die aktuelle Sprachsammlung und innerhalb der Datei |

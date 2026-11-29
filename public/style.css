@@ -2573,10 +2573,38 @@ body.studying #notice {
 .excel-selection-count {
   display: inline-block;
   margin-left: 8px;
-  font-size: .75rem;
+  font-size: 0.75rem;
   font-weight: 400;
   color: var(--muted);
   white-space: nowrap;
+}
+.excel-targets {
+  max-height: 480px;
+  overflow: auto;
+}
+.excel-target {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.excel-target > b,
+.excel-target > small {
+  display: block;
+  font-size: 0.8rem;
+}
+.excel-target > small {
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+.excel-target label {
+  margin: 8px 0 4px;
+  font-size: 0.8rem;
+}
+.excel-target select,
+.excel-target input {
+  display: block;
+  width: 100%;
+  min-width: 0;
 }
 .excel-check input {
   min-height: 0;

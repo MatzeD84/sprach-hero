@@ -9,12 +9,62 @@ import {
   applyExcelImport,
   importCsv,
   isGreen,
+  lessonKey,
 } from "./public/excel-core.js";
 import { normalizeState, mergeStates } from "./public/state.js";
 import { defaults } from "./public/data.js";
 import { excelFixture } from "./tests/excel-fixture.mjs";
 globalThis.DOMParser = DOMParser;
 globalThis.XMLSerializer = XMLSerializer;
+test("unified import defaults to sheet and lesson without type prefixes", async () => {
+  const b = await fixture();
+  await identifyRows(b.rows, "zh", "mapped");
+  assert.equal(b.rows.find((r) => r.row === 6).category, "Test::Tag 1");
+  const imported = applyExcelImport(
+    defaults(),
+    b.rows,
+    { ...opts, type: "mapped" },
+    meta(),
+  );
+  assert.equal(imported.run.type, "mapped");
+  assert.ok(
+    imported.run.entries.every(
+      (e) =>
+        !e.category.startsWith("Sätze::") &&
+        !e.category.startsWith("Vokabeln::"),
+    ),
+  );
+});
+test("per-sheet lesson destinations determine stable IDs, duplicate scope and logs", async () => {
+  const b = await fixture();
+  const rows = [
+    b.rows.find((r) => r.row === 6),
+    b.rows.find((r) => r.sheet === "Dialoge" && r.kind === "row"),
+  ];
+  const targets = Object.fromEntries(
+    rows.map((r, i) => [lessonKey(r.sheet, r.lesson), `Alltag::Ziel ${i + 1}`]),
+  );
+  await identifyRows(rows, "zh", "mapped", { targets });
+  assert.deepEqual(
+    rows.map((r) => r.category),
+    ["Alltag::Ziel 1", "Alltag::Ziel 2"],
+  );
+  const state = { ...defaults(), cards: [] };
+  const options = { ...opts, type: "mapped", allowOtherCategories: true };
+  const imported = applyExcelImport(state, rows, options, meta());
+  assert.equal(imported.run.summary.imported, 2);
+  assert.deepEqual(
+    imported.run.entries.map((e) => e.category),
+    rows.map((r) => r.category),
+  );
+  const priorIds = rows.map((r) => r.cardId);
+  for (const key of Object.keys(targets)) targets[key] = "Gemeinsames Ziel";
+  await identifyRows(rows, "zh", "mapped", { targets });
+  assert.notEqual(rows[0].cardId, priorIds[0]);
+  const same = applyExcelImport(state, rows, options, meta());
+  assert.equal(same.run.summary.imported, 1);
+  assert.equal(same.run.summary.duplicates, 1);
+});
 test("Zeichen and Quelle headers support source-based vocabulary workbooks", async () => {
   const files = unzipSync(excelFixture());
   for (const path of Object.keys(files).filter((p) =>

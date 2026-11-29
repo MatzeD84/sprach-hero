@@ -1,8 +1,8 @@
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=5f85ef1183523ab4";
+import { createExcelUI } from "./excel-ui.js?v=77cd3a0e82ff894f";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { normalizeState } from "./state.js?v=ee4849647703efd8";
-import { openStorage } from "./storage.js?v=7fbbdeaa5662ab9c";
+import { normalizeState } from "./state.js?v=7c6afac5414598d8";
+import { openStorage } from "./storage.js?v=a947b6d73228af87";
 import { defaults } from "./data.js?v=8c8d6a8296790f25";
 import {
   pendingRetryIds,

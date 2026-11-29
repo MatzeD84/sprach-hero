@@ -23,7 +23,7 @@ export function normalizeImportRuns(value = []) {
         run.at <= 0 ||
         !string(run.filename, 255) ||
         !["zh", "en"].includes(run.lang) ||
-        !["saetze", "vokabeln"].includes(run.type) ||
+        !["saetze", "vokabeln", "mapped"].includes(run.type) ||
         !Array.isArray(run.entries) ||
         run.entries.length > 10000
       )

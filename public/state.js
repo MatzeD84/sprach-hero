@@ -1,4 +1,4 @@
-import { normalizeImportRuns } from "./import-history.js?v=1000037f35b13087"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
+import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];
 const allowedIntervals = ["1,3,7,21", "1,2,5,14"];
