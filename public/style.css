@@ -2603,6 +2603,40 @@ body.studying #notice {
 .excel-output {
   min-width: 0;
 }
+.excel-source {
+  margin: 12px 0 20px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.excel-source b,
+.excel-source small {
+  display: block;
+  font-size: 0.8rem;
+  margin: 4px 0;
+}
+.excel-source small {
+  color: var(--muted);
+}
+.excel-notice {
+  padding: 12px;
+  border-left: 3px solid #8c6d35;
+  background: #f4f0e6;
+  color: #604f2f;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.excel-result-filter {
+  font-size: 0.8rem;
+}
+.excel-result-filter select {
+  display: block;
+  width: 100%;
+  margin: 8px 0 12px;
+}
 .excel-output progress {
   width: 100%;
   margin: 12px 0;

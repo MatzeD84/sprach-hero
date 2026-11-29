@@ -1,14 +1,14 @@
-const VERSION = "sprach-hero-c0874be4846efcaa";
+const VERSION = "sprach-hero-7b4ef7847f9aba42";
 const ASSETS = [
   "/",
-  "/app.js?v=fd4147a7a7cc543a",
+  "/app.js?v=bb3bcb5a6838f0d0",
   "/auth-ui.js?v=376b941c3f3cd132",
   "/categories.js?v=d650c717a40c9c53",
   "/collection.js?v=5522012de5a24ed8",
   "/data.js?v=8c8d6a8296790f25",
-  "/excel-core.js?v=e3d1d9e0435322a2",
-  "/excel-ui.js?v=d3017d182ea46b0d",
-  "/excel-workbook.js?v=2682c485d341d685",
+  "/excel-core.js?v=63a54ba0e81b7e05",
+  "/excel-ui.js?v=b71b5410736242ec",
+  "/excel-workbook.js?v=86b34b4cd8803259",
   "/fflate.js?v=5c88bb8bb7d4d3e4",
   "/icon.svg",
   "/import-history.js?v=1000037f35b13087",
@@ -18,8 +18,8 @@ const ASSETS = [
   "/session.js?v=98d699cffc110913",
   "/speech.js?v=840aee94c1f5442a",
   "/state.js?v=9d227b4a84d037ed",
-  "/storage.js?v=337aafd07459bb2b",
-  "/style.css?v=6545da0ccb623d73",
+  "/storage.js?v=774c7f27d18b8264",
+  "/style.css?v=d74f9e2fede1418e",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
 self.addEventListener("install", (event) =>

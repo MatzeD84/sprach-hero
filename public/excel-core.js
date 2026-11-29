@@ -76,13 +76,15 @@ export function createPlanner(stateInput, options) {
     accepted = [],
     results = [];
   const seen = new Set(),
+    existingByKey = new Map(),
     ids = new Set(state.cards.map((c) => c.id));
-  for (const c of state.cards.filter((c) => c.lang === options.lang))
-    seen.add(
-      options.allowOtherCategories
-        ? JSON.stringify([c.category, identity(c.word, options.lang)])
-        : identity(c.word, options.lang),
-    );
+  for (const c of state.cards.filter((c) => c.lang === options.lang)) {
+    const key = options.allowOtherCategories
+      ? JSON.stringify([c.category, identity(c.word, options.lang)])
+      : identity(c.word, options.lang);
+    seen.add(key);
+    existingByKey.set(key, c);
+  }
   let processed = 0;
   function add(row) {
     if (options.sheets?.length && !options.sheets.includes(row.sheet)) return;
@@ -105,6 +107,13 @@ export function createPlanner(stateInput, options) {
     } else if (row.green && !options.includeGreen) {
       summary.skippedGreen++;
       status = "green";
+      const key = options.allowOtherCategories
+        ? JSON.stringify([row.category, identity(row.word, options.lang)])
+        : identity(row.word, options.lang);
+      row.missingFromCollection = !seen.has(key) && !ids.has(row.cardId);
+      reason = row.missingFromCollection
+        ? "Grün markiert, aber nicht in der Sammlung. Zum erneuten Hinzufügen grün markierte Zeilen einschließen."
+        : "Bereits grün markiert und in der Sammlung vorhanden.";
     } else if (
       !row.word ||
       !row.meaning ||
@@ -128,6 +137,10 @@ export function createPlanner(stateInput, options) {
       if (seen.has(key) || ids.has(row.cardId)) {
         summary.duplicates++;
         status = "duplicate";
+        const existing = existingByKey.get(key);
+        reason = existing
+          ? `Bereits in der Sammlung: ${existing.category}`
+          : "Wiederholung innerhalb dieser Excel-Datei.";
       } else {
         seen.add(key);
         ids.add(row.cardId);

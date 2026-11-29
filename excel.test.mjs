@@ -15,6 +15,52 @@ import { defaults } from "./public/data.js";
 import { excelFixture } from "./tests/excel-fixture.mjs";
 globalThis.DOMParser = DOMParser;
 globalThis.XMLSerializer = XMLSerializer;
+test("Zeichen and Quelle headers support source-based vocabulary workbooks", async () => {
+  const files = unzipSync(excelFixture());
+  for (const path of Object.keys(files).filter((p) =>
+    p.startsWith("xl/worksheets/"),
+  ))
+    files[path] = strToU8(
+      strFromU8(files[path])
+        .replaceAll("中国", "Zeichen")
+        .replaceAll("Lektion", "Quelle"),
+    );
+  const b = await readExcel(zipSync(files));
+  assert.equal(b.sheets[0].header.word, "A");
+  assert.equal(b.sheets[0].header.lesson, "D");
+  assert.ok(b.rows.some((r) => r.word === "新的词"));
+});
+test("a deleted green-marked card can be restored explicitly without resurrecting old reviews", async () => {
+  const b = await fixture();
+  const row = b.rows.find((r) => r.row === 6);
+  const imported = applyExcelImport(defaults(), [row], opts, meta());
+  row.green = true;
+  const deleted = {
+    ...imported.state,
+    cards: imported.state.cards.filter(
+      (c) => c.id !== imported.run.entries[0].cardId,
+    ),
+  };
+  const p = createPlanner(deleted, opts);
+  p.add(row);
+  assert.equal(p.results[0].missingFromCollection, true);
+  assert.equal(p.accepted.length, 0);
+  const restored = applyExcelImport(
+    deleted,
+    [row],
+    { ...opts, includeGreen: true },
+    meta(),
+  );
+  assert.equal(restored.run.summary.imported, 1);
+  assert.equal(restored.state.importRuns.length, 2);
+  const retry = applyExcelImport(
+    restored.state,
+    [row],
+    { ...opts, includeGreen: true },
+    meta(),
+  );
+  assert.equal(retry.run.summary.imported, 0);
+});
 test("marking a workbook without styles adds the required package references", async () => {
   const files = unzipSync(excelFixture());
   delete files["xl/styles.xml"];

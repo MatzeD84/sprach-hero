@@ -4,7 +4,7 @@ import {
   strFromU8,
   strToU8,
 } from "./fflate.js?v=5c88bb8bb7d4d3e4";
-import { text, isGreen } from "./excel-core.js?v=e3d1d9e0435322a2";
+import { text, isGreen } from "./excel-core.js?v=63a54ba0e81b7e05";
 const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const children = (node, name) =>
   [...node.childNodes].filter((n) => n.nodeType === 1 && n.localName === name);
@@ -33,6 +33,7 @@ function pathFor(base, target) {
 }
 const aliases = {
   zh: new Set([
+    "zeichen",
     "中国",
     "中文",
     "chinesisch",
@@ -49,7 +50,7 @@ const aliases = {
     "uebersetzung",
     "german",
   ]),
-  lesson: new Set(["lektion", "lesson", "kategorie", "category"]),
+  lesson: new Set(["lektion", "lesson", "kategorie", "category", "quelle"]),
   example: new Set(["beispielsatz", "beispiel", "example"]),
   translation: new Set([
     "beispielübersetzung",
