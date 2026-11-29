@@ -3,6 +3,19 @@ import assert from "node:assert/strict";
 import { learningReport, renderLearningReport } from "./public/reports.js";
 const now = new Date(2026, 10, 29, 12).getTime();
 const intervals = [1, 3, 7, 21, 64, 180, 300];
+test("reactivation affects current phases and forecast but is not a learning answer", () => {
+  const s = base();
+  s.events = [
+    event("a", "x", "known", now - 1000),
+    event("b", "x", "reset", now - 500),
+  ];
+  const r = learningReport(s, "zh", 7, now);
+  assert.equal(r.answers, 1);
+  assert.equal(r.ratings.known, 1);
+  assert.equal(r.learned, 0);
+  assert.equal(r.forecast[0].count, 1);
+  assert.equal(r.uniqueCards, 1);
+});
 const base = () => ({
   cards: [
     { id: "x", lang: "zh" },

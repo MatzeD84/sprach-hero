@@ -1,4 +1,4 @@
-import { dayKey, progressFrom } from "./learning.js?v=8fa108571b17b0fa";
+import { dayKey, progressFrom } from "./learning.js?v=bbe8842e94932bf7";
 import { pendingRetryIds } from "./session.js?v=98d699cffc110913";
 
 function calendarDay(time, offset = 0) {
@@ -19,9 +19,9 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   const progress = progressFrom(events, state.settings.intervals);
   const retries = pendingRetryIds(events);
   const start = calendarDay(now, 1 - days).getTime();
-  const recent = events.filter((e) => e.at >= start);
+  const recent = events.filter((e) => e.rating !== "reset" && e.at >= start);
   const byDay = new Map();
-  for (const e of events)
+  for (const e of events.filter((e) => e.rating !== "reset"))
     byDay.set(dayKey(e.at), (byDay.get(dayKey(e.at)) || 0) + 1);
   const activity = Array.from({ length: days }, (_, i) => {
     const date = calendarDay(now, i + 1 - days);

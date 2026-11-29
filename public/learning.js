@@ -10,6 +10,13 @@ export function schedule(
   now = Date.now(),
   scheduleVersion = 2,
 ) {
+  if (rating === "reset")
+    return {
+      phase: 0,
+      due: now,
+      updatedAt: now,
+      reviews: previous?.reviews || 0,
+    };
   const lastPhase =
     scheduleVersion === 1 ? Math.min(4, intervals.length) : intervals.length;
   const learned =
@@ -44,6 +51,23 @@ export function mergeEvents(a, b) {
   return [
     ...new Map([...a, ...b].map((event) => [event.id, event])).values(),
   ].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+}
+export function learningStatus(progress, retry = false, now = Date.now()) {
+  if (!progress) return "new";
+  if (progress.learned) return "learned";
+  return retry || (progress.due !== null && progress.due <= now)
+    ? "due"
+    : "learning";
+}
+export function matchesLearningFilter(
+  progress,
+  filter,
+  retry = false,
+  now = Date.now(),
+) {
+  if (filter === "all") return true;
+  if (filter === "learning") return !!progress && !progress.learned;
+  return learningStatus(progress, retry, now) === filter;
 }
 export function progressFrom(events, intervals) {
   const result = {};

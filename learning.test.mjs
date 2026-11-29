@@ -6,7 +6,36 @@ import {
   progressFrom,
   DAY,
   dayKey,
+  learningStatus,
+  matchesLearningFilter,
 } from "./public/learning.js";
+test("reactivation preserves reviews, clears learned and is immediately due; undo restores learned", () => {
+  const intervals = [1, 3, 7, 21, 64, 180, 300];
+  const events = [
+    { id: "a", cardId: "x", rating: "known", at: 1, scheduleVersion: 2 },
+    { id: "b", cardId: "x", rating: "reset", at: 2, scheduleVersion: 2 },
+  ];
+  const p = progressFrom(events, intervals).x;
+  assert.equal(p.phase, 0);
+  assert.equal(p.due, 2);
+  assert.ok(!p.learned);
+  assert.equal(p.reviews, 1);
+  assert.equal(progressFrom(events.slice(0, -1), intervals).x.learned, true);
+});
+test("status filters include due cards in learning but exclude new and learned cards", () => {
+  assert.equal(learningStatus(undefined, false, 100), "new");
+  assert.equal(
+    learningStatus({ learned: true, due: null }, false, 100),
+    "learned",
+  );
+  assert.equal(learningStatus({ due: 200 }, false, 100), "learning");
+  assert.equal(learningStatus({ due: 200 }, true, 100), "due");
+  assert.equal(matchesLearningFilter({ due: 2 }, "learning", false, 100), true);
+  assert.equal(
+    matchesLearningFilter({ learned: true, due: null }, "due", false, 100),
+    false,
+  );
+});
 test("learning advances and saturates at final interval", () => {
   let p;
   for (let i = 0; i < 8; i++) p = schedule(p, "good", [1, 3, 7, 21], 1000);

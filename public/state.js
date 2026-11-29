@@ -70,7 +70,7 @@ export function normalizeState(input) {
         !validId(e.id) ||
         eventIds.has(e.id) ||
         !ids.has(e.cardId) ||
-        !["again", "hard", "good", "known"].includes(e.rating) ||
+        !["again", "hard", "good", "known", "reset"].includes(e.rating) ||
         !validTime(e.at) ||
         e.at === 0 ||
         (e.scheduleVersion !== undefined && ![1, 2].includes(e.scheduleVersion))

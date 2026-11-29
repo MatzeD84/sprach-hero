@@ -78,7 +78,7 @@ npm run test:db
 
 Der zweite Befehl benötigt laufende Docker-Dienste. Er verwendet nur temporäre Testkonten und räumt sie wieder auf. Es werden keine Zugangsdaten ausgegeben.
 
-Geprüft: 63 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung und Excel-Import, 18 reale Datenbank-/API-Prüfungen und 27 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
+Geprüft: 67 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung und Excel-Import, 18 reale Datenbank-/API-Prüfungen und 27 Auth-/Passkey-Integrationstests mit kryptografisch signierenden Software-Authenticators. Chrome-Prüfungen umfassen Offline-Abgleich, Konflikte, Anmeldesperre und Offline-Abmeldung. HTTPS, Datenbank, Anmeldung und Auto-Deployment wurden auf Hostinger geprüft. Die Passkey-Freigabe auf echten Smartphones und Windows Hello muss zusätzlich auf den eigenen Geräten geprüft werden.
 
 ## Lernen und weitere Entwicklung
 
@@ -95,3 +95,5 @@ Geprüft: 63 automatisierte Tests für Lernlogik, Kategorien, Zusammenführung u
 - Noch ausstehend: vollständige PWA-Installationsprüfung auf echten iOS-/Android-Geräten und sichtbarer Updateablauf.
 
 Der [Lernreport](docs/learning-report.md) auf der Startseite zeigt Aktivität, Bewertungen, aktuelle Lernphasen und die nächsten Wiederholungen je Sprache.
+
+Die Sammlung bietet Lernstatusfilter und „Wieder lernen“ für gelernte Karten. Kategorien werden als lesbare Hierarchie angezeigt; neue Kategorien entstehen über Name und übergeordnete Kategorie, auch im Excel-Import.

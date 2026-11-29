@@ -1,9 +1,13 @@
-import { renderLearningReport, bindLearningReport } from "./reports.js?v=3fd238825121e863";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=a9b00e57ed3794cc";
+import {
+  renderLearningReport,
+  bindLearningReport,
+} from "./reports.js?v=95764c9e598c4f92";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=bf60673a25912e18";
+import { createExcelUI } from "./excel-ui.js?v=3867b48386012dda";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { normalizeState } from "./state.js?v=58adaf383a67f068";
-import { openStorage } from "./storage.js?v=4152113cb05a4be8";
+import { normalizeState } from "./state.js?v=ea9101b1a7f9014a";
+import { openStorage } from "./storage.js?v=2cac8781ba4a452f";
 import { defaults } from "./data.js?v=e6de5bdad7451846";
 import {
   pendingRetryIds,
@@ -11,14 +15,15 @@ import {
   rateSession,
   undoSession,
 } from "./session.js?v=98d699cffc110913";
-import { createCollection } from "./collection.js?v=ca9145daf12059ba";
+import { createCollection } from "./collection.js?v=3c93cc67f9cb9129";
 import { createSpeaker } from "./speech.js?v=840aee94c1f5442a";
 import {
+  matchesLearningFilter,
   dayKey,
   schedule,
   mergeEvents,
   progressFrom,
-} from "./learning.js?v=8fa108571b17b0fa";
+} from "./learning.js?v=bbe8842e94932bf7";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -84,7 +89,7 @@ const collectionUI = createCollection({
   get progress() {
     return progress();
   },
-  startCategory: (path) => start(path),
+  startCategory: (path, filter) => start(path, filter),
   cardMenu: (id) => cardMenu(id),
   languageName,
   render,
@@ -145,7 +150,8 @@ const progress = () => progressFrom(activeEvents(), data.settings.intervals);
 const today = () => {
   const ids = new Set(activeCards().map((c) => c.id));
   return activeEvents().filter(
-    (e) => ids.has(e.cardId) && dayKey(e.at) === dayKey(),
+    (e) =>
+      e.rating !== "reset" && ids.has(e.cardId) && dayKey(e.at) === dayKey(),
   );
 };
 function eligible(lang = activeLanguage()) {
@@ -295,7 +301,7 @@ function settings() {
   return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel <span>Ziel für tägliche Abfragen. Begonnene Runden werden beendet; „Nochmal“-Karten bleiben bis mindestens „Unsicher“ in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Lernstand exportieren</button><button class="secondary" id="import-open">Datei importieren</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
 }
 
-function start(category = null) {
+function start(category = null, filter = "all") {
   speaker.cancel();
   $("#notice").textContent = "";
   const retries = retryIds();
@@ -306,10 +312,14 @@ function start(category = null) {
       c.category === category ||
       c.category.startsWith(category + "::"),
   );
-  const pending = available.filter((c) => retries.has(c.id));
+  const currentProgress = progress();
+  const filtered = available.filter((c) =>
+    matchesLearningFilter(currentProgress[c.id], filter, retries.has(c.id)),
+  );
+  const pending = filtered.filter((c) => retries.has(c.id));
   const cards = [
     ...pending,
-    ...available
+    ...filtered
       .filter((c) => !retries.has(c.id))
       .slice(0, Math.max(0, remaining - pending.length)),
   ];
@@ -358,7 +368,7 @@ function study() {
       Math.min(progress()[c.id]?.phase || 0, data.settings.intervals.length - 1)
     ];
   return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel compact-study">
-    <div class="study-top"><div class="study-meta"><span>${languageName()} · ${esc(c.category)}</span><span class="study-count">${session.completed} / ${session.initial} gelernt${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen">${closeIcon}</button></div></div>
+    <div class="study-top"><div class="study-meta"><span>${languageName()} · ${esc(categoryLabel(c.category))}</span><span class="study-count">${session.completed} / ${session.initial} gelernt${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde schließen">${closeIcon}</button></div></div>
     <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
     <div class="study-content">
       <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
@@ -610,7 +620,7 @@ async function importData(e) {
         (x) =>
           typeof x.id === "string" &&
           ids.has(x.cardId) &&
-          ["again", "hard", "good", "known"].includes(x.rating) &&
+          ["again", "hard", "good", "known", "reset"].includes(x.rating) &&
           Number.isFinite(x.at) &&
           x.at > 0,
       )
@@ -685,7 +695,7 @@ function cardMenu(id) {
   const card = data.cards.find((c) => c.id === id);
   if (!card) return;
   const dialog = cardDialog(
-    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="category-menu"><button data-card-action="edit">✎ Bearbeiten</button><button data-card-action="move">Kategorie ändern</button><button data-card-action="delete" class="danger">Karte löschen</button></div>`,
+    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="category-menu"><button data-card-action="edit">✎ Bearbeiten</button><button data-card-action="move">Kategorie ändern</button>${progress()[id]?.learned ? '<button data-card-action="reset">↻ Wieder lernen</button>' : ""}<button data-card-action="delete" class="danger">Karte löschen</button></div>`,
   );
   dialog.querySelectorAll("[data-card-action]").forEach(
     (b) =>
@@ -693,8 +703,27 @@ function cardMenu(id) {
         dialog.close();
         if (b.dataset.cardAction === "edit") addCard(id);
         else if (b.dataset.cardAction === "move") moveCard(id);
+        else if (b.dataset.cardAction === "reset") reactivateCard(id);
         else deleteCard(id);
       }),
+  );
+}
+function reactivateCard(id) {
+  if (!progress()[id]?.learned) return;
+  data.events.push({
+    id: crypto.randomUUID(),
+    cardId: id,
+    rating: "reset",
+    scheduleVersion: 2,
+    at: Math.max(
+      Date.now(),
+      data.events.reduce((n, e) => Math.max(n, e.at + 1), 0),
+    ),
+  });
+  save();
+  render();
+  toast(
+    "Karte ist wieder zum Lernen bereit. Deine bisherigen Bewertungen bleiben erhalten.",
   );
 }
 function moveCard(id) {
@@ -705,7 +734,7 @@ function moveCard(id) {
       .sort((a, b) => a.localeCompare(b, "de", { numeric: true }))
       .map(
         (path) =>
-          `<option value="${esc(path)}" ${path === card.category ? "selected" : ""}>${esc(path.replaceAll("::", " / "))}</option>`,
+          `<option value="${esc(path)}" ${path === card.category ? "selected" : ""}>${esc(categoryOptionLabel(path))}</option>`,
       )
       .join(
         "",
@@ -758,7 +787,7 @@ function addCard(existingId = null) {
   ].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
   if (!categoryOptions.length) categoryOptions.push("Alltag");
   const dialog = document.createElement("dialog");
-  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">${closeIcon}</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<select name="category" required>${categoryOptions.map((path) => `<option value="${esc(path)}">${esc(path.replaceAll("::", " / "))}</option>`).join("")}</select></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label>${activeLanguage() === "zh" ? '<label>Pinyin des Beispielsatzes (optional)<input name="examplePinyin" maxlength="500"></label>' : ""}<label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
+  dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">${closeIcon}</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<select name="category" required>${categoryOptions.map((path) => `<option value="${esc(path)}">${esc(categoryOptionLabel(path))}</option>`).join("")}</select></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label>${activeLanguage() === "zh" ? '<label>Pinyin des Beispielsatzes (optional)<input name="examplePinyin" maxlength="500"></label>' : ""}<label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><button class="primary">Wort speichern</button></form>`;
   document.body.append(dialog);
   if (existing)
     dialog.querySelectorAll("[name]").forEach((field) => {

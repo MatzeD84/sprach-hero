@@ -1,4 +1,23 @@
 import { pendingRetryIds } from "./session.js?v=98d699cffc110913";
+export const categoryLabel = (path) => path.split("::").join(" › ");
+export const categoryOptionLabel = (path) =>
+  "\u00a0\u00a0".repeat(Math.min(5, path.split("::").length - 1)) +
+  categoryLabel(path);
+export function makeCategoryPath(name, parent = "") {
+  name = name.trim();
+  if (!name || name.includes("::") || name.length > 80)
+    throw Error(
+      "Bitte einen Kategorienamen mit höchstens 80 Zeichen eingeben. Die übergeordnete Kategorie separat auswählen.",
+    );
+  const path = parent ? parent + "::" + name : name;
+  if (
+    path.length > 2000 ||
+    path.split("::").length > 30 ||
+    path.split("::").some((p) => !p.trim() || p.length > 80)
+  )
+    throw Error("Die Kategorienstruktur ist zu tief oder ungültig.");
+  return path;
+}
 const collator = new Intl.Collator("de", {
   numeric: true,
   sensitivity: "base",

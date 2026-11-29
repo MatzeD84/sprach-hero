@@ -25,3 +25,7 @@ Der Massenimport wird auf ausdrücklichen Auftrag vom 29.11.2026 direkt in der A
 ## Datenbank und lokale Zugänge
 
 Die Anwendung verwendet jetzt MySQL im Docker-Volume und IndexedDB als Offline-Cache. Schemaänderungen ausschließlich als neue versionierte Datei unter db/migrations/ erstellen; bestehende angewandte Migrationen nicht bearbeiten. SQL-Strukturdateien sind ausdrücklich versionierbar, echte Datenbankexporte weiterhin nicht. Lokale Zugangsdaten liegen nur in ignorierten Dateien (.env und secrets/local-login.txt). Niemals diese Werte ausgeben oder in Git übernehmen. Hostinger bleibt bis zum expliziten Deployment unverändert.
+
+## Kategorien in der Oberfläche
+
+Kategoriepfade intern unverändert speichern, in der UI mit „›“ darstellen. Neue Kategorien über Name plus übergeordnete Kategorie anlegen; keine manuelle Eingabe technischer Trennzeichen verlangen.

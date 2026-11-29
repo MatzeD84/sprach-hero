@@ -1,12 +1,17 @@
-import { validPath } from "./state.js?v=58adaf383a67f068";
-import { readExcel, markedExcel } from "./excel-workbook.js?v=3e4797d46075b24a";
+import {
+  categoryLabel,
+  categoryOptionLabel,
+  makeCategoryPath,
+} from "./categories.js?v=a9b00e57ed3794cc";
+import { validPath } from "./state.js?v=ea9101b1a7f9014a";
+import { readExcel, markedExcel } from "./excel-workbook.js?v=84c86f4e30c55b15";
 import {
   identifyRows,
   categoryFor,
   lessonKey,
   createPlanner,
   importCsv,
-} from "./excel-core.js?v=8cfa94f9cf4056df";
+} from "./excel-core.js?v=43087f26fa8ec060";
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -47,6 +52,7 @@ export function createExcelUI(ctx) {
     resultFilter = "all",
     targets = new Map(),
     customTargets = new Set(),
+    customDrafts = new Map(),
     downloadBook = null,
     downloadFilename = "";
   const defaultConfig = () => ({
@@ -104,6 +110,10 @@ export function createExcelUI(ctx) {
         a.lesson.localeCompare(b.lesson, "de", { numeric: true }),
     );
   };
+  function customCategoryFields(key, existing) {
+    const draft = customDrafts.get(key) || { name: "", parent: "" };
+    return `<label>Name der neuen Kategorie<input data-custom-name="${esc(key)}" value="${esc(draft.name)}" maxlength="80" placeholder="z. B. Essen"></label><label>Übergeordnete Kategorie<select data-custom-parent="${esc(key)}"><option value="">Oberste Ebene</option>${existing.map((p) => `<option value="${esc(p)}" ${draft.parent === p ? "selected" : ""}>${esc(categoryOptionLabel(p))}</option>`).join("")}</select></label>`;
+  }
   function mappingUI() {
     const groups = lessonGroups();
     const paths = new Set(ctx.state().categoryState?.[lang()]?.paths || []);
@@ -115,21 +125,21 @@ export function createExcelUI(ctx) {
     const existing = [...paths].sort((a, b) =>
       a.localeCompare(b, "de", { numeric: true }),
     );
-    return `<details open class="excel-mapping"><summary>Zielkategorien <span class="excel-selection-count">${groups.length} Lektionen</span></summary><p class="muted">Pro Lektion eine vorhandene Kategorie wählen oder eine neue anlegen. Neue Unterkategorien mit :: trennen.</p><div class="excel-targets">${
+    return `<details open class="excel-mapping"><summary>Zielkategorien <span class="excel-selection-count">${groups.length} Lektionen</span></summary><p class="muted">Pro Lektion eine vorhandene Kategorie wählen oder eine neue mit Name und übergeordneter Kategorie anlegen.</p><div class="excel-targets">${
       groups
         .map((g, i) => {
           const suggested = categoryFor("mapped", g.sheet, g.lesson),
             target = targets.get(g.key) ?? suggested,
             custom = customTargets.has(g.key);
-          return `<div class="excel-target"><b>${esc(g.sheet)} / ${esc(g.lesson || "Ohne Lektion")}</b><small>${g.count} Quellzeilen</small><label for="excel-target-${i}">Zielkategorie</label><select id="excel-target-${i}" data-target="${esc(g.key)}"><option value="${esc(suggested)}" ${!custom && target === suggested ? "selected" : ""}>Vorschlag: ${esc(suggested.replaceAll("::", " / "))}</option>${existing
+          return `<div class="excel-target"><b>${esc(g.sheet)} › ${esc(g.lesson || "Ohne Lektion")}</b><small>${g.count} Quellzeilen</small><label for="excel-target-${i}">Zielkategorie</label><select id="excel-target-${i}" data-target="${esc(g.key)}"><option value="${esc(suggested)}" ${!custom && target === suggested ? "selected" : ""}>Vorschlag: ${esc(categoryLabel(suggested))}</option>${existing
             .filter((p) => p !== suggested)
             .map(
               (p) =>
-                `<option value="${esc(p)}" ${!custom && target === p ? "selected" : ""}>${esc(p.replaceAll("::", " / "))}</option>`,
+                `<option value="${esc(p)}" ${!custom && target === p ? "selected" : ""}>${esc(categoryOptionLabel(p))}</option>`,
             )
             .join(
               "",
-            )}<option value="__new__" ${custom ? "selected" : ""}>Neue Kategorie …</option></select>${custom ? `<label>Neuer Kategoriepfad<input data-custom-target="${esc(g.key)}" value="${esc(target)}" maxlength="2000" placeholder="z. B. Alltag::Essen"></label>` : ""}</div>`;
+            )}<option value="__new__" ${custom ? "selected" : ""}>Neue Kategorie …</option></select>${custom ? customCategoryFields(g.key, existing) : ""}</div>`;
         })
         .join("") ||
       '<p class="muted">Bitte Datenblätter und Lektionen auswählen.</p>'
@@ -148,6 +158,7 @@ export function createExcelUI(ctx) {
       selectedSheets = selectedLessons = null;
       targets = new Map();
       customTargets = new Set();
+      customDrafts = new Map();
     }
     const history = (ctx.state().importRuns || []).filter(
       (r) => r.lang === lang(),
@@ -216,7 +227,7 @@ export function createExcelUI(ctx) {
       .slice(0, shown)
       .map(
         (r) =>
-          `<article class="excel-result ${esc(r.status)}"><b>${esc(labels[r.status] || r.status)}</b><span>${esc(r.sheet)}${r.row ? ` · Zeile ${r.row}` : ""}</span><p>${esc(r.word || r.reason || "")}${r.meaning ? ` · ${esc(r.meaning)}` : ""}</p>${r.category ? `<small>${esc(r.category)}</small>` : ""}${r.reason && r.word ? `<small>${esc(r.reason)}</small>` : ""}</article>`,
+          `<article class="excel-result ${esc(r.status)}"><b>${esc(labels[r.status] || r.status)}</b><span>${esc(r.sheet)}${r.row ? ` · Zeile ${r.row}` : ""}</span><p>${esc(r.word || r.reason || "")}${r.meaning ? ` · ${esc(r.meaning)}` : ""}</p>${r.category ? `<small>${esc(categoryLabel(r.category))}</small>` : ""}${r.reason && r.word ? `<small>${esc(categoryLabel(r.reason))}</small>` : ""}</article>`,
       )
       .join("");
     document.querySelector("#excel-more").hidden = rows.length <= shown;
@@ -271,6 +282,7 @@ export function createExcelUI(ctx) {
     resultFilter = "all";
     targets = new Map();
     customTargets = new Set();
+    customDrafts = new Map();
     selectedSheets = selectedLessons = null;
     controller = new AbortController();
     busyState(true);
@@ -320,6 +332,10 @@ export function createExcelUI(ctx) {
       throw Error("Limit muss zwischen 1 und 10.000 liegen oder leer sein.");
     const selectedTargets = {};
     for (const g of lessonGroups()) {
+      if (customTargets.has(g.key)) {
+        const d = customDrafts.get(g.key);
+        targets.set(g.key, makeCategoryPath(d?.name || "", d?.parent || ""));
+      }
       const target = (
         targets.get(g.key) ?? categoryFor("mapped", g.sheet, g.lesson)
       ).trim();
@@ -347,6 +363,7 @@ export function createExcelUI(ctx) {
     selectedSheets = selectedLessons = null;
     targets = new Map();
     customTargets = new Set();
+    customDrafts = new Map();
     config = defaultConfig();
     shown = 100;
     resultFilter = "all";
@@ -497,7 +514,13 @@ export function createExcelUI(ctx) {
           const key = e.dataset.target;
           if (e.value === "__new__") {
             customTargets.add(key);
-            if (!targets.has(key)) targets.set(key, "");
+            if (!customDrafts.has(key))
+              customDrafts.set(key, { name: "", parent: "" });
+            const draft = customDrafts.get(key);
+            targets.set(
+              key,
+              draft.parent ? draft.parent + "::" + draft.name : draft.name,
+            );
           } else {
             customTargets.delete(key);
             targets.set(key, e.value);
@@ -506,13 +529,24 @@ export function createExcelUI(ctx) {
           ctx.render();
         }),
     );
-    document.querySelectorAll("[data-custom-target]").forEach(
-      (e) =>
-        (e.oninput = () => {
-          targets.set(e.dataset.customTarget, e.value);
+    document
+      .querySelectorAll("[data-custom-name],[data-custom-parent]")
+      .forEach((e) => {
+        const update = () => {
+          const key = e.dataset.customName || e.dataset.customParent;
+          const draft = customDrafts.get(key) || { name: "", parent: "" };
+          if (e.dataset.customName) draft.name = e.value;
+          else draft.parent = e.value;
+          customDrafts.set(key, draft);
+          targets.set(
+            key,
+            draft.parent ? draft.parent + "::" + draft.name : draft.name,
+          );
           invalidate();
-        }),
-    );
+        };
+        if (e.matches("input")) e.oninput = update;
+        else e.onchange = update;
+      });
     document.querySelectorAll("[data-option]").forEach(
       (e) =>
         (e.onchange = () => {
@@ -571,7 +605,10 @@ export function createExcelUI(ctx) {
         if (bytes) {
           download(
             bytes,
-            (downloadFilename || file.name).replace(/\.xlsx$/i, "-importiert.xlsx"),
+            (downloadFilename || file.name).replace(
+              /\.xlsx$/i,
+              "-importiert.xlsx",
+            ),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           );
           downloadedMarks = marks.length;

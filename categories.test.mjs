@@ -6,7 +6,15 @@ import {
   reorder,
   removeCategory,
   categoryPaths,
+  categoryLabel,
+  makeCategoryPath,
 } from "./public/categories.js";
+test("category forms compose names and parents without exposing internal separators", () => {
+  assert.equal(makeCategoryPath(" Essen ", "Alltag"), "Alltag::Essen");
+  assert.equal(categoryLabel("Alltag::Essen"), "Alltag › Essen");
+  assert.throws(() => makeCategoryPath("Alltag::Essen"));
+  assert.throws(() => makeCategoryPath("a".repeat(81)));
+});
 const cards = [
   { id: "a", category: "Reisen" },
   { id: "b", category: "Alltag" },

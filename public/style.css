@@ -576,6 +576,7 @@ footer {
   display: none;
 }
 .collection-tools {
+  gap: 10px;
   display: flex;
   gap: 20px;
   justify-content: space-between;
@@ -2783,5 +2784,34 @@ body.studying #notice {
   }
   .excel-history > div {
     align-items: flex-start;
+  }
+}
+.collection-filter-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: -8px 0 16px;
+}
+.collection-tools:has(#learning-status) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 0.55fr) minmax(
+      145px,
+      0.55fr
+    );
+}
+.collection-tools #learning-status {
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .collection-tools:has(#learning-status) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .collection-tools:has(#learning-status) #search {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .collection-tools:has(#learning-status) #category-sort {
+    width: 100%;
+    min-width: 0;
   }
 }
