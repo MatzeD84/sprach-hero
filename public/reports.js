@@ -1,0 +1,173 @@
+import { dayKey, progressFrom } from "./learning.js?v=8fa108571b17b0fa";
+import { pendingRetryIds } from "./session.js?v=98d699cffc110913";
+
+function calendarDay(time, offset = 0) {
+  const d = new Date(time);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+
+export function learningReport(state, lang, days = 30, now = Date.now()) {
+  days = [7, 30, 90].includes(days) ? days : 30;
+  const cards = state.cards.filter((c) => c.lang === lang);
+  const ids = new Set(cards.map((c) => c.id));
+  const retracted = new Set(state.retractedEvents || []);
+  const events = state.events.filter(
+    (e) => ids.has(e.cardId) && !retracted.has(e.id) && e.at <= now,
+  );
+  const progress = progressFrom(events, state.settings.intervals);
+  const retries = pendingRetryIds(events);
+  const start = calendarDay(now, 1 - days).getTime();
+  const recent = events.filter((e) => e.at >= start);
+  const byDay = new Map();
+  for (const e of events)
+    byDay.set(dayKey(e.at), (byDay.get(dayKey(e.at)) || 0) + 1);
+  const activity = Array.from({ length: days }, (_, i) => {
+    const date = calendarDay(now, i + 1 - days);
+    return {
+      at: date.getTime(),
+      key: dayKey(date),
+      count: byDay.get(dayKey(date)) || 0,
+    };
+  });
+  // Keep the 90-day view readable on phones by grouping calendar days into weeks.
+  const bars = [];
+  const step = days === 90 ? 7 : 1;
+  for (let i = 0; i < activity.length; i += step) {
+    const slice = activity.slice(i, i + step);
+    bars.push({
+      at: slice[0].at,
+      end: slice.at(-1).at,
+      count: slice.reduce((n, d) => n + d.count, 0),
+    });
+  }
+  const ratings = { again: 0, hard: 0, good: 0, known: 0 };
+  for (const e of recent) ratings[e.rating]++;
+  const recallCount = ratings.again + ratings.hard + ratings.good;
+  const stages = [
+    { label: "Neu", count: 0 },
+    { label: "Am Anfang", count: 0 },
+    ...state.settings.intervals.map((d, i) => ({
+      label: `Phase ${i + 1} · ${d} ${d === 1 ? "Tag" : "Tage"}`,
+      count: 0,
+    })),
+    { label: "Gelernt", count: 0 },
+  ];
+  for (const c of cards) {
+    const p = progress[c.id];
+    const index = !p
+      ? 0
+      : p.learned
+        ? stages.length - 1
+        : Math.min(p.phase + 1, stages.length - 2);
+    stages[index].count++;
+  }
+  const forecast = Array.from({ length: 7 }, (_, i) => ({
+    at: calendarDay(now, i).getTime(),
+    count: 0,
+  }));
+  const forecastIndex = new Map(forecast.map((d, i) => [dayKey(d.at), i]));
+  let overdue = 0;
+  for (const c of cards) {
+    const p = progress[c.id];
+    if (!p || p.learned || p.due === null) continue;
+    if (p.due < forecast[0].at) overdue++;
+    const index =
+      retries.has(c.id) || p.due < forecast[0].at
+        ? 0
+        : forecastIndex.get(dayKey(p.due));
+    if (index !== undefined) forecast[index].count++;
+  }
+  let streak = 0;
+  let cursor = calendarDay(now, byDay.has(dayKey(now)) ? 0 : -1);
+  while (byDay.has(dayKey(cursor))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return {
+    days,
+    total: cards.length,
+    activity,
+    bars,
+    ratings,
+    stages,
+    forecast,
+    overdue,
+    streak,
+    answers: recent.length,
+    uniqueCards: new Set(recent.map((e) => e.cardId)).size,
+    activeDays: activity.filter((d) => d.count).length,
+    learned: stages.at(-1).count,
+    recallCount,
+    recallRate: recallCount
+      ? Math.round((ratings.good / recallCount) * 100)
+      : null,
+  };
+}
+
+const esc = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const dateLabel = (at) =>
+  new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short" }).format(
+    at,
+  );
+const fullDate = (at) =>
+  new Intl.DateTimeFormat("de-DE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(at);
+const number = (n) => n.toLocaleString("de-DE");
+function barChart(bars, kind) {
+  const max = Math.max(1, ...bars.map((b) => b.count));
+  const details = bars.map(
+    (b, i) =>
+      `${kind === "forecast" && i === 0 ? "Heute" : fullDate(b.at)}${b.end && b.end !== b.at ? ` – ${dateLabel(b.end)}` : ""}: ${number(b.count)} ${kind === "forecast" ? "Karten" : "Bewertungen"}`,
+  );
+  return `<div class="report-bars ${kind}">${bars.map((b, i) => `<button type="button" class="report-bar" data-report-detail="${esc(details[i])}" title="${esc(details[i])}" aria-label="${esc(details[i])}"><span class="report-bar-fill" style="height:${b.count ? Math.max(2, (b.count / max) * 100) : 0}%"></span>${kind === "forecast" ? `<span class="report-bar-number">${b.count}</span>` : ""}</button>`).join("")}</div><div class="report-axis">${(kind === "forecast" ? bars : [bars[0], bars.at(-1)]).map((b, i) => `<span>${kind === "forecast" ? (i === 0 ? "Heute" : new Intl.DateTimeFormat("de-DE", { weekday: "short" }).format(b.at)) : dateLabel(b.end || b.at)}</span>`).join("")}</div><p class="report-readout" aria-live="polite">${kind === "forecast" ? "Karte pro aktuellem Termin einmal gezählt." : "Tippe auf einen Balken für die Tageswerte."}</p><details class="report-data"><summary>Zahlen ansehen</summary><ul>${details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></details>`;
+}
+
+export function renderLearningReport(state, lang, days = 30, now = Date.now()) {
+  const r = learningReport(state, lang, days, now);
+  const colors = ["#bd7962", "#b4a557", "#4f8066", "#547b91"];
+  const labels = ["Nochmal", "Unsicher", "Gewusst", "Weiß ich"];
+  const counts = Object.values(r.ratings);
+  let offset = 0;
+  const stops = counts.map((n, i) => {
+    const start = offset;
+    offset += r.answers ? (n / r.answers) * 100 : 0;
+    return `${colors[i]} ${start}% ${offset}%`;
+  });
+  const donut = r.answers ? `conic-gradient(${stops.join(",")})` : "#e7ebe3";
+  const maxStage = Math.max(1, ...r.stages.map((s) => s.count));
+  return `<section class="learning-report" aria-labelledby="report-title"><div class="report-heading"><div><div class="eyebrow">DEIN LERNWEG</div><h2 id="report-title">Dein Lernreport</h2><p>${lang === "zh" ? "Chinesisch" : "Englisch"} · Rückblick, Fortschritt und Ausblick</p></div><div class="report-ranges" role="group" aria-label="Zeitraum des Lernreports">${[7, 30, 90].map((n) => `<button type="button" data-report-days="${n}" aria-pressed="${n === r.days}">${n} Tage</button>`).join("")}</div></div>
+  <div class="report-kpis"><div><b>${number(r.answers)}</b><span>Bewertungen im Zeitraum</span></div><div><b>${number(r.uniqueCards)}</b><span>Verschiedene Karten</span></div><div><b>${r.activeDays}<small> / ${r.days}</small></b><span>Aktive Lerntage</span></div><div><b>${r.streak}<small> ${r.streak === 1 ? "Tag" : "Tage"}</small></b><span>Aktuelle Lernserie</span></div></div>
+  ${!r.answers ? '<p class="report-empty">In diesem Zeitraum noch keine Bewertungen. Deine nächsten Antworten erscheinen hier automatisch.</p>' : ""}
+  <div class="report-grid"><article class="report-card"><div class="report-card-heading"><h3>Dein Lernrhythmus</h3><span>Letzte ${r.days} Tage</span></div><p class="report-caption">Bewertungen pro ${r.days === 90 ? "Woche (letzte Woche ggf. kürzer)" : "Tag"} · einschließlich „Weiß ich“</p>${barChart(r.bars, "activity")}</article>
+  <article class="report-card"><div class="report-card-heading"><h3>So bewertest du</h3><span>Letzte ${r.days} Tage</span></div><div class="report-rating"><div class="report-donut" role="img" aria-label="${esc(labels.map((l, i) => `${l}: ${counts[i]}`).join(", "))}" style="background:${donut}"><div><b>${r.recallRate === null ? "–" : r.recallRate + "%"}</b><span>Sicher erinnert</span></div></div><ul class="report-legend">${labels.map((l, i) => `<li><i style="background:${colors[i]}" aria-hidden="true"></i><span>${l}</span><b>${number(counts[i])}</b></li>`).join("")}</ul></div><p class="report-caption">„Sicher erinnert“ zählt Gewusst unter den Lernbewertungen. „Weiß ich“ wird separat ausgewiesen und fließt nicht in die Quote ein.</p></article>
+  <article class="report-card"><div class="report-card-heading"><h3>Deine Lernphasen</h3><span>Aktueller Stand</span></div><p class="report-caption">${r.learned} von ${r.total} Karten gelernt${r.total ? ` · ${Math.round((r.learned / r.total) * 100)} %` : ""}</p><div class="report-stages">${r.stages.map((s, i) => `<div class="report-stage ${i === r.stages.length - 1 ? "learned" : ""}"><span>${esc(s.label)}</span><div><i style="width:${(s.count / maxStage) * 100}%"></i></div><b>${number(s.count)}</b></div>`).join("")}</div></article>
+  <article class="report-card"><div class="report-card-heading"><h3>Was als Nächstes kommt</h3><span>Heute + 6 Tage</span></div><p class="report-caption">Fällige Wiederholungen${r.overdue ? ` · ${r.overdue} überfällige Karten bei „Heute“` : ""}</p>${barChart(r.forecast, "forecast")}<p class="report-caption">Aktuelle Termine, ohne neue Karten. Weitere Antworten verändern diese Vorschau.</p></article></div>
+  <p class="report-footnote">Nur die ausgewählte Sprache und vorhandene Karten. Zurückgenommene Bewertungen zählen nicht. Lernserie: aufeinanderfolgende Lerntage bis heute oder gestern. Phasen und Vorschau zeigen den aktuellen Stand unabhängig vom gewählten Zeitraum.</p></section>`;
+}
+
+export function bindLearningReport(onRange) {
+  document
+    .querySelectorAll("[data-report-days]")
+    .forEach((b) => (b.onclick = () => onRange(Number(b.dataset.reportDays))));
+  document.querySelectorAll("[data-report-detail]").forEach((b) => {
+    const show = () => {
+      b.closest(".report-card").querySelector(".report-readout").textContent =
+        b.dataset.reportDetail;
+    };
+    b.onclick = show;
+    b.onfocus = show;
+    b.onpointerenter = show;
+  });
+}

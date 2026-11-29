@@ -1,3 +1,4 @@
+import { renderLearningReport, bindLearningReport } from "./reports.js?v=3fd238825121e863";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
 import { createExcelUI } from "./excel-ui.js?v=bf60673a25912e18";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
@@ -32,6 +33,7 @@ try {
   throw error;
 }
 let data = storage.data;
+let reportDays = 30;
 
 data.settings.language = ["zh", "en"].includes(data.settings.language)
   ? data.settings.language
@@ -244,7 +246,7 @@ function home(count) {
     })
     .join(
       "",
-    )}</section><section class="tip"><span>✺</span><div><b>Weniger auf einmal. Mehr im Kopf.</b><p>Deine Bewertungen bestimmen, wann ein Wort wiederkommt. Du entscheidest nur, wie gut du sie wusstest.</p></div><span class="tip-label">DEIN LERNRHYTHMUS</span></section>`;
+    )}</section><section class="tip"><span>✺</span><div><b>Weniger auf einmal. Mehr im Kopf.</b><p>Deine Bewertungen bestimmen, wann ein Wort wiederkommt. Du entscheidest nur, wie gut du sie wusstest.</p></div><span class="tip-label">DEIN LERNRHYTHMUS</span></section>${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
 function collection() {
   return collectionUI.render();
@@ -366,7 +368,18 @@ function study() {
     <div class="study-controls">${revealed ? `<div class="ratings"><button data-rate="again"><b>Nochmal</b><span>Wiederholen</span></button><button data-rate="hard" title="Eine Phase zurück, nach zehn Minuten erneut fällig"><b>Unsicher</b><span>−1 Phase</span></button><button data-rate="good"><b>Gewusst</b><span>${(progress()[c.id]?.phase || 0) >= data.settings.intervals.length ? "Gelernt" : `${days} ${days === 1 ? "Tag" : "Tage"}`}</span></button><button data-rate="known" title="Sofort als gelernt markieren und nicht mehr regulär abfragen"><b>Weiß ich</b><span>Direkt gelernt</span></button></div>` : `<button class="primary reveal" id="reveal">Aufdecken</button>`}${undoButton()}</div>
   </section></div>`;
 }
+function setReportDays(days) {
+  reportDays = days;
+  const report = document.querySelector(".learning-report");
+  if (!report) return;
+  report.outerHTML = renderLearningReport(data, activeLanguage(), reportDays);
+  bindLearningReport(setReportDays);
+  document
+    .querySelector(`[data-report-days="${days}"]`)
+    ?.focus({ preventScroll: true });
+}
 function bind() {
+  if (view === "home") bindLearningReport(setReportDays);
   if ($("#undo-rating")) $("#undo-rating").onclick = undoRating;
   if ($("#study-card-menu"))
     $("#study-card-menu").onclick = () => cardMenu(session.ids[0]);
