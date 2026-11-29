@@ -46,15 +46,18 @@ export function createExcelUI(ctx) {
     downloadedMarks = 0,
     resultFilter = "all",
     targets = new Map(),
-    customTargets = new Set();
-  let config = {
+    customTargets = new Set(),
+    downloadBook = null,
+    downloadFilename = "";
+  const defaultConfig = () => ({
     type: "mapped",
     includeGreen: false,
     skipMissingLesson: true,
     allowOtherCategories: false,
     noMark: false,
     limit: "",
-  };
+  });
+  let config = defaultConfig();
   window.addEventListener("beforeunload", (e) => {
     if (marks.length > downloadedMarks) {
       e.preventDefault();
@@ -259,6 +262,8 @@ export function createExcelUI(ctx) {
       return;
     }
     file = f;
+    downloadBook = null;
+    downloadFilename = "";
     book = null;
     result = null;
     marks = [];
@@ -331,6 +336,24 @@ export function createExcelUI(ctx) {
       lang: lang(),
       sheets: selectedSheets || [],
       lessons: selectedLessons || [],
+    };
+  }
+  function resetAfterImport() {
+    // Keep the completed workbook only for its download, separate from the next import form.
+    downloadBook = marks.length ? book : null;
+    downloadFilename = file.name;
+    const run = result.run;
+    book = file = null;
+    selectedSheets = selectedLessons = null;
+    targets = new Map();
+    customTargets = new Set();
+    config = defaultConfig();
+    shown = 100;
+    resultFilter = "all";
+    result = {
+      run,
+      rows: [],
+      message: `${run.summary.imported} Karten importiert. Bereit für die nächste Datei.`,
     };
   }
   async function run(kind) {
@@ -434,6 +457,7 @@ export function createExcelUI(ctx) {
         const targets = [...new Set(planner.accepted.map((r) => r.category))];
         result.message += ` · ${targets.filter((p) => paths.has(p)).length} Zielkategorien vorhanden, ${targets.filter((p) => !paths.has(p)).length} werden beim Import angelegt`;
       }
+      if (kind === "import" && !canceled && result.run) resetAfterImport();
     } catch (e) {
       result = {
         message:
@@ -543,11 +567,11 @@ export function createExcelUI(ctx) {
       );
     document.querySelector("#excel-marked").onclick = () => {
       try {
-        const bytes = markedExcel(book, marks);
+        const bytes = markedExcel(downloadBook || book, marks);
         if (bytes) {
           download(
             bytes,
-            file.name.replace(/\.xlsx$/i, "-importiert.xlsx"),
+            (downloadFilename || file.name).replace(/\.xlsx$/i, "-importiert.xlsx"),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           );
           downloadedMarks = marks.length;

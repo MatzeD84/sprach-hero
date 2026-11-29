@@ -7,7 +7,7 @@ Unter **Sammlung → Excel-Import** läuft der Import vollständig in der Webanw
 1. `.xlsx` auswählen. Wörter und Sätze werden einheitlich importiert.
 2. Datenblätter und Lektionen auswählen. Die angebotenen Lektionen folgen der Blattauswahl; „Alle“ ist die Voreinstellung. Unter **Zielkategorien** pro Datenblatt/Lektion eine vorhandene Kategorie wählen oder „Neue Kategorie“ auswählen und einen Pfad angeben, z. B. `Alltag::Essen`.
 3. Mit **Prüfen** Kandidaten, Duplikate und übersprungene Zeilen ansehen. Dabei wird nichts gespeichert.
-4. **Importieren** legt Karten und fehlende Kategorien an. Bestehende Karten und Lernstände werden nicht überschrieben.
+4. **Importieren** legt Karten und fehlende Kategorien an. Bestehende Karten und Lernstände werden nicht überschrieben. Nach erfolgreichem Abschluss werden Datei, Auswahl, Zielzuordnungen und Importoptionen zurückgesetzt. Download der markierten Kopie und des letzten Protokolls sowie der Importverlauf bleiben erreichbar. Bei Fehler oder Abbruch bleibt die Auswahl erhalten.
 5. **Markierte Excel herunterladen** speichert eine Kopie mit grünen Lektionszellen für erfolgreich importierte Zeilen. Die Originaldatei bleibt unverändert. Diese Kopie vor dem Schließen oder Neuladen herunterladen; die Quelldatei wird nicht dauerhaft gespeichert.
 
 Importprotokolle bleiben dagegen dauerhaft im Konto erhalten, werden synchronisiert und sind einzeln oder gesammelt als CSV herunterladbar. Sie enthalten Zeitpunkt, Quelldatei, Datenblatt, Zeile, Lektion, Zielkategorie, Karten-ID und importierte Inhalte. Diese privaten Dateien nicht in Git aufnehmen.
