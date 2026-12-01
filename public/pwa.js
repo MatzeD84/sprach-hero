@@ -1,6 +1,7 @@
 export function setupPWA({ notify, canUpdate, flush }) {
   if (!("serviceWorker" in navigator)) return;
   let registration, prompt, updating = false;
+  let hadController = !!navigator.serviceWorker.controller;
   const panel = document.createElement("aside");
   panel.className = "pwa-notice";
   panel.hidden = true;
@@ -34,7 +35,8 @@ export function setupPWA({ notify, canUpdate, flush }) {
   });
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (updating) location.reload();
-    else if (registration) showUpdate();
+    else if (registration && hadController) showUpdate();
+    hadController = true;
   });
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(reg => {
     registration = reg;

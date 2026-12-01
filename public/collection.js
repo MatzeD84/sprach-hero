@@ -1,5 +1,6 @@
+import { cardMatches, difficultCards, searchText } from "./insights.js?v=9d9de13792000cf3";
 import { learningStatus, matchesLearningFilter } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=98d699cffc110913";
+import { pendingRetryIds } from "./session.js?v=339f517bc3eabb46";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
 import {
   categoryLabel,
@@ -13,7 +14,7 @@ import {
   relocate,
   removeCategory,
   reorder,
-} from "./categories.js?v=a9b00e57ed3794cc";
+} from "./categories.js?v=eabd99d88d242ef3";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -41,6 +42,8 @@ export function createCollection(ctx) {
     statusFilter = "all",
     progressSnapshot = {},
     retrySnapshot = new Set();
+  let difficultIds = new Set();
+  const matchesFilter = (c, filter = statusFilter) => filter === "difficult" ? difficultIds.has(c.id) : matchesLearningFilter(progressSnapshot[c.id], filter, retrySnapshot.has(c.id));
   const paths = () => categoryPaths(ctx.cards, ctx.state.paths);
   const commit = (result) => {
     ctx.commit({
@@ -66,18 +69,10 @@ export function createCollection(ctx) {
     progressSnapshot = ctx.progress;
     const events = ctx.events;
     retrySnapshot = pendingRetryIds(events);
-    const visibleCards = ctx.cards.filter((c) =>
-      matchesLearningFilter(
-        progressSnapshot[c.id],
-        statusFilter,
-        retrySnapshot.has(c.id),
-      ),
-    );
-    const search = ctx.search.trim().toLocaleLowerCase("de");
-    const matches = (c) =>
-      `${c.word} ${c.meaning} ${c.pinyin} ${c.category} ${categoryLabel(c.category)}`
-        .toLocaleLowerCase("de")
-        .includes(search);
+    difficultIds = new Set(difficultCards(ctx.learningState || {cards:ctx.cards,events,settings:{intervals:[1,3,7,21,64,180,300]}}, ctx.cards[0]?.lang || "zh").map(x=>x.card.id));
+    const visibleCards = ctx.cards.filter(c=>matchesFilter(c));
+    const search = searchText(ctx.search);
+    const matches = c=>cardMatches(c, search);
     const tree = categoryTree(
       visibleCards,
       events,
@@ -94,7 +89,7 @@ export function createCollection(ctx) {
             return "";
           if (
             search &&
-            !n.path.toLocaleLowerCase("de").includes(search) &&
+            !searchText(categoryLabel(n.path)).includes(search) &&
             !visibleCards.some((c) => within(c.category, n.path) && matches(c))
           )
             return "";
@@ -117,10 +112,11 @@ export function createCollection(ctx) {
       ["learning", "In Übung"],
       ["due", "Fällig"],
       ["learned", "Gelernt"],
+      ["difficult", "Schwierig · 3× Nochmal"],
     ]
       .map(
         ([value, label]) =>
-          `<option value="${value}" ${statusFilter === value ? "selected" : ""}>${label} (${ctx.cards.filter((c) => matchesLearningFilter(progressSnapshot[c.id], value, retrySnapshot.has(c.id))).length})</option>`,
+          `<option value="${value}" ${statusFilter === value ? "selected" : ""}>${label} (${ctx.cards.filter(c=>matchesFilter(c,value)).length})</option>`,
       )
       .join(
         "",
@@ -376,5 +372,5 @@ export function createCollection(ctx) {
       };
     });
   }
-  return { render, bind, paths };
+  return { render, bind, paths, setFilter(value) { statusFilter = value; } };
 }

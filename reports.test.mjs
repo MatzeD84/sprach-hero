@@ -64,7 +64,7 @@ test("known is separate from recall accuracy and learned cards have no forecast"
   const r = learningReport(s, "zh", 30, now);
   assert.equal(r.learned, 1);
   assert.equal(r.ratings.known, 1);
-  assert.equal(r.recallRate, 50);
+  assert.equal(r.recallRate, null); // Both answers are same-day first learning, not delayed recall.
   assert.equal(
     r.forecast.reduce((n, b) => n + b.count, 0),
     1,

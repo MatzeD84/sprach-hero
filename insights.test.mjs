@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { defaults } from "./public/data.js";
+import { normalizeState } from "./public/state.js";
+import { dailyPlan, difficultCards, reviewAccuracy, cardMatches, similarCards } from "./public/insights.js";
+import { DAY } from "./public/learning.js";
+const now = new Date(2026,11,1,12).getTime();
+const base = () => normalizeState(defaults());
+const event = (id,cardId,rating,at=now) => ({id,cardId,rating,at,scheduleVersion:2});
+
+test("due reviews precede new cards and remain available beyond the daily goal",()=>{
+  const s=base(); s.settings.limit=5; s.settings.newLimit=5;
+  s.events=[event("a","zh-2","again",now-2*DAY),event("b","zh-1","good",now-2*DAY)];
+  const p=dailyPlan(s,"zh",now);
+  assert.deepEqual(p.due.map(c=>c.id),["zh-2","zh-1"]);
+  assert.deepEqual(p.cards.slice(0,2).map(c=>c.id),["zh-2","zh-1"]);
+  assert.equal(p.availableNew.length,4); // Four unpracticed Chinese demo cards remain.
+  s.settings.newLimit=0;
+  assert.equal(dailyPlan(s,"zh",now).cards.length,2);
+});
+test("new allowance is per language and counts unique first answers, respects undo and midnight",()=>{
+  const s=base(); s.settings.newLimit=5;
+  s.events=[event("a","zh-1","again"),event("b","zh-1","again",now+1),event("c","en-1","known")];
+  assert.equal(dailyPlan(s,"zh",now+2).introduced,1);
+  assert.equal(dailyPlan(s,"zh",now+2).availableNew.length,4);
+  assert.equal(dailyPlan(s,"en",now+2).introduced,1);
+  s.retractedEvents=["a","b"];
+  assert.equal(dailyPlan(s,"zh",now+2).introduced,0);
+  s.retractedEvents=[];
+  assert.equal(dailyPlan(s,"zh",now+DAY).introduced,0);
+});
+test("reactivation does not turn a practiced card into a new allowance entry",()=>{
+  const s=base(); s.events=[event("a","zh-1","known",now-DAY),event("b","zh-1","reset")];
+  const p=dailyPlan(s,"zh",now); assert.equal(p.introduced,0); assert.ok(p.due.some(c=>c.id==="zh-1"));
+});
+test("difficult cards use live 30-day failures, exclude learned cards, reset on reactivation",()=>{
+  const s=base(); s.events=[0,1,2].map(n=>event(String(n),"zh-1","again",now-100+n));
+  assert.equal(difficultCards(s,"zh",now)[0].again,3);
+  s.retractedEvents=["0"]; assert.equal(difficultCards(s,"zh",now).length,0);
+  s.retractedEvents=[]; s.events.push(event("k","zh-1","known"));
+  assert.equal(difficultCards(s,"zh",now).length,0);
+  s.events.push(event("r","zh-1","reset",now+1));
+  assert.equal(difficultCards(s,"zh",now+1).length,0);
+  assert.equal(difficultCards(base(),"zh",now+31*DAY).length,0);
+});
+test("recall excludes first learning, same-day retries, early practice, known and undo",()=>{
+  const s=base(); s.events=[event("a","zh-1","good",now-2*DAY),event("b","zh-1","again",now),event("c","zh-1","good",now+1),event("d","zh-2","good",now),event("e","zh-3","known",now)];
+  assert.deepEqual(reviewAccuracy(s,"zh",30,now+2),{total:1,good:0,rate:0});
+  s.retractedEvents=["b"];
+  assert.deepEqual(reviewAccuracy(s,"zh",30,now+2),{total:1,good:1,rate:100});
+  s.events=[event("x","zh-1","good",now-1000),event("y","zh-1","good",now)];
+  assert.equal(reviewAccuracy(s,"zh",30,now).rate,null);
+});
+test("search includes examples, sentence pinyin, translation and ignores pinyin tone accents",()=>{
+  const card={word:"水",meaning:"Wasser",pinyin:"shuǐ",category:"Alltag::Essen",example:"我想喝水。",examplePinyin:"Wǒ xiǎng hē shuǐ.",translation:"Ich möchte Wasser trinken."};
+  for(const query of ["shui","xiang he","想喝","trinken","Alltag › Essen"]) assert.ok(cardMatches(card,query),query);
+  assert.equal(cardMatches(card,"Bahnhof"),false);
+});
+test("duplicate hints are language-scoped and permit homonyms via explicit user choice",()=>{
+  const cards=[{id:"1",lang:"zh",word:"你好",meaning:"Hallo"},{id:"2",lang:"en",word:"Hello",meaning:"Hallo"}];
+  assert.equal(similarCards(cards,{lang:"zh",word:"你好！",meaning:"Guten Tag"}).length,1);
+  assert.equal(similarCards(cards,{id:"1",lang:"zh",word:"你好",meaning:"Hallo"}).length,0);
+  assert.equal(similarCards(cards,{lang:"en",word:"Good day",meaning:"Hallo"}).length,1);
+});

@@ -1,0 +1,37 @@
+import { normalizeState, equal } from "./state.js?v=78a00fdc5c5b8fdb";
+
+export function planBackup(current, input) {
+  const local = normalizeState(current), incoming = normalizeState(input);
+  const mergeHistory = (a,b) => {
+    const map = new Map(a.map(x=>[x.id,x]));
+    for (const x of b) {
+      if (map.has(x.id) && !equal(map.get(x.id),x)) throw Error("Die Sicherung enthält widersprüchliche Historieneinträge.");
+      map.set(x.id,x);
+    }
+    return [...map.values()];
+  };
+  const cards = new Map(local.cards.map(c=>[c.id,c]));
+  let added=0, changed=0;
+  for (const c of incoming.cards) {
+    if (!cards.has(c.id)) added++;
+    else if (!equal(cards.get(c.id),c)) changed++;
+    cards.set(c.id,c);
+  }
+  const categoryState = structuredClone(local.categoryState);
+  let categories=0;
+  for (const [lang, value] of Object.entries(incoming.categoryState)) {
+    if (!categoryState[lang] || value.updatedAt > categoryState[lang].updatedAt) {
+      if (!equal(categoryState[lang], value)) categories++;
+      categoryState[lang] = value;
+    }
+  }
+  const settings = incoming.settingsAt > local.settingsAt;
+  const events = mergeHistory(local.events, incoming.events);
+  const importRuns = mergeHistory(local.importRuns, incoming.importRuns);
+  const retractedEvents = [...new Set([...local.retractedEvents,...incoming.retractedEvents])];
+  const state = normalizeState({ ...local, cards:[...cards.values()], events, importRuns, retractedEvents,
+    categoryState, ...(settings ? {settings:incoming.settings,settingsAt:incoming.settingsAt} : {}) });
+  return { state, counts: { added, changed, events:events.length-local.events.length,
+    retractions:retractedEvents.length-local.retractedEvents.length, imports:importRuns.length-local.importRuns.length,
+    categories, settings } };
+}

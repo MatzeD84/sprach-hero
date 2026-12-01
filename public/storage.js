@@ -1,9 +1,10 @@
-import { applyExcelImport } from "./excel-core.js?v=43087f26fa8ec060";
+import { applyExcelImport } from "./excel-core.js?v=4fa40d999684beca";
+import { planBackup } from "./backup.js?v=d6b68f76d42c823a";
 import {
   normalizeState,
   mergeStates,
   equal,
-} from "./state.js?v=ea9101b1a7f9014a";
+} from "./state.js?v=78a00fdc5c5b8fdb";
 const clone = (value) => structuredClone(value);
 function database() {
   return new Promise((resolve, reject) => {
@@ -25,6 +26,7 @@ export async function openStorage({ legacy, fallback }) {
     onStatus = () => {},
     running = null,
     timer = null,
+    writeError = null,
     queue = Promise.resolve();
   const channel =
     typeof BroadcastChannel !== "undefined"
@@ -105,7 +107,7 @@ export async function openStorage({ legacy, fallback }) {
   }
   function enqueue(action) {
     const work = queue.then(action);
-    queue = work.catch(() => {});
+    queue = work.then(() => { writeError = null; }, error => { writeError = error; });
     return work;
   }
   async function api(path, options = {}) {
@@ -123,7 +125,7 @@ export async function openStorage({ legacy, fallback }) {
     const result = await response.json();
     return { response, result };
   }
-  async function save(snapshot) {
+  async function save(snapshot, options = {}) {
     if (!allowed()) throw Error("Bitte zuerst anmelden.");
     const local = normalizeState(snapshot),
       previous = clone(record.data),
@@ -151,6 +153,7 @@ export async function openStorage({ legacy, fallback }) {
           pristine: false,
           seq: latest.seq + 1,
           conflict,
+          ...(options.round ? { rounds: { ...(latest.rounds || {}), [options.round.lang]: options.round.snapshot } } : {}),
         };
       });
       adopt(next, !equal(local, next.data), generation);
@@ -159,6 +162,25 @@ export async function openStorage({ legacy, fallback }) {
     });
     clearTimeout(timer);
     timer = setTimeout(() => sync(), 250);
+  }
+  async function saveRound(lang, snapshot) {
+    if (!allowed() || !["zh", "en"].includes(lang)) throw Error("Bitte zuerst anmelden.");
+    const next = await enqueue(() => transact(latest => ({ ...latest,
+      rounds: { ...(latest.rounds || {}), [lang]: clone(snapshot) },
+    })));
+    adopt(next, false);
+  }
+  async function restoreBackup(incoming, expected) {
+    if (!allowed()) throw Error("Bitte zuerst anmelden.");
+    const generation = ++saveGeneration;
+    const next = await enqueue(() => transact(latest => {
+      if (latest.conflict) throw Error("Bitte zuerst den Synchronisierungskonflikt lösen.");
+      if (!equal(latest.data, expected)) throw Error("Der Lernstand hat sich geändert. Bitte die Sicherung erneut auswählen und prüfen.");
+      return { ...latest, data: planBackup(latest.data, incoming).state,
+        dirty:true, pristine:false, seq:latest.seq+1 };
+    }));
+    adopt(next, true, generation); broadcast(); status("local");
+    clearTimeout(timer); timer = setTimeout(()=>sync(),250);
   }
   async function synchronize() {
     await queue;
@@ -511,7 +533,10 @@ export async function openStorage({ legacy, fallback }) {
       }[currentStatus];
     },
     save,
-    async flush() { await queue; },
+    saveRound,
+    restoreBackup,
+    get rounds() { return allowed() ? clone(record.rounds || {}) : {}; },
+    async flush() { await queue; if (writeError) throw writeError; },
     importExcel,
     sync,
     login,

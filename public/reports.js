@@ -1,5 +1,6 @@
+import { reviewAccuracy, difficultCards } from "./insights.js?v=9d9de13792000cf3";
 import { dayKey, progressFrom } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=98d699cffc110913";
+import { pendingRetryIds } from "./session.js?v=339f517bc3eabb46";
 
 function calendarDay(time, offset = 0) {
   const d = new Date(time);
@@ -44,7 +45,7 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   }
   const ratings = { again: 0, hard: 0, good: 0, known: 0 };
   for (const e of recent) ratings[e.rating]++;
-  const recallCount = ratings.again + ratings.hard + ratings.good;
+  const recall = reviewAccuracy(state,lang,days,now);
   const stages = [
     { label: "Neu", count: 0 },
     { label: "Am Anfang", count: 0 },
@@ -99,10 +100,9 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
     uniqueCards: new Set(recent.map((e) => e.cardId)).size,
     activeDays: activity.filter((d) => d.count).length,
     learned: stages.at(-1).count,
-    recallCount,
-    recallRate: recallCount
-      ? Math.round((ratings.good / recallCount) * 100)
-      : null,
+    recallCount: recall.total,
+    recallRate: recall.rate,
+    difficult: difficultCards(state,lang,now).length,
   };
 }
 
@@ -151,10 +151,10 @@ export function renderLearningReport(state, lang, days = 30, now = Date.now()) {
   <div class="report-kpis"><div><b>${number(r.answers)}</b><span>Bewertungen im Zeitraum</span></div><div><b>${number(r.uniqueCards)}</b><span>Verschiedene Karten</span></div><div><b>${r.activeDays}<small> / ${r.days}</small></b><span>Aktive Lerntage</span></div><div><b>${r.streak}<small> ${r.streak === 1 ? "Tag" : "Tage"}</small></b><span>Aktuelle Lernserie</span></div></div>
   ${!r.answers ? '<p class="report-empty">In diesem Zeitraum noch keine Bewertungen. Deine nächsten Antworten erscheinen hier automatisch.</p>' : ""}
   <div class="report-grid"><article class="report-card"><div class="report-card-heading"><h3>Dein Lernrhythmus</h3><span>Letzte ${r.days} Tage</span></div><p class="report-caption">Bewertungen pro ${r.days === 90 ? "Woche (letzte Woche ggf. kürzer)" : "Tag"} · einschließlich „Weiß ich“</p>${barChart(r.bars, "activity")}</article>
-  <article class="report-card"><div class="report-card-heading"><h3>So bewertest du</h3><span>Letzte ${r.days} Tage</span></div><div class="report-rating"><div class="report-donut" role="img" aria-label="${esc(labels.map((l, i) => `${l}: ${counts[i]}`).join(", "))}" style="background:${donut}"><div><b>${r.recallRate === null ? "–" : r.recallRate + "%"}</b><span>Sicher erinnert</span></div></div><ul class="report-legend">${labels.map((l, i) => `<li><i style="background:${colors[i]}" aria-hidden="true"></i><span>${l}</span><b>${number(counts[i])}</b></li>`).join("")}</ul></div><p class="report-caption">„Sicher erinnert“ zählt Gewusst unter den Lernbewertungen. „Weiß ich“ wird separat ausgewiesen und fließt nicht in die Quote ein.</p></article>
+  <article class="report-card"><div class="report-card-heading"><h3>So bewertest du</h3><span>Letzte ${r.days} Tage</span></div><div class="report-rating"><div class="report-donut" role="img" aria-label="${esc(labels.map((l, i) => `${l}: ${counts[i]}`).join(", "))}" style="background:${donut}"><div><b>${r.recallRate === null ? "–" : r.recallRate + "%"}</b><span>Wiederholung sicher</span></div></div><ul class="report-legend">${labels.map((l, i) => `<li><i style="background:${colors[i]}" aria-hidden="true"></i><span>${l}</span><b>${number(counts[i])}</b></li>`).join("")}</ul></div><p class="report-caption">${r.recallCount} auswertbare Wiederholungen: erste Antwort je Karte und Tag, wenn sie seit einem früheren Tag fällig ist. Nur „Gewusst“ zählt als sicher. Neue Karten, direkte Einstufung als gelernt und erneute Versuche am selben Tag zählen nicht.</p></article>
   <article class="report-card"><div class="report-card-heading"><h3>Deine Lernphasen</h3><span>Aktueller Stand</span></div><p class="report-caption">${r.learned} von ${r.total} Karten gelernt${r.total ? ` · ${Math.round((r.learned / r.total) * 100)} %` : ""}</p><div class="report-stages">${r.stages.map((s, i) => `<div class="report-stage ${i === r.stages.length - 1 ? "learned" : ""}"><span>${esc(s.label)}</span><div><i style="width:${(s.count / maxStage) * 100}%"></i></div><b>${number(s.count)}</b></div>`).join("")}</div></article>
   <article class="report-card"><div class="report-card-heading"><h3>Was als Nächstes kommt</h3><span>Heute + 6 Tage</span></div><p class="report-caption">Fällige Wiederholungen${r.overdue ? ` · ${r.overdue} überfällige Karten bei „Heute“` : ""}</p>${barChart(r.forecast, "forecast")}<p class="report-caption">Aktuelle Termine, ohne neue Karten. Weitere Antworten verändern diese Vorschau.</p></article></div>
-  <p class="report-footnote">Nur die ausgewählte Sprache und vorhandene Karten. Zurückgenommene Bewertungen zählen nicht. Lernserie: aufeinanderfolgende Lerntage bis heute oder gestern. Phasen und Vorschau zeigen den aktuellen Stand unabhängig vom gewählten Zeitraum.</p></section>`;
+  <p class="report-footnote">${r.difficult} schwierige Karten (mindestens dreimal Nochmal in 30 Tagen). Nur die ausgewählte Sprache und vorhandene Karten. Zurückgenommene Bewertungen zählen nicht. Lernserie: aufeinanderfolgende Lerntage bis heute oder gestern. Phasen und Vorschau zeigen den aktuellen Stand unabhängig vom gewählten Zeitraum.</p></section>`;
 }
 
 export function bindLearningReport(onRange) {

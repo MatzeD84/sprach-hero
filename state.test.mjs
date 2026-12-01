@@ -3,6 +3,18 @@ import assert from "node:assert/strict";
 import { defaults } from "./public/data.js";
 import { normalizeState, mergeStates, equal } from "./public/state.js";
 const state = () => normalizeState(defaults());
+
+test("new learning preferences survive normalization and settings conflict merges", () => {
+  const base=state(), local=state(), remote=state();
+  local.settings={...local.settings,newLimit:0,hidePinyin:true,speechRate:1}; local.settingsAt=1234;
+  const merged=mergeStates(base,local,remote);
+  assert.equal(merged.state.settings.newLimit,0);
+  assert.equal(merged.state.settings.hidePinyin,true);
+  assert.equal(merged.state.settings.speechRate,1);
+  const old=defaults(); delete old.settings.newLimit; delete old.settings.hidePinyin; delete old.settings.speechRate;
+  assert.equal(normalizeState(old).settings.newLimit,5);
+  assert.equal(normalizeState(old).settings.hidePinyin,false);
+});
 test("old interval presets expand without upgrading historical review semantics", () => {
   const s = defaults();
   s.settings.intervals = [1, 2, 5, 14];

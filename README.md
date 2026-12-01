@@ -106,3 +106,10 @@ Unter Einstellungen → Lernen & Daten lässt sich die App installieren oder nac
 Der Geräteabgleich zeigt ausstehende lokale Änderungen und den letzten erfolgreichen Abgleich, auch nach einer Prüfung ohne Änderungen. Offline kann der aktuelle Serverstand nicht bestätigt werden.
 
 „Sicherung herunterladen“ erzeugt eine private JSON-Datei mit Karten, Lernereignissen und Einstellungen. „Sicherung wiederherstellen“ zeigt vorab neue und geänderte Karten sowie zusätzliche Lernereignisse. Die Wiederherstellung führt Daten zusammen und löscht keine vorhandenen Karten. Widersprüchliche unveränderliche Historieneinträge werden abgewiesen. Sicherungen niemals in Git aufnehmen.
+
+
+### Lernablauf: Fortsetzen, Tagesplanung und Kartenqualität
+
+Offene Runden werden je Sprache auf diesem Gerät gespeichert. Wiederholungen haben Vorrang; neue Karten besitzen ein separates Tageslimit (Standard 5, auch 0 möglich). Schwierige Karten lassen sich gezielt üben. In den Einstellungen stehen ausblendbares Pinyin, Sprechtempo und eine lokale Stimmenprüfung bereit. Die Sammlung durchsucht auch Beispielsätze und Satz-Pinyin; die manuelle Kartenerstellung warnt vor ähnlichen Einträgen.
+
+Die genaue Funktionsweise, Begründungen, Grenzen und das Prüfprotokoll stehen in [Lernablauf und Qualitätsprüfung](docs/learning-workflow.md).

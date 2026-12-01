@@ -28,6 +28,7 @@ export function createSpeaker({
   Utterance,
   notify,
   changed = () => {},
+  rate = () => null,
 }) {
   let generation = 0;
   let pending = null;
@@ -71,7 +72,7 @@ export function createSpeaker({
     current = new Utterance(text);
     current.voice = voice;
     current.lang = voice.lang;
-    current.rate = language === "zh" ? 0.85 : 0.95;
+    current.rate = [0.65, 0.85, 1].includes(rate()) ? rate() : language === "zh" ? 0.85 : 0.95;
     current.onerror = (event) => {
       if (
         token === generation &&
@@ -101,5 +102,6 @@ export function createSpeaker({
     cancel,
     available: (language) => !!selectVoice(voices(), language),
     supported,
+    voice: (language) => selectVoice(voices(), language),
   };
 }

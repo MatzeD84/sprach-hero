@@ -88,3 +88,14 @@ test("unsupported speech and synthesis failures do not break learning", async ()
   assert.equal(await f.speaker.play("test", "en"), false);
   assert.equal(f.messages.length, 1);
 });
+
+test("selected tempo and local voice metadata work for words and complete sentences", async () => {
+  const f=fixture();
+  let speed=0.65;
+  const speaker=createSpeaker({synth:f.synth,Utterance:class {constructor(text){this.text=text;}},notify:()=>{},rate:()=>speed});
+  await speaker.play("我想喝水。","zh");
+  assert.equal(f.spoken[0].rate,0.65); assert.equal(f.spoken[0].voice,zh);
+  speed=1;await speaker.play("I would like some water.","en");
+  assert.equal(f.spoken[1].rate,1); assert.equal(speaker.voice("zh"),zh);
+  assert.equal(speaker.voice("en").localService,true);
+});

@@ -89,3 +89,8 @@ Die Bewertung `known` („Weiß ich“) setzt die berechnete Phase sofort auf di
 ## Gelernte Karten wieder aktivieren (Migration 008)
 
 `reset` ist ein synchronisiertes Ereignis zur Reaktivierung: Phase 0, sofort fällig, nicht mehr gelernt. Historische Antworten bleiben bestehen; der Vorgang erhöht weder die Anzahl der Lernbewertungen noch das Tagesziel, die Lernserie oder die Bewertungsverteilung. Der Status wird beim Replay gemeinsam mit allen anderen Ereignissen berechnet. Rücknahmen und Sicherungen funktionieren weiter nach denselben Regeln.
+
+
+## Gerätelokale Lernrunden
+
+Offene Runden werden im vorhandenen IndexedDB-Workspace unter `rounds` je Sprache gespeichert und nicht an MySQL übertragen. Bewertungen und ihr Rundenstand werden gemeinsam in einer lokalen Transaktion gespeichert. Die drei zusätzlichen Lerneinstellungen `newLimit`, `hidePinyin` und `speechRate` liegen im vorhandenen Settings-JSON und werden normal synchronisiert. Dafür ist keine SQL-Schemamigration erforderlich. JSON-Sicherungen enthalten die Einstellungen und Bewertungen, aber keinen gerätelokalen Rundenstand.

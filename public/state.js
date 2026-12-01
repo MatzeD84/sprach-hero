@@ -130,6 +130,9 @@ export function normalizeState(input) {
         : "zh",
       direction: settings.direction === "de-target" ? "de-target" : "target-de",
       sound: settings.sound !== false,
+      newLimit: [0, 5, 10, 15, 20, 30, 50].includes(settings.newLimit) ? settings.newLimit : 5,
+      hidePinyin: settings.hidePinyin === true,
+      speechRate: [0.65, 0.85, 1].includes(settings.speechRate) ? settings.speechRate : 0.85,
       limit: settings.limit,
       intervals:
         settings.intervals.length === 4
