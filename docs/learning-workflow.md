@@ -22,7 +22,7 @@ Eine bereits begonnene Runde behält ihre zugeteilten Karten. Änderungen am Lim
 
 ## 4. Schwierige Karten gezielt üben
 
-Als schwierig gelten noch nicht gelernte Karten mit mindestens drei aktiven Nochmal-Bewertungen in den letzten 30 × 24 Stunden. Zurückgenommene und zukünftige Ereignisse werden nicht gezählt. Nach „Wieder lernen“ beginnt diese Zählung neu.
+Als schwierig gelten noch nicht gelernte Karten mit mindestens acht aktiven Nochmal-Bewertungen in den letzten 30 × 24 Stunden. Zurückgenommene und zukünftige Ereignisse werden nicht gezählt. Nach „Wieder lernen“ beginnt diese Zählung neu.
 
 Die Startseite zeigt bis zu fünf Karten mit Häufigkeit, direktem Bearbeiten und Üben. Bei mehr Treffern führt ein Link zum neuen Sammlungsfilter „Schwierig“. Die gesamte schwierige Auswahl kann in Runden der eingestellten Größe gezielt geübt werden, auch vor ihrer regulären Fälligkeit. Diese ausdrückliche zusätzliche Übung verwendet die normalen Bewertungen und verändert dadurch den Lernplan. Sie führt keine neuen Karten am Tageslimit vorbei ein. Eine offene Runde muss zuvor fortgesetzt oder verworfen werden.
 

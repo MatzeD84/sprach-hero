@@ -44,7 +44,7 @@ export function difficultCards(state, lang, now = Date.now()) {
     if (e.rating === "reset" || e.rating === "known") failures.delete(e.cardId);
     else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(e.cardId, (failures.get(e.cardId)||0)+1);
   }
-  return state.cards.filter(c => c.lang === lang && !p[c.id]?.learned && (failures.get(c.id)||0)>=3)
+  return state.cards.filter(c => c.lang === lang && !p[c.id]?.learned && (failures.get(c.id)||0)>=8)
     .map(card => ({ card, again: failures.get(card.id) }))
     .sort((a,b) => b.again-a.again || a.card.word.localeCompare(b.card.word, "de"));
 }

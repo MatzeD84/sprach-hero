@@ -1,4 +1,4 @@
-import { cardMatches, difficultCards, searchText } from "./insights.js?v=9a2ba9650265ea55";
+import { cardMatches, difficultCards, searchText } from "./insights.js?v=d6bb008cdbe2e808";
 import { learningStatus, matchesLearningFilter } from "./learning.js?v=bbe8842e94932bf7";
 import { pendingRetryIds } from "./session.js?v=b78d3d9cc8fd3322";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
@@ -112,7 +112,7 @@ export function createCollection(ctx) {
       ["learning", "In Übung"],
       ["due", "Fällig"],
       ["learned", "Gelernt"],
-      ["difficult", "Schwierig · 3× Nochmal"],
+      ["difficult", "Schwierig · 8× Nochmal"],
     ]
       .map(
         ([value, label]) =>

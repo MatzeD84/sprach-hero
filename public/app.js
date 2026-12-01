@@ -1,13 +1,13 @@
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=bfe4a0acc5632066";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
 import { planBackup } from "./backup.js?v=a242066bb0009c22";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=9a2ba9650265ea55";
+import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=d6bb008cdbe2e808";
 import { setupPWA } from "./pwa.js?v=da00dd21bdb7ee81";
 import { categoryLabel, categoryOptionLabel } from "./categories.js?v=fb63a81916bd7436";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=5e7f77438f44b595";
+} from "./reports.js?v=561fb6f1eb0c2f51";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
 import { createExcelUI } from "./excel-ui.js?v=7ed77fab5ed388e1";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
@@ -21,7 +21,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=b78d3d9cc8fd3322";
-import { createCollection } from "./collection.js?v=4b231999e89e23a0";
+import { createCollection } from "./collection.js?v=2b7bec2deea8b6e0";
 import { createSpeaker } from "./speech.js?v=8fec39d814416481";
 import {
   matchesLearningFilter,
@@ -198,7 +198,7 @@ function resumeRound() {
 }
 function difficultOverview() {
   const items = difficultCards(data, activeLanguage());
-  return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><div class="section-heading"><h2 id="difficult-title">Schwierige Karten <small>(${items.length})</small></h2>${items.length ? '<button class="secondary" data-practice-difficult>Gezielt üben</button>' : ""}</div><p class="muted">Mindestens dreimal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu.</p>${items.length ? `<ul class="difficult-list">${items.slice(0,5).map(({card,again})=>`<li><div><b lang="${card.lang}">${esc(card.word)}</b><span>${esc(card.meaning)} · ${again}× Nochmal</span></div><button class="secondary" data-edit-card="${esc(card.id)}" aria-label="${esc(card.word)} bearbeiten">Bearbeiten</button><button class="secondary" data-practice-card="${esc(card.id)}" aria-label="${esc(card.word)} üben">Üben</button></li>`).join("")}</ul>${items.length>5 ? '<button class="text-button" data-show-difficult>Alle schwierigen Karten ansehen</button>' : ''}` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
+  return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><div class="section-heading"><h2 id="difficult-title">Schwierige Karten <small>(${items.length})</small></h2>${items.length ? '<button class="secondary" data-practice-difficult>Gezielt üben</button>' : ""}</div><p class="muted">Mindestens achtmal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu.</p>${items.length ? `<ul class="difficult-list">${items.slice(0,5).map(({card,again})=>`<li><div><b lang="${card.lang}">${esc(card.word)}</b><span>${esc(card.meaning)} · ${again}× Nochmal</span></div><button class="secondary" data-edit-card="${esc(card.id)}" aria-label="${esc(card.word)} bearbeiten">Bearbeiten</button><button class="secondary" data-practice-card="${esc(card.id)}" aria-label="${esc(card.word)} üben">Üben</button></li>`).join("")}</ul>${items.length>5 ? '<button class="text-button" data-show-difficult>Alle schwierigen Karten ansehen</button>' : ''}` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
 }
 function icon(name) {
   return { home: "◫", cards: "▤", settings: "⚙", plus: "＋" }[name] || name;

@@ -34,8 +34,10 @@ test("reactivation does not turn a practiced card into a new allowance entry",()
   const p=dailyPlan(s,"zh",now); assert.equal(p.introduced,0); assert.ok(p.due.some(c=>c.id==="zh-1"));
 });
 test("difficult cards use live 30-day failures, exclude learned cards, reset on reactivation",()=>{
-  const s=base(); s.events=[0,1,2].map(n=>event(String(n),"zh-1","again",now-100+n));
-  assert.equal(difficultCards(s,"zh",now)[0].again,3);
+  const s=base(); s.events=Array.from({length:7},(_,n)=>event(String(n),"zh-1","again",now-100+n));
+  assert.equal(difficultCards(s,"zh",now).length,0);
+  s.events.push(event("7","zh-1","again",now-90));
+  assert.equal(difficultCards(s,"zh",now)[0].again,8);
   s.retractedEvents=["0"]; assert.equal(difficultCards(s,"zh",now).length,0);
   s.retractedEvents=[]; s.events.push(event("k","zh-1","known"));
   assert.equal(difficultCards(s,"zh",now).length,0);
