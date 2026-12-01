@@ -1,4 +1,4 @@
-import { normalizeState, equal } from "./state.js?v=78a00fdc5c5b8fdb";
+import { normalizeState, equal } from "./state.js?v=623392f1f9831c02";
 
 export function planBackup(current, input) {
   const local = normalizeState(current), incoming = normalizeState(input);
@@ -27,11 +27,12 @@ export function planBackup(current, input) {
   }
   const settings = incoming.settingsAt > local.settingsAt;
   const events = mergeHistory(local.events, incoming.events);
+  const resetActions = mergeHistory(local.resetActions,incoming.resetActions);
   const importRuns = mergeHistory(local.importRuns, incoming.importRuns);
   const retractedEvents = [...new Set([...local.retractedEvents,...incoming.retractedEvents])];
   const state = normalizeState({ ...local, cards:[...cards.values()], events, importRuns, retractedEvents,
-    categoryState, ...(settings ? {settings:incoming.settings,settingsAt:incoming.settingsAt} : {}) });
+    categoryState, resetActions, ...(settings ? {settings:incoming.settings,settingsAt:incoming.settingsAt} : {}) });
   return { state, counts: { added, changed, events:events.length-local.events.length,
     retractions:retractedEvents.length-local.retractedEvents.length, imports:importRuns.length-local.importRuns.length,
-    categories, settings } };
+    categories, settings, resets:resetActions.length-local.resetActions.length } };
 }

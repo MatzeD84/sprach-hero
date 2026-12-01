@@ -1,16 +1,17 @@
+import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=bfe4a0acc5632066";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=d6b68f76d42c823a";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=9d9de13792000cf3";
+import { planBackup } from "./backup.js?v=a242066bb0009c22";
+import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=9a2ba9650265ea55";
 import { setupPWA } from "./pwa.js?v=da00dd21bdb7ee81";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=eabd99d88d242ef3";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=fb63a81916bd7436";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=eb2ecd29dfadf08b";
+} from "./reports.js?v=5e7f77438f44b595";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=ac4c6337aebb4b00";
+import { createExcelUI } from "./excel-ui.js?v=7ed77fab5ed388e1";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { openStorage } from "./storage.js?v=1784fc7e8d2ed5ae";
+import { openStorage } from "./storage.js?v=9bef836bbc76ffe0";
 import { defaults } from "./data.js?v=719fdad2480d369c";
 import {
   pendingRetryIds,
@@ -19,8 +20,8 @@ import {
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=339f517bc3eabb46";
-import { createCollection } from "./collection.js?v=fe1475a720d4d530";
+} from "./session.js?v=b78d3d9cc8fd3322";
+import { createCollection } from "./collection.js?v=4b231999e89e23a0";
 import { createSpeaker } from "./speech.js?v=8fec39d814416481";
 import {
   matchesLearningFilter,
@@ -85,6 +86,7 @@ const languageName = () =>
 const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
 const collectionUI = createCollection({
   get learningState() { return data; },
+  resetCategory,
   get cards() {
     return activeCards();
   },
@@ -155,15 +157,12 @@ function toast(message) {
   $("#notice").textContent = message;
   setTimeout(() => ($("#notice").textContent = ""), 4500);
 }
-const activeEvents = () => {
-  const retracted = new Set(data.retractedEvents || []);
-  return data.events.filter((e) => !retracted.has(e.id));
-};
+const activeEvents = () => learningEvents(data);
 const retryIds = () => pendingRetryIds(activeEvents());
 const progress = () => progressFrom(activeEvents(), data.settings.intervals);
 const today = () => {
   const ids = new Set(activeCards().map((c) => c.id));
-  return activeEvents().filter(
+  return statisticsEvents(data).filter(
     (e) =>
       e.rating !== "reset" && ids.has(e.cardId) && dayKey(e.at) === dayKey(),
   );
@@ -323,9 +322,52 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<section class="settings-card"><h2>App &amp; Offline</h2><p>Installiere Sprach Hero auf deinem Gerät. Nach dem ersten Laden steht die Anwendung auch offline bereit. Updates werden vor der Aktivierung angezeigt.</p><div class="button-group"><button class="secondary" data-install-app>App installieren</button><button class="secondary" data-check-update>Nach Updates suchen</button></div></section><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel &amp; Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Fällige Wiederholungen bleiben auch nach dem Tagesziel verfügbar; Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Neue Karten pro Tag <span>Je Sprache. Wiederholungen werden davon nicht begrenzt.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der Antwort zunächst verbergen</label><label>Sprechtempo<select name="speechRate">${[[0.65,"Langsam"],[0.85,"Ruhig"],[1,"Normal"]].map(([value,label])=>`<option value="${value}" ${(data.settings.speechRate ?? 0.85)===value ? "selected" : ""}>${label}</option>`).join("")}</select></label><section class="voice-check"><h3>Aussprache auf diesem Gerät</h3><p id="voice-info" role="status"></p><div class="button-group"><button type="button" class="secondary" data-test-speech="word">Wort testen</button><button type="button" class="secondary" data-test-speech="sentence">Satz testen</button></div></section><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>`}`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<section class="settings-card"><h2>App &amp; Offline</h2><p>Installiere Sprach Hero auf deinem Gerät. Nach dem ersten Laden steht die Anwendung auch offline bereit. Updates werden vor der Aktivierung angezeigt.</p><div class="button-group"><button class="secondary" data-install-app>App installieren</button><button class="secondary" data-check-update>Nach Updates suchen</button></div></section><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel &amp; Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Fällige Wiederholungen bleiben auch nach dem Tagesziel verfügbar; Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Neue Karten pro Tag <span>Je Sprache. Wiederholungen werden davon nicht begrenzt.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der Antwort zunächst verbergen</label><label>Sprechtempo<select name="speechRate">${[[0.65,"Langsam"],[0.85,"Ruhig"],[1,"Normal"]].map(([value,label])=>`<option value="${value}" ${(data.settings.speechRate ?? 0.85)===value ? "selected" : ""}>${label}</option>`).join("")}</select></label><section class="voice-check"><h3>Aussprache auf diesem Gerät</h3><p id="voice-info" role="status"></p><div class="button-group"><button type="button" class="secondary" data-test-speech="word">Wort testen</button><button type="button" class="secondary" data-test-speech="sentence">Satz testen</button></div></section><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>${resetSettings()}`}`;
 }
 
+function resetSettings() {
+  return `<section class="settings-card reset-settings"><h2>Lernstand &amp; Statistiken zurücksetzen</h2><p>Karten, Kategorien, Pinyin und Beispielsätze bleiben erhalten. Die Aktionen gelten in den Einstellungen für <b>beide Sprachen</b>.</p><div class="reset-option"><div><h3>Nur Statistiken zurücksetzen</h3><p>Aktivität, Lernserie, Bewertungsverteilung und Wiederholungsquote starten neu. Lernphasen, Termine und das Kontingent neuer Karten bleiben erhalten.</p></div><button class="secondary" id="reset-statistics">Statistiken zurücksetzen</button></div><div class="reset-option"><div><h3>Gesamten Lernstand zurücksetzen</h3><p>Alle Karten werden wieder neu. Auch Statistiken und offene Lernrunden werden zurückgesetzt. Es folgt eine zweite Bestätigung.</p></div><button class="secondary danger" id="reset-all-learning">Gesamten Lernstand zurücksetzen</button></div></section>`;
+}
+async function performReset(dialog, expected, type, cardIds) {
+  dialog.querySelectorAll("button,input").forEach(el=>el.disabled=true);
+  try {
+    await storage.applyReset({id:crypto.randomUUID(),type,cardIds,at:actionTime(expected)},expected);
+    data=storage.data;
+    if (type==="learning") { session=null; speaker.cancel(); }
+    dialog.close(); render();
+    toast(type==="statistics" ? "Statistiken zurückgesetzt. Dein Lernstand bleibt erhalten." : cardIds===null ? "Lernstand und Statistiken für beide Sprachen zurückgesetzt." : `${cardIds.length} Karten sind wieder neu.`);
+  } catch(error) {
+    const message=dialog.querySelector(".form-error");
+    message.textContent=error.message;
+    // A changed preview must be reopened, never silently applied to different data.
+    dialog.querySelectorAll("[data-cancel]").forEach(el=>el.disabled=false);
+  }
+}
+function resetCategory(path) {
+  const expected=storage.data, lang=activeLanguage();
+  const matching=include=>expected.cards.filter(c=>c.lang===lang && (c.category===path || include && c.category.startsWith(path+"::")));
+  const dialog=cardDialog(`<form><div class="section-heading"><h2>Kategorie zurücksetzen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(categoryLabel(path))}</b> · ${languageName()}</p><label class="check-label"><input type="checkbox" name="children" checked>Unterkategorien einbeziehen</label><p data-reset-count aria-live="polite"></p><p>Karten bleiben erhalten und beginnen wieder als „Neu“. Bisherige Statistiken bleiben erhalten. Eine betroffene offene Lernrunde wird verworfen.</p><p class="form-error" role="alert"></p><div class="button-group"><button class="secondary" type="button" data-cancel>Abbrechen</button><button class="primary" data-reset-confirm>Auf Neu zurücksetzen</button></div></form>`);
+  const form=dialog.querySelector("form");
+  const update=()=>{ const count=matching(form.elements.children.checked).length; dialog.querySelector("[data-reset-count]").textContent=`${count} Karten betroffen`; dialog.querySelector("[data-reset-confirm]").disabled=!count; };
+  form.elements.children.onchange=update; update();
+  form.onsubmit=e=>{e.preventDefault();const ids=matching(form.elements.children.checked).map(c=>c.id);if(ids.length)performReset(dialog,expected,"learning",ids);};
+}
+function resetStatisticsDialog() {
+  const expected=storage.data;
+  const dialog=cardDialog(`<form><div class="section-heading"><h2>Statistiken zurücksetzen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>Die bisherigen Lernaktivitäten, Serien und Bewertungsquoten beider Sprachen werden in den Auswertungen ausgeblendet. Phasen, gelernte Karten und Wiederholungstermine bleiben erhalten. Deshalb zeigen Phasenverteilung und Terminvorschau weiterhin deinen aktuellen Lernstand.</p><p class="form-error" role="alert"></p><div class="button-group"><button class="secondary" type="button" data-cancel>Abbrechen</button><button class="primary">Statistiken zurücksetzen</button></div></form>`);
+  dialog.querySelector("form").onsubmit=e=>{e.preventDefault();performReset(dialog,expected,"statistics",null);};
+}
+function resetAllDialog() {
+  const expected=storage.data;
+  const dialog=cardDialog(`<div class="section-heading"><h2>Gesamten Lernstand zurücksetzen?</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${expected.cards.length} Karten in beiden Sprachen</b> werden wieder neu. Statistiken und offene Lernrunden werden zurückgesetzt. Deine Karten und Kategorien bleiben erhalten.</p><p>Die bisherigen Bewertungen werden als Historie aufbewahrt, beeinflussen den neuen Lernstand aber nicht mehr. Es gibt keine Rücknahme-Schaltfläche für diese Aktion.</p><div class="button-group"><button class="secondary" data-cancel>Abbrechen</button><button class="primary" data-reset-next>Weiter zur Bestätigung</button></div>`);
+  dialog.querySelector("[data-reset-next]").onclick=()=>{
+    dialog.close();
+    const confirm=cardDialog(`<form><div class="section-heading"><h2>Zurücksetzen endgültig bestätigen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>Gib <b>NEUSTART</b> ein, um Lernstand und Statistiken beider Sprachen zurückzusetzen.</p><label>Bestätigung<input name="confirmation" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p class="form-error" role="alert"></p><div class="button-group"><button class="secondary" type="button" data-cancel>Abbrechen</button><button class="primary" data-reset-confirm disabled>Jetzt vollständig zurücksetzen</button></div></form>`);
+    const form=confirm.querySelector("form"), button=confirm.querySelector("[data-reset-confirm]");
+    form.elements.confirmation.oninput=()=>button.disabled=form.elements.confirmation.value.trim().toUpperCase()!=="NEUSTART";
+    form.onsubmit=e=>{e.preventDefault();if(!button.disabled)performReset(confirm,expected,"learning",null);};
+  };
+}
 function start(category = null, filter = "all") {
   if (filter === "difficult") return practiceCards(difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card.id).slice(0,data.settings.limit));
   speaker.cancel();
@@ -344,6 +386,7 @@ function start(category = null, filter = "all") {
     cards.map((c) => c.id),
     [...retries],
     category,
+    actionTime(data),
   );
   revealed = false; pinyinShown = false;
   persistRound();
@@ -353,7 +396,7 @@ function practiceCards(ids) {
   if (savedRound()?.session.ids.length) { view="home"; render(); toast("Bitte zuerst die begonnene Runde fortsetzen oder verwerfen."); return; }
   const valid = ids.filter(id=>activeCards().some(c=>c.id===id));
   if (!valid.length) return;
-  session=newSession(valid,[...retryIds()]); revealed=false; pinyinShown=false; persistRound(); render();
+  session=newSession(valid,[...retryIds()],null,actionTime(data)); revealed=false; pinyinShown=false; persistRound(); render();
 }
 async function commitLearning(nextData, nextSession, nextRevealed) {
   if (ratingBusy) return;
@@ -416,6 +459,8 @@ function setReportDays(days) {
     ?.focus({ preventScroll: true });
 }
 function bind() {
+  if ($("#reset-all-learning")) $("#reset-all-learning").onclick=()=>resetAllDialog();
+  if ($("#reset-statistics")) $("#reset-statistics").onclick=()=>resetStatisticsDialog();
   document.querySelectorAll("[data-resume]").forEach(b=>b.onclick=resumeRound);
   document.querySelectorAll("[data-discard-round]").forEach(b=>b.onclick=()=>{
     const d=cardDialog('<h2>Lernrunde verwerfen?</h2><p>Gespeicherte Bewertungen bleiben erhalten. Nur die Reihenfolge der offenen Runde wird verworfen.</p><div class="button-group"><button class="primary" data-discard>Verwerfen</button><button class="secondary" data-cancel>Abbrechen</button></div>');
@@ -530,10 +575,7 @@ function bind() {
           cardId: session.ids[0],
           rating: b.dataset.rate,
           scheduleVersion: 2,
-          at: Math.max(
-            Date.now(),
-            data.events.reduce((last, e) => Math.max(last, e.at), 0) + 1,
-          ),
+          at: actionTime(data),
         };
         await commitLearning({...data,events:[...data.events,event]},rateSession(session,event.rating,event.id),false);
       }),
@@ -587,7 +629,7 @@ async function importData(e) {
     const incoming = JSON.parse(await file.text());
     const before = storage.data, preview = planBackup(before,incoming), c=preview.counts;
     const confirmed = await new Promise(resolve=>{
-      const dialog=cardDialog(`<h2>Sicherung wiederherstellen</h2><p>${c.added} neue Karten · ${c.changed} geänderte Karten · ${c.events} zusätzliche Lernereignisse</p><p>${c.retractions} zusätzliche Rücknahmen · ${c.imports} Importprotokolle · ${c.categories} Kategorieanordnungen · ${c.settings ? "neuere Einstellungen" : "Einstellungen bleiben erhalten"}</p><p>Vorhandene Karten bleiben erhalten. Geänderte Karten mit derselben ID werden aus der Sicherung übernommen. Die offene Lernrunde gehört nur zu diesem Gerät und ist kein Bestandteil der Sicherung.</p><div class="button-group"><button class="primary" data-restore>Zusammenführen</button><button class="secondary" data-cancel>Abbrechen</button></div>`);
+      const dialog=cardDialog(`<h2>Sicherung wiederherstellen</h2><p>${c.added} neue Karten · ${c.changed} geänderte Karten · ${c.events} zusätzliche Lernereignisse</p><p>${c.retractions} zusätzliche Rücknahmen · ${c.imports} Importprotokolle · ${c.categories} Kategorieanordnungen · ${c.resets} Rücksetzungen · ${c.settings ? "neuere Einstellungen" : "Einstellungen bleiben erhalten"}</p><p>Vorhandene Karten bleiben erhalten. Geänderte Karten mit derselben ID werden aus der Sicherung übernommen. Die offene Lernrunde gehört nur zu diesem Gerät und ist kein Bestandteil der Sicherung.</p><div class="button-group"><button class="primary" data-restore>Zusammenführen</button><button class="secondary" data-cancel>Abbrechen</button></div>`);
       dialog.addEventListener("close",()=>resolve(dialog.returnValue==="restore"));
       dialog.querySelector("[data-restore]").onclick=()=>dialog.close("restore");
     });
@@ -644,10 +686,7 @@ function reactivateCard(id) {
     cardId: id,
     rating: "reset",
     scheduleVersion: 2,
-    at: Math.max(
-      Date.now(),
-      data.events.reduce((n, e) => Math.max(n, e.at + 1), 0),
-    ),
+    at: actionTime(data),
   });
   save();
   render();

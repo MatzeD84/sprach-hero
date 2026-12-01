@@ -1,3 +1,4 @@
+import { learningEvents, roundAffectedByReset } from "./resets.js?v=bfe4a0acc5632066";
 import { progressFrom } from "./learning.js?v=bbe8842e94932bf7";
 ﻿export function pendingRetryIds(events) {
   const last = new Map();
@@ -9,9 +10,10 @@ import { progressFrom } from "./learning.js?v=bbe8842e94932bf7";
     [...last].filter(([, rating]) => rating === "again").map(([id]) => id),
   );
 }
-export function newSession(ids, retries = [], category = null) {
+export function newSession(ids, retries = [], category = null, startedAt = Date.now()) {
   return {
     ids: [...ids],
+    startedAt,
     initial: ids.length,
     completed: 0,
     retryIds: ids.filter((id) => retries.includes(id)),
@@ -66,9 +68,10 @@ export function restoreRound(snapshot, state, lang) {
       !Number.isSafeInteger(s.initial) || !Number.isSafeInteger(s.completed) ||
       s.initial < 1 || s.initial > 10000 || s.completed < 0 || s.completed > s.initial ||
       s.ids.length > 10000 || s.history.length > 100000) return null;
+  if (roundAffectedByReset(s,state.resetActions || [])) return null;
   const ids = new Set(state.cards.filter(c => c.lang === lang).map(c => c.id));
   const retracted = new Set(state.retractedEvents || []);
-  const events = new Map(state.events.filter(e => !retracted.has(e.id)).map(e => [e.id,e]));
+  const events = new Map(learningEvents(state).map(e => [e.id,e]));
   const historyValid = s.history.every(h => h && typeof h === "object" && events.has(h.eventId) &&
     ids.has(events.get(h.eventId).cardId) && h.before && Array.isArray(h.before.ids) &&
     h.before.ids.every(id => ids.has(id)) && Array.isArray(h.before.retryIds) &&

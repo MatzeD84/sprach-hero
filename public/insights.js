@@ -1,5 +1,6 @@
+import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=bfe4a0acc5632066";
 import { dayKey, progressFrom, schedule, DAY } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=339f517bc3eabb46";
+import { pendingRetryIds } from "./session.js?v=b78d3d9cc8fd3322";
 
 export const searchText = value => String(value || "").normalize("NFKD")
   .replace(/\p{M}/gu, "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
@@ -16,9 +17,7 @@ export function similarCards(cards, candidate) {
       (meaning && searchText(c.meaning) === meaning))).slice(0, 5);
 }
 export function liveEvents(state, now = Date.now()) {
-  const removed = new Set(state.retractedEvents || []);
-  return state.events.filter(e => !removed.has(e.id) && e.at <= now)
-    .sort((a,b) => a.at-b.at || a.id.localeCompare(b.id));
+  return learningEvents(state,now);
 }
 export function dailyPlan(state, lang, now = Date.now()) {
   const events = liveEvents(state, now);
@@ -39,7 +38,9 @@ export function difficultCards(state, lang, now = Date.now()) {
   const events = liveEvents(state, now);
   const p = progressFrom(events, state.settings.intervals);
   const failures = new Map();
-  for (const e of events) {
+  const cutoff=resetCutoffs(state);
+  for (const e of statisticsEvents(state,now)) {
+    if (e.at <= cutoff.cardAt(e.cardId)) continue;
     if (e.rating === "reset" || e.rating === "known") failures.delete(e.cardId);
     else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(e.cardId, (failures.get(e.cardId)||0)+1);
   }
@@ -54,12 +55,15 @@ export function reviewAccuracy(state, lang, days = 30, now = Date.now()) {
   const progress = {}, seenDay = new Set();
   const start = new Date(now); start.setHours(0,0,0,0); start.setDate(start.getDate()+1-days);
   let total=0, good=0;
-  for (const e of liveEvents(state, now)) {
+  const cutoffs=resetCutoffs(state);
+  for (const e of activeHistory(state, now)) {
     if (!ids.has(e.cardId)) continue;
-    const key = `${e.cardId}:${dayKey(e.at)}`, before = progress[e.cardId];
+    const key = `${e.cardId}:${dayKey(e.at)}`;
+    let before = progress[e.cardId];
+    if (before && before.updatedAt <= cutoffs.cardAt(e.cardId) && e.at > cutoffs.cardAt(e.cardId)) before=undefined;
     if (e.rating !== "reset") {
       if (!seenDay.has(key) && before && !before.learned && before.due <= e.at &&
-          dayKey(before.updatedAt) !== dayKey(e.at) && ["again","hard","good"].includes(e.rating) && e.at >= +start) {
+          dayKey(before.updatedAt) !== dayKey(e.at) && ["again","hard","good"].includes(e.rating) && e.at >= +start && e.at > cutoffs.statisticsAt) {
         total++; if (e.rating === "good") good++;
       }
       seenDay.add(key);

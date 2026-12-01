@@ -1,3 +1,4 @@
+import { normalizeResetActions } from "./resets.js?v=bfe4a0acc5632066";
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];
@@ -124,6 +125,7 @@ export function normalizeState(input) {
     events,
     retractedEvents: [...new Set(retracted)].sort(),
     importRuns: normalizeImportRuns(input.importRuns),
+    resetActions: normalizeResetActions(input.resetActions),
     settings: {
       language: languages.includes(settings.language)
         ? settings.language
@@ -203,6 +205,12 @@ export function mergeStates(
     if (previous && !equal(previous, r)) conflicts.push(`imports:${r.id}`);
     if (!previous || preference !== "remote") runs.set(r.id, r);
   }
+  const resets = new Map();
+  for (const action of [...base.resetActions,...remote.resetActions,...local.resetActions]) {
+    const existing = resets.get(action.id);
+    if (existing && !equal(existing,action)) conflicts.push(`resets:${action.id}`);
+    if (!existing || preference !== "remote") resets.set(action.id,action);
+  }
   const settings = {};
   for (const key of Object.keys(local.settings))
     settings[key] = pick(
@@ -233,6 +241,7 @@ export function mergeStates(
       settingsAt: Math.max(local.settingsAt, remote.settingsAt),
       categoryState,
       importRuns: [...runs.values()],
+      resetActions: [...resets.values()],
     }),
     conflicts: [...new Set(conflicts)],
   };

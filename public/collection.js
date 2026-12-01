@@ -1,6 +1,6 @@
-import { cardMatches, difficultCards, searchText } from "./insights.js?v=9d9de13792000cf3";
+import { cardMatches, difficultCards, searchText } from "./insights.js?v=9a2ba9650265ea55";
 import { learningStatus, matchesLearningFilter } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=339f517bc3eabb46";
+import { pendingRetryIds } from "./session.js?v=b78d3d9cc8fd3322";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
 import {
   categoryLabel,
@@ -14,7 +14,7 @@ import {
   relocate,
   removeCategory,
   reorder,
-} from "./categories.js?v=eabd99d88d242ef3";
+} from "./categories.js?v=fb63a81916bd7436";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -98,7 +98,7 @@ export function createCollection(ctx) {
           const words = visibleCards.filter(
             (c) => c.category === n.path && (!search || matches(c)),
           );
-          return `<div class="category-branch"><div class="category-row" data-category="${esc(n.path)}" style="--depth:${Math.min(depth, 3)}"><div class="category-name"><button class="drag-handle" draggable="false" data-drag="${esc(n.path)}" aria-label="${esc(n.name)} verschieben" title="Ziehen zum Verschieben">${icons.grip}</button><button class="category-toggle" data-toggle="${esc(n.path)}" aria-expanded="${open}" aria-label="${esc(n.name)} ${open ? "zuklappen" : "aufklappen"}"><span class="chevron ${open ? "open" : ""}" aria-hidden="true">›</span><span class="category-title" title="${esc(categoryLabel(n.path))}">${esc(n.name)}</span></button></div><span class="category-total" aria-label="${n.total} Karten insgesamt">${n.total}</span><span class="category-new" aria-label="${n.fresh} neue Karten">${n.fresh}</span><span class="category-due" aria-label="${n.due} heute fällige Wiederholungen">${n.due}</span><div class="category-actions"><button class="category-icon category-learn" data-learn-category="${esc(n.path)}" aria-label="${esc(n.name)} lernen" title="Kategorie lernen">▷</button>${["edit", "move", "delete"].map((action) => `<button class="category-icon desktop-action ${action === "delete" ? "danger" : ""}" data-action="${action}" data-path="${esc(n.path)}" aria-label="${esc(n.name)} ${action === "edit" ? "bearbeiten" : action === "move" ? "verschieben" : "löschen"}" title="${action === "edit" ? "Bearbeiten" : action === "move" ? "Verschieben" : "Löschen"}">${icons[action]}</button>`).join("")}<button class="category-icon more-action" data-action="menu" data-path="${esc(n.path)}" aria-label="Aktionen für ${esc(n.name)}">${icons.more}</button></div></div>${open ? `${n.children.length ? branch(n.children, depth + 1) : ""}${words.length ? `<div class="category-words" style="--depth:${Math.min(depth, 3)}">${words.map(wordRow).join("")}</div>` : !n.children.length ? '<p class="category-empty">Noch keine Karten.</p>' : ""}` : ""}</div>`;
+          return `<div class="category-branch"><div class="category-row" data-category="${esc(n.path)}" style="--depth:${Math.min(depth, 3)}"><div class="category-name"><button class="drag-handle" draggable="false" data-drag="${esc(n.path)}" aria-label="${esc(n.name)} verschieben" title="Ziehen zum Verschieben">${icons.grip}</button><button class="category-toggle" data-toggle="${esc(n.path)}" aria-expanded="${open}" aria-label="${esc(n.name)} ${open ? "zuklappen" : "aufklappen"}"><span class="chevron ${open ? "open" : ""}" aria-hidden="true">›</span><span class="category-title" title="${esc(categoryLabel(n.path))}">${esc(n.name)}</span></button></div><span class="category-total" aria-label="${n.total} Karten insgesamt">${n.total}</span><span class="category-new" aria-label="${n.fresh} neue Karten">${n.fresh}</span><span class="category-due" aria-label="${n.due} heute fällige Wiederholungen">${n.due}</span><div class="category-actions"><button class="category-icon category-learn" data-learn-category="${esc(n.path)}" aria-label="${esc(n.name)} lernen" title="Kategorie lernen">▷</button>${["edit", "move"].map((action) => `<button class="category-icon desktop-action ${action === "delete" ? "danger" : ""}" data-action="${action}" data-path="${esc(n.path)}" aria-label="${esc(n.name)} ${action === "edit" ? "bearbeiten" : action === "move" ? "verschieben" : "löschen"}" title="${action === "edit" ? "Bearbeiten" : action === "move" ? "Verschieben" : "Löschen"}">${icons[action]}</button>`).join("")}<button class="category-icon more-action" data-action="menu" data-path="${esc(n.path)}" aria-label="Aktionen für ${esc(n.name)}">${icons.more}</button></div></div>${open ? `${n.children.length ? branch(n.children, depth + 1) : ""}${words.length ? `<div class="category-words" style="--depth:${Math.min(depth, 3)}">${words.map(wordRow).join("")}</div>` : !n.children.length ? '<p class="category-empty">Noch keine Karten.</p>' : ""}` : ""}</div>`;
         })
         .join("");
     }
@@ -120,7 +120,7 @@ export function createCollection(ctx) {
       )
       .join(
         "",
-      )}</select><select id="category-sort" aria-label="Kategorien sortieren"><option value="alpha" ${ctx.state.sort !== "manual" ? "selected" : ""}>Alphabetisch</option><option value="manual" ${ctx.state.sort === "manual" ? "selected" : ""}>Eigene Reihenfolge</option></select></div><p class="collection-filter-count">${visibleCards.filter(matches).length} von ${ctx.cards.length} Karten${statusFilter !== "all" ? " im gewählten Lernstatus" : ""}</p><section class="category-table" aria-label="Kategorien"><div class="category-columns"><span>Kategorie</span><span>${statusFilter === "all" ? "Gesamt" : "Treffer"}</span><span>Neu</span><span>Fällig</span><span class="actions-heading">Aktionen</span></div><div class="root-drop" data-root-drop>Auf oberste Ebene verschieben</div>${rows || `<div class="empty">${search || statusFilter !== "all" ? "Keine passenden Karten." : "Noch keine Kategorien. Lege deine erste Kategorie an."}</div>`}</section><p class="collection-hint">„Neu“ = noch nie geübt. „In Übung“ = begonnen, noch nicht gelernt, einschließlich fälliger Karten. Unterkategorien werden mitgezählt.</p>`;
+      )}</select><select id="category-sort" aria-label="Kategorien sortieren"><option value="alpha" ${ctx.state.sort !== "manual" ? "selected" : ""}>Alphabetisch</option><option value="manual" ${ctx.state.sort === "manual" ? "selected" : ""}>Eigene Reihenfolge</option></select></div><p class="collection-filter-count">${visibleCards.filter(matches).length} von ${ctx.cards.length} Karten${statusFilter !== "all" ? " im gewählten Lernstatus" : ""}</p><section class="category-table" aria-label="Kategorien"><div class="category-columns"><span>Kategorie</span><span>${statusFilter === "all" ? "Gesamt" : "Treffer"}</span><span>Neu</span><span>Fällig</span><span class="actions-heading">Aktionen</span></div><div class="root-drop" data-root-drop>Auf oberste Ebene verschieben</div>${rows || `<div class="empty">${search || statusFilter !== "all" ? "Keine passenden Karten." : "Noch keine Kategorien. Lege deine erste Kategorie an."}</div>`}</section><p class="collection-hint">„Neu“ = noch nicht geübt oder zurückgesetzt. „In Übung“ = begonnen, noch nicht gelernt, einschließlich fälliger Karten. Unterkategorien werden mitgezählt.</p>`;
   }
   function dialog(content) {
     const d = document.createElement("dialog");
@@ -141,6 +141,7 @@ export function createCollection(ctx) {
           ["learn", "Kategorie lernen"],
           ["edit", "Bearbeiten"],
           ["move", "Verschieben"],
+          ["reset", "Lernstand zurücksetzen"],
           ["delete", "Löschen"],
         ]
           .map(
@@ -161,6 +162,7 @@ export function createCollection(ctx) {
     actionHandler(action, path);
   }
   function actionHandler(action, path = "") {
+    if (action === "reset") { ctx.resetCategory(path); return; }
     if (action === "learn") {
       ctx.startCategory(path, statusFilter);
       return;

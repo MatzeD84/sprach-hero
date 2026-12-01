@@ -94,3 +94,8 @@ Die Bewertung `known` („Weiß ich“) setzt die berechnete Phase sofort auf di
 ## Gerätelokale Lernrunden
 
 Offene Runden werden im vorhandenen IndexedDB-Workspace unter `rounds` je Sprache gespeichert und nicht an MySQL übertragen. Bewertungen und ihr Rundenstand werden gemeinsam in einer lokalen Transaktion gespeichert. Die drei zusätzlichen Lerneinstellungen `newLimit`, `hidePinyin` und `speechRate` liegen im vorhandenen Settings-JSON und werden normal synchronisiert. Dafür ist keine SQL-Schemamigration erforderlich. JSON-Sicherungen enthalten die Einstellungen und Bewertungen, aber keinen gerätelokalen Rundenstand.
+
+
+## Rücksetzungen
+
+Migration 009 ergänzt `reset_actions` mit unveränderlichen Rücksetzungsereignissen. Sie werden im Lernstand, beim Geräteabgleich und in JSON-Sicherungen als `resetActions` erhalten. Sie deaktivieren frühere Bewertungen für Lernplan und/oder Statistiken, ohne die Historie zu löschen. Entfernen und Ändern vorhandener Rücksetzungen weist der Server ab. Details: [Lernstand und Statistiken zurücksetzen](reset-learning.md).

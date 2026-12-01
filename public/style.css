@@ -2865,3 +2865,12 @@ input, select, textarea { font-size: max(1rem, 16px); }
   :root { --muted: #34473d; --line: #77877b; }
   button, input, select { border: 1px solid currentColor; }
 }
+.category-actions .more-action { display: inline-flex; }
+@media (min-width: 1101px) {
+  .category-columns, .category-row { grid-template-columns: minmax(0, 1fr) 70px 60px 60px 184px; }
+}
+.reset-settings { border-color: #bca38a; }
+.reset-option { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1rem; }
+.reset-option p { color: var(--muted); font-size: .9rem; }
+.reset-option h3 { font-size: 1rem; margin-bottom: .5rem; }
+.reset-option .danger { color: #854938; border: 1px solid #bca38a; }

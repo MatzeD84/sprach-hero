@@ -1,6 +1,7 @@
-import { reviewAccuracy, difficultCards } from "./insights.js?v=9d9de13792000cf3";
+import { learningEvents, statisticsEvents, resetCutoffs } from "./resets.js?v=bfe4a0acc5632066";
+import { reviewAccuracy, difficultCards } from "./insights.js?v=9a2ba9650265ea55";
 import { dayKey, progressFrom } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=339f517bc3eabb46";
+import { pendingRetryIds } from "./session.js?v=b78d3d9cc8fd3322";
 
 function calendarDay(time, offset = 0) {
   const d = new Date(time);
@@ -13,12 +14,10 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   days = [7, 30, 90].includes(days) ? days : 30;
   const cards = state.cards.filter((c) => c.lang === lang);
   const ids = new Set(cards.map((c) => c.id));
-  const retracted = new Set(state.retractedEvents || []);
-  const events = state.events.filter(
-    (e) => ids.has(e.cardId) && !retracted.has(e.id) && e.at <= now,
-  );
-  const progress = progressFrom(events, state.settings.intervals);
-  const retries = pendingRetryIds(events);
+  const events=statisticsEvents(state,now).filter(e=>ids.has(e.cardId));
+  const learning=learningEvents(state,now).filter(e=>ids.has(e.cardId));
+  const progress = progressFrom(learning,state.settings.intervals);
+  const retries = pendingRetryIds(learning);
   const start = calendarDay(now, 1 - days).getTime();
   const recent = events.filter((e) => e.rating !== "reset" && e.at >= start);
   const byDay = new Map();
@@ -88,6 +87,7 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   }
   return {
     days,
+    statisticsSince: resetCutoffs(state).statisticsAt,
     total: cards.length,
     activity,
     bars,
@@ -154,7 +154,7 @@ export function renderLearningReport(state, lang, days = 30, now = Date.now()) {
   <article class="report-card"><div class="report-card-heading"><h3>So bewertest du</h3><span>Letzte ${r.days} Tage</span></div><div class="report-rating"><div class="report-donut" role="img" aria-label="${esc(labels.map((l, i) => `${l}: ${counts[i]}`).join(", "))}" style="background:${donut}"><div><b>${r.recallRate === null ? "–" : r.recallRate + "%"}</b><span>Wiederholung sicher</span></div></div><ul class="report-legend">${labels.map((l, i) => `<li><i style="background:${colors[i]}" aria-hidden="true"></i><span>${l}</span><b>${number(counts[i])}</b></li>`).join("")}</ul></div><p class="report-caption">${r.recallCount} auswertbare Wiederholungen: erste Antwort je Karte und Tag, wenn sie seit einem früheren Tag fällig ist. Nur „Gewusst“ zählt als sicher. Neue Karten, direkte Einstufung als gelernt und erneute Versuche am selben Tag zählen nicht.</p></article>
   <article class="report-card"><div class="report-card-heading"><h3>Deine Lernphasen</h3><span>Aktueller Stand</span></div><p class="report-caption">${r.learned} von ${r.total} Karten gelernt${r.total ? ` · ${Math.round((r.learned / r.total) * 100)} %` : ""}</p><div class="report-stages">${r.stages.map((s, i) => `<div class="report-stage ${i === r.stages.length - 1 ? "learned" : ""}"><span>${esc(s.label)}</span><div><i style="width:${(s.count / maxStage) * 100}%"></i></div><b>${number(s.count)}</b></div>`).join("")}</div></article>
   <article class="report-card"><div class="report-card-heading"><h3>Was als Nächstes kommt</h3><span>Heute + 6 Tage</span></div><p class="report-caption">Fällige Wiederholungen${r.overdue ? ` · ${r.overdue} überfällige Karten bei „Heute“` : ""}</p>${barChart(r.forecast, "forecast")}<p class="report-caption">Aktuelle Termine, ohne neue Karten. Weitere Antworten verändern diese Vorschau.</p></article></div>
-  <p class="report-footnote">${r.difficult} schwierige Karten (mindestens dreimal Nochmal in 30 Tagen). Nur die ausgewählte Sprache und vorhandene Karten. Zurückgenommene Bewertungen zählen nicht. Lernserie: aufeinanderfolgende Lerntage bis heute oder gestern. Phasen und Vorschau zeigen den aktuellen Stand unabhängig vom gewählten Zeitraum.</p></section>`;
+  <p class="report-footnote">${r.statisticsSince ? `Statistiken seit ${new Date(r.statisticsSince).toLocaleString("de-DE")}. ` : ""}${r.difficult} schwierige Karten (mindestens dreimal Nochmal in 30 Tagen). Nur die ausgewählte Sprache und vorhandene Karten. Zurückgenommene Bewertungen zählen nicht. Lernserie: aufeinanderfolgende Lerntage bis heute oder gestern. Phasen und Vorschau zeigen den aktuellen Stand unabhängig vom gewählten Zeitraum.</p></section>`;
 }
 
 export function bindLearningReport(onRange) {

@@ -1,10 +1,11 @@
-import { applyExcelImport } from "./excel-core.js?v=4fa40d999684beca";
-import { planBackup } from "./backup.js?v=d6b68f76d42c823a";
+import { applyExcelImport } from "./excel-core.js?v=e784420886ac6f49";
+import { planBackup } from "./backup.js?v=a242066bb0009c22";
+import { roundAffectedByReset } from "./resets.js?v=bfe4a0acc5632066";
 import {
   normalizeState,
   mergeStates,
   equal,
-} from "./state.js?v=78a00fdc5c5b8fdb";
+} from "./state.js?v=623392f1f9831c02";
 const clone = (value) => structuredClone(value);
 function database() {
   return new Promise((resolve, reject) => {
@@ -181,6 +182,20 @@ export async function openStorage({ legacy, fallback }) {
     }));
     adopt(next, true, generation); broadcast(); status("local");
     clearTimeout(timer); timer = setTimeout(()=>sync(),250);
+  }
+  async function applyReset(action, expected) {
+    if (!allowed()) throw Error("Bitte zuerst anmelden.");
+    const generation=++saveGeneration;
+    const next=await enqueue(()=>transact(latest=>{
+      if (latest.conflict) throw Error("Bitte zuerst den Synchronisierungskonflikt lösen.");
+      if (!equal(latest.data,expected)) throw Error("Der Lernstand hat sich geändert. Bitte die Rücksetzung erneut prüfen.");
+      const state=normalizeState({...latest.data,resetActions:[...(latest.data.resetActions || []),action]});
+      const rounds={...(latest.rounds || {})};
+      for (const lang of ["zh","en"]) if (roundAffectedByReset(rounds[lang]?.session,[action])) rounds[lang]=null;
+      return {...latest,data:state,rounds,dirty:true,pristine:false,seq:latest.seq+1};
+    }));
+    adopt(next,true,generation); broadcast(); status("local");
+    clearTimeout(timer); timer=setTimeout(()=>sync(),250);
   }
   async function synchronize() {
     await queue;
@@ -535,6 +550,7 @@ export async function openStorage({ legacy, fallback }) {
     save,
     saveRound,
     restoreBackup,
+    applyReset,
     get rounds() { return allowed() ? clone(record.rounds || {}) : {}; },
     async flush() { await queue; if (writeError) throw writeError; },
     importExcel,

@@ -113,3 +113,8 @@ Der Geräteabgleich zeigt ausstehende lokale Änderungen und den letzten erfolgr
 Offene Runden werden je Sprache auf diesem Gerät gespeichert. Wiederholungen haben Vorrang; neue Karten besitzen ein separates Tageslimit (Standard 5, auch 0 möglich). Schwierige Karten lassen sich gezielt üben. In den Einstellungen stehen ausblendbares Pinyin, Sprechtempo und eine lokale Stimmenprüfung bereit. Die Sammlung durchsucht auch Beispielsätze und Satz-Pinyin; die manuelle Kartenerstellung warnt vor ähnlichen Einträgen.
 
 Die genaue Funktionsweise, Begründungen, Grenzen und das Prüfprotokoll stehen in [Lernablauf und Qualitätsprüfung](docs/learning-workflow.md).
+
+
+### Lernstand und Statistiken zurücksetzen
+
+Das Kategorienmenü bietet eine Rücksetzung auf Neu, wahlweise einschließlich Unterkategorien. Unter Einstellungen → Lernen & Daten stehen getrennte Aktionen für den gesamten Lernstand und nur die Statistiken bereit. Der vollständige Reset beider Sprachen erfordert einen zweiten Dialog und die Eingabe NEUSTART. Karten und Kategorien bleiben erhalten. [Details und Prüfungen](docs/reset-learning.md).

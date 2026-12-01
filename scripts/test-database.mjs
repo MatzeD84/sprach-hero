@@ -30,3 +30,5 @@ await run([
   "node",
   "/app/tests/auth.integration.mjs",
 ]);
+
+await run(["compose","exec","-T","app","node","/app/tests/resets.integration.mjs"]);

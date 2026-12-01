@@ -146,6 +146,7 @@ async function readLocked(conn, userId) {
     "SELECT payload FROM import_runs WHERE user_id=? ORDER BY imported_at,id",
     [userId],
   );
+  const [resetRows] = await conn.execute("SELECT payload FROM reset_actions WHERE user_id=? ORDER BY reset_at,id", [userId]);
   for (const layout of layouts)
     categoryState[layout.language] = {
       paths: categories
@@ -176,6 +177,7 @@ async function readLocked(conn, userId) {
       settingsAt: Number(head.settings_updated_at),
       categoryState,
       importRuns: imports.map((r) => json(r.payload)),
+      resetActions: resetRows.map(r=>json(r.payload)),
     }),
   };
 }
@@ -195,6 +197,14 @@ export async function getState(pool, userId) {
 }
 async function writeLocked(conn, userId, state, previous, revision) {
   const now = Date.now();
+  const previousResets = new Map(previous.resetActions.map(a=>[a.id,a]));
+  const currentResetIds=new Set(state.resetActions.map(a=>a.id));
+  if (previous.resetActions.some(a=>!currentResetIds.has(a.id))) throw Error("Rücksetzungen dürfen nicht entfernt werden.");
+  for (const action of state.resetActions) {
+    const existing=previousResets.get(action.id);
+    if (existing && !equal(existing,action)) throw Error("Vorhandene Rücksetzungen sind unveränderlich.");
+    if (!existing) await conn.execute("INSERT INTO reset_actions(user_id,id,payload,reset_at) VALUES(?,?,?,?)",[userId,action.id,JSON.stringify(action),action.at]);
+  }
   const previousRuns = new Map(previous.importRuns.map((r) => [r.id, r]));
   for (const run of state.importRuns) {
     if (previousRuns.has(run.id)) {
