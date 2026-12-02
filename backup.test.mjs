@@ -31,7 +31,7 @@ test("backup adopts only newer settings and category layouts, all new preference
   const result=planBackup(local,incoming);
   assert.equal(result.counts.settings,true); assert.equal(result.counts.categories,1);
   assert.equal(result.state.settings.newLimit,10); assert.equal(result.state.settings.hidePinyin,true);
-  assert.equal(planBackup(result.state,local).state.settings.speechRate,0.65);
+  assert.equal(planBackup(result.state,local).state.settings.speechRate,1);
 });
 test("invalid or dangling backup content is rejected before any changes",()=>{
   const s=base();s.events=[{id:"bad",cardId:"missing",rating:"good",at:1000}];

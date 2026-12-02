@@ -1,7 +1,7 @@
 import { renderDashboardHero } from "./dashboard-hero.js?v=8d948d97341e4e93";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=bfe4a0acc5632066";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=a242066bb0009c22";
+import { planBackup } from "./backup.js?v=46eacbac75a599ed";
 import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=d6bb008cdbe2e808";
 import { setupPWA } from "./pwa.js?v=da00dd21bdb7ee81";
 import { categoryLabel, categoryOptionLabel } from "./categories.js?v=fb63a81916bd7436";
@@ -10,10 +10,10 @@ import {
   bindLearningReport,
 } from "./reports.js?v=561fb6f1eb0c2f51";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=7ed77fab5ed388e1";
+import { createExcelUI } from "./excel-ui.js?v=8dae9ce5f3682118";
 import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { openStorage } from "./storage.js?v=9bef836bbc76ffe0";
-import { defaults } from "./data.js?v=719fdad2480d369c";
+import { openStorage } from "./storage.js?v=282e41214f91088d";
+import { defaults } from "./data.js?v=b6840d9a07e8edf5";
 import {
   pendingRetryIds,
   newSession,
@@ -23,7 +23,7 @@ import {
   roundSnapshot,
 } from "./session.js?v=b78d3d9cc8fd3322";
 import { createCollection } from "./collection.js?v=2b7bec2deea8b6e0";
-import { createSpeaker } from "./speech.js?v=8fec39d814416481";
+import { createSpeaker } from "./speech.js?v=b3b9b6454392c874";
 import {
   matchesLearningFilter,
   dayKey,
@@ -59,16 +59,11 @@ const speaker = createSpeaker({
     else toast(message);
   },
   changed: () => updateSpeechStatus(),
-  rate: () => Number(document.querySelector('[name="speechRate"]')?.value || data.settings.speechRate || 0.85),
 });
 function updateSpeechStatus() {
   const status = document.querySelector("#speech-status");
-  if (status) status.textContent = soundEnabled() && !speaker.available(activeLanguage()) ? "Keine lokale Stimme verfügbar. Unter Einstellungen → Aussprache prüfen." : "";
-  const info = document.querySelector("#voice-info");
-  if (info) {
-    const voice = speaker.voice(activeLanguage());
-    info.textContent = !speaker.supported ? "Dieser Browser unterstützt keine Sprachausgabe." : voice ? `${voice.name || voice.lang} · lokale Systemstimme. Bitte die Wiedergabe auch ohne Internet testen.` : "Keine lokale passende Systemstimme gefunden. Bitte Mandarin bzw. Englisch in den Spracheinstellungen deines Geräts installieren.";
-  }
+  if (status) status.textContent = soundEnabled() && !speaker.available(activeLanguage()) ? "Keine lokale Stimme verfügbar. Bitte eine passende Systemstimme installieren." : "";
+
 }
 const audioIcon = (enabled = true) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4Z"/>${enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m15 9 6 6m0-6-6 6"/>'}</svg>`;
@@ -322,7 +317,7 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<section class="settings-card"><h2>App &amp; Offline</h2><p>Installiere Sprach Hero auf deinem Gerät. Nach dem ersten Laden steht die Anwendung auch offline bereit. Updates werden vor der Aktivierung angezeigt.</p><div class="button-group"><button class="secondary" data-install-app>App installieren</button><button class="secondary" data-check-update>Nach Updates suchen</button></div></section><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel &amp; Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Fällige Wiederholungen bleiben auch nach dem Tagesziel verfügbar; Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Neue Karten pro Tag <span>Je Sprache. Wiederholungen werden davon nicht begrenzt.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der Antwort zunächst verbergen</label><label>Sprechtempo<select name="speechRate">${[[0.65,"Langsam"],[0.85,"Ruhig"],[1,"Normal"]].map(([value,label])=>`<option value="${value}" ${(data.settings.speechRate ?? 0.85)===value ? "selected" : ""}>${label}</option>`).join("")}</select></label><section class="voice-check"><h3>Aussprache auf diesem Gerät</h3><p id="voice-info" role="status"></p><div class="button-group"><button type="button" class="secondary" data-test-speech="word">Wort testen</button><button type="button" class="secondary" data-test-speech="sentence">Satz testen</button></div></section><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>${resetSettings()}`}`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<section class="settings-card"><h2>App &amp; Offline</h2><p>Installiere Sprach Hero auf deinem Gerät. Nach dem ersten Laden steht die Anwendung auch offline bereit. Updates werden vor der Aktivierung angezeigt.</p><div class="button-group"><button class="secondary" data-install-app>App installieren</button><button class="secondary" data-check-update>Nach Updates suchen</button></div></section><form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei Deutsch als Vorderseite wird die fremdsprachige Antwort beim Aufdecken automatisch vorgelesen, wenn der Ton eingeschaltet ist.</span><select name="direction"><option value="target-de" ${!reverseDirection() ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${reverseDirection() ? "selected" : ""}>Deutsch → ${languageName()}</option></select></label><label>Tagesziel &amp; Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Fällige Wiederholungen bleiben auch nach dem Tagesziel verfügbar; Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Neue Karten pro Tag <span>Je Sprache. Wiederholungen werden davon nicht begrenzt.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der Antwort zunächst verbergen</label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>${resetSettings()}`}`;
 }
 
 function resetSettings() {
@@ -470,10 +465,6 @@ function bind() {
   document.querySelectorAll("[data-practice-card]").forEach(b=>b.onclick=()=>practiceCards([b.dataset.practiceCard]));
   document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=()=>practiceCards(difficultCards(data,activeLanguage()).map(x=>x.card.id).slice(0,data.settings.limit)));
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionUI.setFilter("difficult"); view="cards"; render(); });
-  document.querySelectorAll("[data-test-speech]").forEach(b=>b.onclick=()=>{
-    const lang=activeLanguage(), sentence=b.dataset.testSpeech==="sentence";
-    speaker.play(lang==="zh" ? (sentence ? "我想喝水。" : "你好") : (sentence ? "I would like some water." : "Hello"),lang);
-  });
   if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=!pinyinShown; persistRound(); render(); };
 
   if (view === "home") bindLearningReport(setReportDays);
@@ -588,7 +579,6 @@ function bind() {
         ...data.settings,
         newLimit: Number(f.get("newLimit")),
         hidePinyin: f.has("hidePinyin"),
-        speechRate: Number(f.get("speechRate")),
         language: f.get("language"),
         direction: f.get("direction"),
         sound: soundEnabled(),

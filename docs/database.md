@@ -93,7 +93,7 @@ Die Bewertung `known` („Weiß ich“) setzt die berechnete Phase sofort auf di
 
 ## Gerätelokale Lernrunden
 
-Offene Runden werden im vorhandenen IndexedDB-Workspace unter `rounds` je Sprache gespeichert und nicht an MySQL übertragen. Bewertungen und ihr Rundenstand werden gemeinsam in einer lokalen Transaktion gespeichert. Die drei zusätzlichen Lerneinstellungen `newLimit`, `hidePinyin` und `speechRate` liegen im vorhandenen Settings-JSON und werden normal synchronisiert. Dafür ist keine SQL-Schemamigration erforderlich. JSON-Sicherungen enthalten die Einstellungen und Bewertungen, aber keinen gerätelokalen Rundenstand.
+Offene Runden werden im vorhandenen IndexedDB-Workspace unter `rounds` je Sprache gespeichert und nicht an MySQL übertragen. Bewertungen und ihr Rundenstand werden gemeinsam in einer lokalen Transaktion gespeichert. Die Lerneinstellungen `newLimit` und `hidePinyin` liegen im vorhandenen Settings-JSON und werden normal synchronisiert. `speechRate` bleibt für alte Sicherungen kompatibel enthalten, wird aber immer auf normales Tempo (1,0) vereinheitlicht und ist nicht mehr einstellbar. Dafür ist keine SQL-Schemamigration erforderlich. JSON-Sicherungen enthalten die Einstellungen und Bewertungen, aber keinen gerätelokalen Rundenstand.
 
 
 ## Rücksetzungen

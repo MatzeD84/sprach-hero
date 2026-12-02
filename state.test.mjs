@@ -14,6 +14,8 @@ test("new learning preferences survive normalization and settings conflict merge
   const old=defaults(); delete old.settings.newLimit; delete old.settings.hidePinyin; delete old.settings.speechRate;
   assert.equal(normalizeState(old).settings.newLimit,5);
   assert.equal(normalizeState(old).settings.hidePinyin,false);
+  old.settings.speechRate=0.65;
+  assert.equal(normalizeState(old).settings.speechRate,1);
 });
 test("old interval presets expand without upgrading historical review semantics", () => {
   const s = defaults();

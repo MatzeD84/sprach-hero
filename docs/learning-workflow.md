@@ -30,9 +30,9 @@ Die Startseite zeigt bis zu fünf Karten mit Häufigkeit, direktem Bearbeiten un
 
 Die neue Option „Pinyin auf der Antwort zunächst verbergen“ betrifft sowohl das Wort als auch den Beispielsatz. In der Lernkarte lässt es sich gemeinsam ein- und ausblenden. Die bisherigen Daten werden nicht verändert. Bereits vorhandene Einstellungen behalten standardmäßig die sichtbare Pinyin-Darstellung.
 
-Es gibt drei Sprechtempi: Langsam (0,65), Ruhig (0,85) und Normal (1,0). Sie gelten für Wörter und vollständige Sätze. In den Einstellungen können Tempoänderungen unmittelbar mit einem Wort oder Satz getestet werden. Die App zeigt die auf dem jeweiligen Gerät gefundene lokale Mandarin- beziehungsweise Englisch-Stimme an. Fehlt eine passende Stimme, erscheint ein konkreter Hinweis auf die System-Spracheinstellungen.
+Das Sprechtempo ist auf Nutzerwunsch fest auf Normal (1,0) gesetzt. Die frühere Tempoauswahl und der Bereich zur Stimmenprüfung mit Wort-/Satz-Testbuttons wurden entfernt. Auch früher gespeicherte langsamere Werte und alte Sicherungen ändern das Tempo nicht mehr.
 
-Es werden weiterhin ausschließlich lokale Systemstimmen ausgewählt, keine externen Sprachdienste, KI-APIs oder API-Schlüssel. `localService` ist die Browserangabe zur Stimme und keine Garantie für jede Browser-/Betriebssystemkombination. Die tatsächliche Audioausgabe und deren Offline-Verfügbarkeit müssen auf dem Smartphone und Laptop geprüft werden. Der Ton-Schalter bleibt maßgeblich; ausgeschaltet verschwinden Wort- und Satz-Audiobuttons. Die Testbuttons in den Einstellungen sind eine bewusst ausgelöste Stimmenprüfung.
+Es werden weiterhin ausschließlich lokale Systemstimmen ausgewählt, keine externen Sprachdienste, KI-APIs oder API-Schlüssel. Fehlt eine passende Stimme, erscheint beim Lernen ein Hinweis auf die System-Spracheinstellungen. Die tatsächliche Offline-Verfügbarkeit hängt vom Gerät ab. Der Ton-Schalter bleibt maßgeblich; ausgeschaltet verschwinden Wort- und Satz-Audiobuttons.
 
 ## 6. Kartenqualität und Suche
 
@@ -84,6 +84,6 @@ Die Browserprüfung verwendet ein getrenntes Konto mit ausschließlich künstlic
 | Standard-Datenbank-/API-Integration | 18 Prüfungen bestanden |
 | Anmeldung, Passwort und Passkeys | 27 Prüfungen bestanden |
 
-Zusätzlich laufen Unit-Tests für Tagesplanung, neue Kontingente, schwierige Karten, Wiederholungsquote, Suche, Duplikate, wiederherstellbare Runden, Rücknahme, Unicode-Sicherungen, Historienkonflikte und Sprechtempo. Befehle: `npm test`, `npm run assets:check`, `npm run test:db`.
+Zusätzlich laufen Unit-Tests für Tagesplanung, neue Kontingente, schwierige Karten, Wiederholungsquote, Suche, Duplikate, wiederherstellbare Runden, Rücknahme, Unicode-Sicherungen, Historienkonflikte und normalem Sprechtempo. Befehle: `npm test`, `npm run assets:check`, `npm run test:db`.
 
 Noch nicht ersetzt werden dadurch Tests mit einem echten Smartphone, tatsächlich eingeschaltetem Screenreader, virtueller Handy-Tastatur und hörbarer Offline-Sprachausgabe. Diese Geräte-/Bedienhilfen-Prüfungen werden nicht als bestanden behauptet.

@@ -134,7 +134,7 @@ export function normalizeState(input) {
       sound: settings.sound !== false,
       newLimit: [0, 5, 10, 15, 20, 30, 50].includes(settings.newLimit) ? settings.newLimit : 5,
       hidePinyin: settings.hidePinyin === true,
-      speechRate: [0.65, 0.85, 1].includes(settings.speechRate) ? settings.speechRate : 0.85,
+      speechRate: 1,
       limit: settings.limit,
       intervals:
         settings.intervals.length === 4

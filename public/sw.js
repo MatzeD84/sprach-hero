@@ -1,18 +1,18 @@
-const VERSION = "sprach-hero-b557854f67da9059";
+const VERSION = "sprach-hero-07c91ef53d44e848";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=0650b9bfce6b4a28",
+  "/app.js?v=8bcea14dd1cc7084",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=f521b12ad4e364da",
-  "/backup.js?v=a242066bb0009c22",
+  "/backup.js?v=46eacbac75a599ed",
   "/categories.js?v=fb63a81916bd7436",
   "/collection.js?v=2b7bec2deea8b6e0",
   "/dashboard-hero.js?v=8d948d97341e4e93",
-  "/data.js?v=719fdad2480d369c",
-  "/excel-core.js?v=e784420886ac6f49",
-  "/excel-ui.js?v=7ed77fab5ed388e1",
-  "/excel-workbook.js?v=a032ef8efbd150d0",
+  "/data.js?v=b6840d9a07e8edf5",
+  "/excel-core.js?v=429802c4dfb3e12e",
+  "/excel-ui.js?v=8dae9ce5f3682118",
+  "/excel-workbook.js?v=4af158c62dae2954",
   "/favicon-32.png",
   "/favicon-48.png",
   "/fflate.js?v=5c88bb8bb7d4d3e4",
@@ -32,10 +32,10 @@ const ASSETS = [
   "/reports.js?v=561fb6f1eb0c2f51",
   "/resets.js?v=bfe4a0acc5632066",
   "/session.js?v=b78d3d9cc8fd3322",
-  "/speech.js?v=8fec39d814416481",
-  "/state.js?v=623392f1f9831c02",
-  "/storage.js?v=9bef836bbc76ffe0",
-  "/style.css?v=db1cf8c0b7a23a2c",
+  "/speech.js?v=b3b9b6454392c874",
+  "/state.js?v=29420f98b86e7034",
+  "/storage.js?v=282e41214f91088d",
+  "/style.css?v=3599d5d033846a23",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
 self.addEventListener("install", event => {

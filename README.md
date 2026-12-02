@@ -110,7 +110,7 @@ Der Geräteabgleich zeigt ausstehende lokale Änderungen und den letzten erfolgr
 
 ### Lernablauf: Fortsetzen, Tagesplanung und Kartenqualität
 
-Offene Runden werden je Sprache auf diesem Gerät gespeichert. Wiederholungen haben Vorrang; neue Karten besitzen ein separates Tageslimit (Standard 5, auch 0 möglich). Schwierige Karten lassen sich gezielt üben. In den Einstellungen stehen ausblendbares Pinyin, Sprechtempo und eine lokale Stimmenprüfung bereit. Die Sammlung durchsucht auch Beispielsätze und Satz-Pinyin; die manuelle Kartenerstellung warnt vor ähnlichen Einträgen.
+Offene Runden werden je Sprache auf diesem Gerät gespeichert. Wiederholungen haben Vorrang; neue Karten besitzen ein separates Tageslimit (Standard 5, auch 0 möglich). Schwierige Karten lassen sich gezielt üben. In den Einstellungen lässt sich Pinyin zunächst verbergen. Wörter und Sätze werden mit normalem Sprechtempo vorgelesen. Die Sammlung durchsucht auch Beispielsätze und Satz-Pinyin; die manuelle Kartenerstellung warnt vor ähnlichen Einträgen.
 
 Die genaue Funktionsweise, Begründungen, Grenzen und das Prüfprotokoll stehen in [Lernablauf und Qualitätsprüfung](docs/learning-workflow.md).
 

@@ -140,7 +140,7 @@ export const defaults = () => ({
     sound: true,
     newLimit: 5,
     hidePinyin: false,
-    speechRate: 0.85,
+    speechRate: 1,
     limit: 15,
     intervals: [1, 3, 7, 21, 64, 180, 300],
   },
