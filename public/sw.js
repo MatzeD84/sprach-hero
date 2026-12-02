@@ -1,8 +1,8 @@
-const VERSION = "sprach-hero-86995e4d816e667c";
+const VERSION = "sprach-hero-ec8ac1c9fb916b95";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=f9cd64859595405e",
+  "/app.js?v=df7be3d86be9f901",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=f521b12ad4e364da",
   "/backup.js?v=46eacbac75a599ed",
@@ -27,7 +27,7 @@ const ASSETS = [
   "/learning.js?v=bbe8842e94932bf7",
   "/logo-hero.png",
   "/manifest.webmanifest",
-  "/pwa.js?v=da00dd21bdb7ee81",
+  "/pwa.js?v=fc2bee4a47efdb3e",
   "/reports.css?v=5b5d94e607215cc0",
   "/reports.js?v=561fb6f1eb0c2f51",
   "/resets.js?v=bfe4a0acc5632066",
