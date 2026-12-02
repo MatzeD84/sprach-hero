@@ -1,3 +1,4 @@
+import { renderDashboardHero } from "./dashboard-hero.js?v=8d948d97341e4e93";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=bfe4a0acc5632066";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
 import { planBackup } from "./backup.js?v=a242066bb0009c22";
@@ -270,8 +271,7 @@ function home(count) {
   const resume = savedRound();
   const p = progress();
   return `<div class="page-title dashboard-date"><div class="date-chip">${new Intl.DateTimeFormat("de-DE", {weekday:"long", day:"numeric", month:"long"}).format(new Date())}</div></div>
-  ${resume ? `<section class="resume-round settings-card"><h2>Deine Lernrunde wartet</h2><p>${resume.session.ids.length} Karten offen${resume.session.retryIds.length ? ` · davon ${resume.session.retryIds.length} Nochmal-Karten` : ""} · auf diesem Gerät</p><p class="muted">Heute bereit: ${plan.due.length} fällige Wiederholungen · ${plan.availableNew.length} neue Karten</p><div class="button-group"><button class="primary" data-resume>Lernrunde fortsetzen</button><button class="secondary" data-discard-round>Runde verwerfen</button></div></section>` : ""}
-  ${!resume ? `<section class="hero"><div class="hero-copy"><span class="tag">DEINE TÄGLICHE PORTION</span><h2>${plan.cards.length ? "Ein Wort weiter." : "Für den Moment geschafft."}</h2><p>${plan.due.length} fällige Wiederholungen · ${plan.availableNew.length} neue Karten bereit</p><p class="hero-small">Heute ${plan.introduced} von ${plan.newLimit} neuen Karten begonnen.${plan.fresh.length && !plan.availableNew.length ? " Neue Karten kommen mit dem nächsten Tageslimit zurück." : ""}</p><button class="primary light" ${resume ? 'data-resume' : 'data-start'} ${!resume && !plan.cards.length ? "disabled" : ""}>${resume ? "Lernrunde fortsetzen" : "Lernrunde starten"}</button><span class="hero-small">Wiederholungen zuerst · bis zu ${data.settings.limit} Karten pro Runde</span></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${activeLanguage()==="zh" ? "文" : "Aa"}<span>${languageName()}</span></div><div class="art-card front">${activeLanguage()==="zh" ? "你好<span>nǐ hǎo</span>" : "hello<span>Hallo</span>"}</div></div></section>` : ""}
+  ${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit})}
   <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">◷</span><div><b>${count}<small> / ${data.settings.limit}</small></b><span>Bewertungen heute · Tagesziel</span></div></div><div><span class="stat-icon" aria-hidden="true">▤</span><div><b>${activeCards().length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">✧</span><div><b>${activeCards().filter(c=>p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
   ${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
