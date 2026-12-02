@@ -1,0 +1,15 @@
+const esc = value => String(value || "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+
+export function renderStudyContent({ card: c, reverse, revealed, hidePinyin, pinyinShown, audio = () => "" }) {
+  const chinese = c.lang === "zh";
+  const showPinyin = !hidePinyin || pinyinShown;
+  const toggle = chinese && hidePinyin && (c.pinyin || (revealed && c.examplePinyin))
+    ? `<button class="pinyin-toggle secondary" id="pinyin-toggle" aria-expanded="${showPinyin}">${showPinyin ? "Pinyin verbergen" : "Pinyin anzeigen"}</button>` : "";
+  const wordPinyin = chinese && c.pinyin && showPinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.pinyin)}</p>` : "";
+  return `<div class="study-content">
+    <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
+    ${chinese && !reverse ? `<div class="question-pinyin">${toggle}${wordPinyin}</div>` : ""}
+    ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${reverse ? toggle + wordPinyin : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${chinese && c.examplePinyin && showPinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.examplePinyin)}</p>` : ""}${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
+  </div>`;
+}

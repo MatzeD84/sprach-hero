@@ -28,7 +28,7 @@ Die Startseite zeigt bis zu fünf Karten mit Häufigkeit, direktem Bearbeiten un
 
 ## 5. Chinesische Lernhilfen und Aussprache
 
-Die neue Option „Pinyin auf der Antwort zunächst verbergen“ betrifft sowohl das Wort als auch den Beispielsatz. In der Lernkarte lässt es sich gemeinsam ein- und ausblenden. Die bisherigen Daten werden nicht verändert. Bereits vorhandene Einstellungen behalten standardmäßig die sichtbare Pinyin-Darstellung.
+Die Option „Pinyin auf der chinesischen Kartenseite zunächst verbergen“ ordnet Pinyin der chinesischen Seite zu: Bei Chinesisch → Deutsch steht der Einblendbutton bereits auf der Vorderseite unter den Schriftzeichen. Das Wort-Pinyin bleibt dort auch nach dem Aufdecken; es erscheint nicht unter der deutschen Übersetzung. Bei Deutsch → Chinesisch bleibt Pinyin auf der chinesischen Antwortseite. Ohne Verbergen-Einstellung ist es auf der jeweiligen chinesischen Seite direkt sichtbar. Satz-Pinyin wird weiterhin erst zusammen mit dem Beispielsatz nach dem Aufdecken angezeigt. Ein-/Ausblenden bleibt beim Pausieren und Fortsetzen erhalten.
 
 Das Sprechtempo ist auf Nutzerwunsch fest auf Normal (1,0) gesetzt. Die frühere Tempoauswahl und der Bereich zur Stimmenprüfung mit Wort-/Satz-Testbuttons wurden entfernt. Auch früher gespeicherte langsamere Werte und alte Sicherungen ändern das Tempo nicht mehr.
 
