@@ -2835,7 +2835,7 @@ body.studying #notice {
 .difficult-list b, .difficult-list span { display: block; }
 .difficult-list span { color: var(--muted); font-size: .85rem; margin-top: .2rem; }
 .difficult-list button { min-height: 44px; padding: .5rem .75rem; }
-.resume-round { border-left: 4px solid var(--green); }
+.resume-round { border: 1px solid #c7d7ce; }
 #duplicate-warning { border: 1px solid #aa8542; border-radius: 12px; padding: 1rem; margin: 1rem 0; background: #f9f3e5; color: #594422; overflow-wrap: anywhere; }
 #duplicate-warning p { margin-bottom: .5rem; }
 #duplicate-warning .check-label { color: #594422; }
