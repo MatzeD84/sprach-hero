@@ -1,4 +1,4 @@
-import { normalizeResetActions } from "./resets.js?v=bfe4a0acc5632066";
+import { normalizeResetActions } from "./resets.js?v=8a3f8f4ef0dc504b";
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];

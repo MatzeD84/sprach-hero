@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../public/", import.meta.url));
-const hash = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+const hash = (s) => createHash("sha256").update(typeof s === "string" ? s.replace(/\r\n/g, "\n") : s).digest("hex").slice(0, 16);
 const results = new Map(),
   visiting = new Set();
 const checking = process.argv.includes("--check");
@@ -11,7 +11,7 @@ async function version(file) {
   if (results.has(file)) return results.get(file);
   if (visiting.has(file)) throw Error("Circular public asset imports.");
   visiting.add(file);
-  const original = await readFile(file, "utf8");
+  const original = (await readFile(file, "utf8")).replace(/\r\n/g, "\n");
   let content = original;
   const pattern = file.endsWith(".html")
     ? /\b(?:src|href)="([^"?#]+\.(?:js|css))(?:\?[^"#]*)?"/g
@@ -39,7 +39,7 @@ async function version(file) {
   visiting.delete(file);
   return result;
 }
-const files = (await readdir(root)).filter((f) => f !== "sw.js");
+const files = (await readdir(root)).sort().filter((f) => f !== "sw.js");
 for (const file of files.filter((f) => /\.(?:html|js|css)$/.test(f)))
   await version(path.join(root, file));
 const assets = [
@@ -54,8 +54,8 @@ const assets = [
   ),
 ];
 const worker = path.join(root, "sw.js"),
-  original = await readFile(worker, "utf8");
-const assetHashes = await Promise.all(files.map(async (f) => results.get(path.join(root, f))?.hash || hash(await readFile(path.join(root, f)))));
+  original = (await readFile(worker, "utf8")).replace(/\r\n/g, "\n");
+const assetHashes = await Promise.all(files.map(async (f) => results.get(path.join(root, f))?.hash || hash(await readFile(path.join(root, f), /\.(?:svg|webmanifest)$/.test(f) ? "utf8" : undefined))));
 const workerContent = original.replace(
   /^const VERSION = .*?;[\s\S]*?const ASSETS = \[[\s\S]*?\];/,
   `const VERSION = "sprach-hero-${hash(JSON.stringify(assetHashes))}";\nconst ASSETS = ${JSON.stringify(assets, null, 2)};`,

@@ -1,6 +1,6 @@
-import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=bfe4a0acc5632066";
+import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=8a3f8f4ef0dc504b";
 import { dayKey, progressFrom, schedule, DAY } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=b78d3d9cc8fd3322";
+import { pendingRetryIds } from "./session.js?v=d90de85372eb81c1";
 
 export const searchText = value => String(value || "").normalize("NFKD")
   .replace(/\p{M}/gu, "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim();

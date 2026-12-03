@@ -1,20 +1,20 @@
 import { renderStudyContent } from "./study-content.js?v=09f1f0757983b00c";
 import { renderDashboardHero } from "./dashboard-hero.js?v=8d948d97341e4e93";
-import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=bfe4a0acc5632066";
+import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=8a3f8f4ef0dc504b";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=46eacbac75a599ed";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=d6bb008cdbe2e808";
-import { setupPWA } from "./pwa.js?v=fc2bee4a47efdb3e";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=fb63a81916bd7436";
+import { planBackup } from "./backup.js?v=6977265e8a8b79a9";
+import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=78b25aa30dd2f5b5";
+import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=ea679eaf254a807d";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=561fb6f1eb0c2f51";
+} from "./reports.js?v=a7d1c35889381d90";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
-import { createExcelUI } from "./excel-ui.js?v=8dae9ce5f3682118";
-import { createAuthUI } from "./auth-ui.js?v=f521b12ad4e364da";
-import { openStorage } from "./storage.js?v=282e41214f91088d";
-import { defaults } from "./data.js?v=b6840d9a07e8edf5";
+import { createExcelUI } from "./excel-ui.js?v=588476d70cd1dbda";
+import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
+import { openStorage } from "./storage.js?v=adb52f44871d48a6";
+import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   pendingRetryIds,
   newSession,
@@ -22,9 +22,9 @@ import {
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=b78d3d9cc8fd3322";
-import { createCollection } from "./collection.js?v=9aca87e961a36c61";
-import { createSpeaker } from "./speech.js?v=b3b9b6454392c874";
+} from "./session.js?v=d90de85372eb81c1";
+import { createCollection } from "./collection.js?v=e87959afbabaf327";
+import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
   dayKey,

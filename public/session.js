@@ -1,4 +1,4 @@
-import { learningEvents, roundAffectedByReset } from "./resets.js?v=bfe4a0acc5632066";
+import { learningEvents, roundAffectedByReset } from "./resets.js?v=8a3f8f4ef0dc504b";
 import { progressFrom } from "./learning.js?v=bbe8842e94932bf7";
 ﻿export function pendingRetryIds(events) {
   const last = new Map();

@@ -1,7 +1,7 @@
-import { learningEvents, statisticsEvents, resetCutoffs } from "./resets.js?v=bfe4a0acc5632066";
-import { reviewAccuracy, difficultCards } from "./insights.js?v=d6bb008cdbe2e808";
+import { learningEvents, statisticsEvents, resetCutoffs } from "./resets.js?v=8a3f8f4ef0dc504b";
+import { reviewAccuracy, difficultCards } from "./insights.js?v=78b25aa30dd2f5b5";
 import { dayKey, progressFrom } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=b78d3d9cc8fd3322";
+import { pendingRetryIds } from "./session.js?v=d90de85372eb81c1";
 
 function calendarDay(time, offset = 0) {
   const d = new Date(time);
