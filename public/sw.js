@@ -1,13 +1,13 @@
-const VERSION = "sprach-hero-8af971d72897e3c2";
+const VERSION = "sprach-hero-95483087b47a6fac";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=e9799f1bcf236c05",
+  "/app.js?v=a214bd2c0fa507e2",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=f521b12ad4e364da",
   "/backup.js?v=46eacbac75a599ed",
   "/categories.js?v=fb63a81916bd7436",
-  "/collection.js?v=d6715e1e49057343",
+  "/collection.js?v=9a36ac9223e4ba17",
   "/dashboard-hero.js?v=8d948d97341e4e93",
   "/data.js?v=b6840d9a07e8edf5",
   "/excel-core.js?v=429802c4dfb3e12e",
@@ -36,7 +36,7 @@ const ASSETS = [
   "/state.js?v=29420f98b86e7034",
   "/storage.js?v=282e41214f91088d",
   "/study-content.js?v=09f1f0757983b00c",
-  "/style.css?v=34ca4974f7574db5",
+  "/style.css?v=c13ebbe645b0675d",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
 self.addEventListener("install", event => {
