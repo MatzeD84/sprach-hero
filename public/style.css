@@ -1671,6 +1671,18 @@ body.studying {
   min-height: 48px;
   text-align: left;
 }
+.category-menu-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+.category-menu-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
 .danger {
   color: #a05d46 !important;
 }

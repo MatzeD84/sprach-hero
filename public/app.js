@@ -23,7 +23,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=b78d3d9cc8fd3322";
-import { createCollection } from "./collection.js?v=165bb63406d8ffea";
+import { createCollection } from "./collection.js?v=d6715e1e49057343";
 import { createSpeaker } from "./speech.js?v=b3b9b6454392c874";
 import {
   matchesLearningFilter,

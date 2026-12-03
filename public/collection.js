@@ -26,6 +26,8 @@ const esc = (value) =>
 const svg = (body) =>
   `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${body}</svg>`;
 const icons = {
+  learn: svg('<path d="m7 4 14 8-14 8Z"/>'),
+  reset: svg('<path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7"/>'),
   edit: svg('<path d="m4 16-1 5 5-1L20 8l-4-4Z"/><path d="m13 7 4 4"/>'),
   move: svg(
     '<path d="M12 3v18M3 12h18m-13-5 4-4 4 4M7 8l-4 4 4 4m10-8 4 4-4 4m-9 1 4 4 4-4"/>',
