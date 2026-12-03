@@ -148,7 +148,7 @@ export function createCollection(ctx) {
         ]
           .map(
             ([id, label]) =>
-              `<button data-menu="${id}" class="${id === "delete" ? "danger" : ""}">${icons[id] || "▷"}${label}</button>`,
+              `<button data-menu="${id}" class="${id === "delete" ? "danger" : ""}"><span class="category-menu-icon" aria-hidden="true">${icons[id]}</span><span>${label}</span></button>`,
           )
           .join("")}</div>`,
       );
