@@ -13,6 +13,7 @@
       ]
     volumes:
       - mysql-data:/var/lib/mysql
+      - mysql-socket:/var/run/mysqld
     restart: unless-stopped
     healthcheck:
       test:
@@ -28,6 +29,7 @@
     build: .
     environment:
       DB_HOST: db
+      DB_SOCKET_PATH: /var/run/mysqld/mysqld.sock
       DB_PORT: 3306
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
@@ -39,6 +41,8 @@
       PORT: 3000
     ports:
       - "127.0.0.1:3000:3000"
+    volumes:
+      - mysql-socket:/var/run/mysqld:ro
     depends_on:
       db:
         condition: service_healthy
@@ -56,3 +60,4 @@
       retries: 3
 volumes:
   mysql-data:
+  mysql-socket:

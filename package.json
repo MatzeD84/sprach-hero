@@ -21,7 +21,7 @@
   "dependencies": {
     "@simplewebauthn/server": "14.1.0",
     "fflate": "0.8.3",
-    "mysql2": "3.24.6"
+    "mysql2": "3.26.1"
   },
   "devDependencies": {
     "@xmldom/xmldom": "0.9.12"

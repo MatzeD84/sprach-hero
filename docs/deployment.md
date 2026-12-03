@@ -18,6 +18,14 @@ Live geprüft: Startseite und `/api/health` antworten mit HTTP 200, die Datenban
 
 ## Veröffentlichung prüfen
 
+### MySQL-Treiber und sichere Anmeldung
+
+`mysql2` ist auf 3.26.1 aktualisiert. Die Herstellerhinweise GHSA-f763-mv98-7rv9, GHSA-mccj-fxgw-vqw2 und GHSA-cc6q-ch5m-cffx betreffen die vorherige Version 3.24.6. Ein unauffälliger npm-Audit ersetzt nicht den Abgleich konkreter Herstellerwarnungen.
+
+Docker verbindet App und MySQL über das separate Socket-Volume `mysql-socket`; `DB_SOCKET_PATH` wird durch Compose gesetzt. Die Daten bleiben weiterhin im Volume `mysql-data`. Das Socket-Verzeichnis wird in der App nur lesbar eingebunden. Bei einem MySQL-Neustart funktioniert damit auch die vollständige Anmeldung ohne ungesicherten RSA-Schlüsselabruf.
+
+Auf Hostinger bleibt die vorhandene lokale Datenbankverbindung bestehen. Am 3. Dezember 2026 wurde die Anmeldung mit 3.26.1 separat und ausschließlich lesend (SELECT 1) erfolgreich geprüft. Benötigt eine TCP-Verbindung `caching_sha2_password` mit vollständiger Anmeldung, sind geprüftes TLS, ein Unix-Socket oder ein vertrauenswürdig hinterlegter Serverschlüssel erforderlich. `allowPublicKeyRetrieval` wird nicht aktiviert.
+
 Nach Änderungen öffentlicher Assets `npm run assets:version` ausführen. Inhaltsversionen an Stylesheets und Modulimporten sowie der Service-Worker-Cache verhindern veraltete Browserdateien. Vor dem Push `npm run assets:check`, `npm test` und für Datenbankänderungen `npm run test:db` ausführen. Danach nach `main` pushen. Bei aktiver Git-Verbindung baut Hostinger automatisch; den tatsächlich bereitgestellten Commit im Deployment-Status kontrollieren. Die Datenbank bleibt unabhängig von Code-Deployments bestehen.
 
 Nach dem ersten erfolgreichen Build HTTPS, HTTP-Weiterleitung, `/api/health`, geschützten Zugriff auf `/api/state`, Anmeldung und Offline-Abgleich im Browser prüfen. Außerdem sicherstellen, dass Quelldateien, Migrationen und Konfigurationen öffentlich nicht abrufbar sind. Vor größeren Migrationen ein separates Datenbankbackup erstellen; Git ist kein Datenbankbackup.

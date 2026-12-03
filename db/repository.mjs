@@ -24,6 +24,7 @@ export function createPool(env = process.env) {
     timezone: "Z",
     multipleStatements: false,
   };
+  if (env.DB_SOCKET_PATH) options.socketPath = env.DB_SOCKET_PATH;
   if (env.DB_SSL === "true") options.ssl = { rejectUnauthorized: true };
   return mysql.createPool(options);
 }
