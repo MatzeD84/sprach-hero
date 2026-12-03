@@ -223,17 +223,6 @@ main {
 .green {
   color: #598063;
 }
-.dashboard-date {
-  justify-content: flex-end;
-  margin-bottom: 20px;
-}
-.date-chip {
-  align-self: flex-start;
-  margin-top: 36px;
-  font-size: 0.75rem;
-  color: #798273;
-  white-space: nowrap;
-}
 .hero {
   background: var(--green);
   border-radius: 15px;
@@ -927,9 +916,6 @@ dialog .primary {
     display: none;
   }
   .tip-label {
-    display: none;
-  }
-  .date-chip {
     display: none;
   }
   .word-row {
@@ -2276,12 +2262,6 @@ body.studying #notice {
   }
   .page-title p {
     margin-top: 10px;
-  }
-  .dashboard-date {
-    display: none;
-  }
-  .date-chip {
-    font-size: 0.75rem;
   }
   .hero {
     min-height: 0;

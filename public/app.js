@@ -23,7 +23,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=b78d3d9cc8fd3322";
-import { createCollection } from "./collection.js?v=2b7bec2deea8b6e0";
+import { createCollection } from "./collection.js?v=165bb63406d8ffea";
 import { createSpeaker } from "./speech.js?v=b3b9b6454392c874";
 import {
   matchesLearningFilter,
@@ -266,8 +266,7 @@ function home(count) {
   const plan = dailyPlan(data, activeLanguage());
   const resume = savedRound();
   const p = progress();
-  return `<div class="page-title dashboard-date"><div class="date-chip">${new Intl.DateTimeFormat("de-DE", {weekday:"long", day:"numeric", month:"long"}).format(new Date())}</div></div>
-  ${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit})}
+  return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit})}
   <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">◷</span><div><b>${count}<small> / ${data.settings.limit}</small></b><span>Bewertungen heute · Tagesziel</span></div></div><div><span class="stat-icon" aria-hidden="true">▤</span><div><b>${activeCards().length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">✧</span><div><b>${activeCards().filter(c=>p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
   ${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
