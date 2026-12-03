@@ -94,7 +94,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 403, { error: "Anfrage nicht erlaubt." });
       if (url.pathname === "/api/health" && req.method === "GET") {
         await pool.query("SELECT 1");
-        return send(res, 200, { ok: true, database: "mysql", schema: 8 });
+        return send(res, 200, { ok: true, database: "mysql", schema: 9 });
       }
       if (await auth.route(req, res, url.pathname)) return;
       const user = await auth.authenticate(req);
