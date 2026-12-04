@@ -1,5 +1,5 @@
 import { directionProgress, selectedDirections, studyKey, dayDirections } from "./directions.js?v=7cf675e95ada0687";
-import { cardMatches, difficultCards, searchText } from "./insights.js?v=bea87bd85d135199";
+import { cardMatches, difficultCards, searchText } from "./insights.js?v=a249c348c3a41c4e";
 import { learningStatus, matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
 import { pendingRetryIds } from "./session.js?v=1ba0ada9e20b7086";
 import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";

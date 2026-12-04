@@ -41,8 +41,10 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false } = {})
   const distinct = cards => cards.filter(c => !seen.has(c.id) && seen.add(c.id));
   const due = distinct(allDue);
   const fresh = distinct(allFresh);
-  const availableNew = early ? fresh : fresh.slice(0, Math.max(0, newLimit-introduced));
-  return { due, fresh, availableNew, introduced, newLimit, cards: [...due, ...availableNew],
+  // The daily amount is a recommendation, never a ceiling on new cards.
+  const availableNew = fresh;
+  const goalReached = newLimit > 0 && introduced >= newLimit;
+  return { due, fresh, availableNew, introduced, newLimit, goalReached, cards: [...due, ...availableNew],
     buried: variants.filter(c=>chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
 }
 export function difficultCards(state, lang, now = Date.now()) {

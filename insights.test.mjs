@@ -16,13 +16,30 @@ test("due reviews precede new cards and remain available beyond the daily goal",
   assert.deepEqual(p.cards.slice(0,2).map(c=>c.id),["zh-2","zh-1"]);
   assert.equal(p.availableNew.length,4); // Four unpracticed Chinese demo cards remain.
   s.settings.newLimit=0;
-  assert.equal(dailyPlan(s,"zh",now).cards.length,2);
+  assert.equal(dailyPlan(s,"zh",now).cards.length,6);
+  assert.equal(dailyPlan(s,"zh",now).goalReached,false);
+});
+test("daily goal is advisory, tracks completion and resets at midnight",()=>{
+  const s=base(); s.settings.newLimit=5;
+  s.cards=Array.from({length:8},(_,i)=>({...s.cards.find(c=>c.lang==='zh'),id:`goal-${i}`}));
+  s.events=s.cards.slice(0,5).map((c,i)=>event(`answer-${i}`,c.id,'good'));
+  const reached=dailyPlan(s,'zh',now);
+  assert.equal(reached.introduced,5);
+  assert.equal(reached.goalReached,true);
+  assert.equal(reached.availableNew.length,3);
+  s.events.push(event('extra',s.cards[5].id,'good'));
+  assert.equal(dailyPlan(s,'zh',now).introduced,6);
+  assert.equal(dailyPlan(s,'zh',now).availableNew.length,2);
+  s.retractedEvents=['extra','answer-4'];
+  assert.equal(dailyPlan(s,'zh',now).goalReached,false);
+  assert.equal(dailyPlan(s,'zh',now+DAY).introduced,0);
+  assert.equal(dailyPlan(s,'zh',now+DAY).goalReached,false);
 });
 test("new allowance is per language and counts unique first answers, respects undo and midnight",()=>{
   const s=base(); s.settings.newLimit=5;
   s.events=[event("a","zh-1","again"),event("b","zh-1","again",now+1),event("c","en-1","known")];
   assert.equal(dailyPlan(s,"zh",now+2).introduced,1);
-  assert.equal(dailyPlan(s,"zh",now+2).availableNew.length,4);
+  assert.equal(dailyPlan(s,"zh",now+2).availableNew.length,5);
   assert.equal(dailyPlan(s,"en",now+2).introduced,1);
   s.retractedEvents=["a","b"];
   assert.equal(dailyPlan(s,"zh",now+2).introduced,0);

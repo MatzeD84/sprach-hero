@@ -65,7 +65,8 @@ test('new-card quota counts separately introduced directions and ignores mere vi
   const s=state([event('a',ids[0],'target-de','known',now-DAY),event('b',ids[0],'de-target','good')]);
   s.settings.newLimit=0;
   assert.equal(dailyPlan(s,'zh',now).introduced,1);
-  assert.equal(dailyPlan(s,'zh',now).availableNew.length,0);
+  assert.ok(dailyPlan(s,'zh',now).availableNew.length > 0);
+  assert.equal(dailyPlan(s,'zh',now).goalReached,false);
   const views=state([],{studyViews:[{id:'view',cardId:ids[0],direction:'target-de',at:now}]});
   assert.equal(dailyPlan(views,'zh',now).introduced,0);
 });
