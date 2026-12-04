@@ -6,6 +6,7 @@ import { directionProgress, studyKey, dayDirections, vocabularyProgress } from '
 import { dailyPlan, difficultCards } from './public/insights.js';
 import { learningReport } from './public/reports.js';
 import { newSession, roundSnapshot, restoreRound } from './public/session.js';
+import { demoFixture } from './scripts/seed-demo.mjs';
 import { planBackup } from './public/backup.js';
 
 const now = +new Date('2026-12-04T12:00:00');
@@ -17,6 +18,26 @@ function state(events = [], extra = {}) {
     settings:{...d.settings,direction:'both',newLimit:5},...extra});
 }
 const ids=state().cards.map(c=>c.id);
+
+test('minimal demo covers new, due, future phases and learned cards in both directions',()=>{
+  const s=state();
+  const fixture=demoFixture(s.settings.intervals,now);
+  s.cards=fixture.cards; s.events=fixture.events;
+  const progress=directionProgress(s,now);
+  for (const direction of ['de-target','target-de']) {
+    assert.equal(progress[studyKey('demo-phases-new',direction)],undefined);
+    for (const phase of [1,3,5,7]) {
+      const id=phase===1 ? 'demo-phases-due' : `demo-phases-phase${phase}`;
+      assert.equal(progress[studyKey(id,direction)].phase,phase);
+    }
+    assert.equal(progress[studyKey('demo-phases-learned',direction)].learned,true);
+  }
+  const plan=dailyPlan(s,'zh',now);
+  assert.equal(plan.due.length,2);
+  assert.equal(plan.fresh.length,1);
+  assert.equal(plan.introduced,0);
+  assert.equal(vocabularyProgress(s,now)['demo-phases-learned'].learned,true);
+});
 
 test('directions have independent progress, direct graduation and reactivation', () => {
   const s=state([event('a',ids[0],'target-de','known'),event('b',ids[0],'de-target','good')]);
