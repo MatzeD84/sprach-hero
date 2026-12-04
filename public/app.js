@@ -1,4 +1,4 @@
-import { createFavoritePractice, renderFavoritesModule } from './favorites.js?v=c566d6e0ec5371e5';
+import { createFavoritePractice, renderFavoritesModule } from './favorites.js?v=f3e6b7799569f664';
 import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
 import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
 import { renderDashboardHero } from "./dashboard-hero.js?v=e8a9b0c0f36fc1b0";
@@ -12,7 +12,7 @@ import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=c81f4e12f25b7955";
-import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=3e16878486e18f81";
+import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=b1ffb9e13d3f463a";
 import { createExcelUI } from "./excel-ui.js?v=759d1b2b78740585";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=71787eba3efe93bb";
@@ -25,7 +25,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=d7fdb9811a321b9d";
-import { createCollection } from "./collection.js?v=4d221e41da502dbf";
+import { createCollection } from "./collection.js?v=a3f65529378ea692";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,

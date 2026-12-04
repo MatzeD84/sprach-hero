@@ -2,7 +2,7 @@ import { directionProgress, selectedDirections, studyKey } from "./directions.js
 import { cardMatches, difficultCards, searchText } from "./insights.js?v=7c1b1a520d919b0a";
 import { matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
 import { pendingRetryIds } from "./session.js?v=d7fdb9811a321b9d";
-import { closeIcon, icon } from "./icons.js?v=3e16878486e18f81";
+import { closeIcon, icon } from "./icons.js?v=b1ffb9e13d3f463a";
 import {
   categoryLabel,
   categoryOptionLabel,

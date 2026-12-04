@@ -1,4 +1,4 @@
-import { icon, closeIcon, audioIcon } from './icons.js?v=3e16878486e18f81';
+import { icon, closeIcon, audioIcon } from './icons.js?v=b1ffb9e13d3f463a';
 import { shuffled } from './session.js?v=d7fdb9811a321b9d';
 import { renderStudyContent } from './study-content.js?v=cd35d4950caf7c25';
 
