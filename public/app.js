@@ -23,7 +23,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=613a0befde4eb279";
-import { createCollection } from "./collection.js?v=c1cc7496f941428f";
+import { createCollection } from "./collection.js?v=781050d4acd05668";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
@@ -353,7 +353,7 @@ async function performReset(dialog, expected, type, cardIds) {
 function resetCategory(path) {
   const expected=storage.data, lang=activeLanguage();
   const matching=include=>expected.cards.filter(c=>c.lang===lang && (c.category===path || include && c.category.startsWith(path+"::")));
-  const dialog=cardDialog(`<form><div class="section-heading"><h2>Kategorie zurücksetzen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(categoryLabel(path))}</b> · ${languageName()}</p><label class="check-label"><input type="checkbox" name="children" checked>Unterkategorien einbeziehen</label><p data-reset-count aria-live="polite"></p><p>Karten bleiben erhalten und beginnen wieder als „Neu“. Bisherige Statistiken bleiben erhalten. Eine betroffene offene Lernrunde wird verworfen.</p><p class="form-error" role="alert"></p><div class="button-group"><button class="secondary" type="button" data-cancel>Abbrechen</button><button class="primary" data-reset-confirm>Auf Neu zurücksetzen</button></div></form>`);
+  const dialog=cardDialog(`<form><div class="section-heading"><h2>Kategorie zurücksetzen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(categoryLabel(path))}</b> · ${languageName()}</p><label class="check-label"><input type="checkbox" name="children" checked>Unterkategorien einbeziehen</label><p data-reset-count aria-live="polite"></p><p>Karten bleiben erhalten und beginnen wieder als „Neu“. Bisherige Statistiken bleiben erhalten. Eine betroffene offene Lernrunde wird verworfen.</p><p class="form-error" role="alert"></p><div class="button-group"><button class="primary" data-reset-confirm>Auf Neu zurücksetzen</button></div></form>`);
   const form=dialog.querySelector("form");
   const update=()=>{ const count=matching(form.elements.children.checked).length; dialog.querySelector("[data-reset-count]").textContent=`${count} Karten betroffen`; dialog.querySelector("[data-reset-confirm]").disabled=!count; };
   form.elements.children.onchange=update; update();
@@ -361,15 +361,15 @@ function resetCategory(path) {
 }
 function resetStatisticsDialog() {
   const expected=storage.data;
-  const dialog=cardDialog(`<form><div class="section-heading"><h2>Statistiken zurücksetzen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>Die bisherigen Lernaktivitäten, Serien und Bewertungsquoten beider Sprachen werden in den Auswertungen ausgeblendet. Phasen, gelernte Karten und Wiederholungstermine bleiben erhalten. Deshalb zeigen Phasenverteilung und Terminvorschau weiterhin deinen aktuellen Lernstand.</p><p class="form-error" role="alert"></p><div class="button-group"><button class="secondary" type="button" data-cancel>Abbrechen</button><button class="primary">Statistiken zurücksetzen</button></div></form>`);
+  const dialog=cardDialog(`<form><div class="section-heading"><h2>Statistiken zurücksetzen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>Die bisherigen Lernaktivitäten, Serien und Bewertungsquoten beider Sprachen werden in den Auswertungen ausgeblendet. Phasen, gelernte Karten und Wiederholungstermine bleiben erhalten. Deshalb zeigen Phasenverteilung und Terminvorschau weiterhin deinen aktuellen Lernstand.</p><p class="form-error" role="alert"></p><div class="button-group"><button class="primary">Statistiken zurücksetzen</button></div></form>`);
   dialog.querySelector("form").onsubmit=e=>{e.preventDefault();performReset(dialog,expected,"statistics",null);};
 }
 function resetAllDialog() {
   const expected=storage.data;
-  const dialog=cardDialog(`<div class="section-heading"><h2>Gesamten Lernstand zurücksetzen?</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${expected.cards.length} Karten in beiden Sprachen</b> werden wieder neu. Statistiken und offene Lernrunden werden zurückgesetzt. Deine Karten und Kategorien bleiben erhalten.</p><p>Die bisherigen Bewertungen werden als Historie aufbewahrt, beeinflussen den neuen Lernstand aber nicht mehr. Es gibt keine Rücknahme-Schaltfläche für diese Aktion.</p><div class="button-group"><button class="secondary" data-cancel>Abbrechen</button><button class="primary" data-reset-next>Weiter zur Bestätigung</button></div>`);
+  const dialog=cardDialog(`<div class="section-heading"><h2>Gesamten Lernstand zurücksetzen?</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${expected.cards.length} Karten in beiden Sprachen</b> werden wieder neu. Statistiken und offene Lernrunden werden zurückgesetzt. Deine Karten und Kategorien bleiben erhalten.</p><p>Die bisherigen Bewertungen werden als Historie aufbewahrt, beeinflussen den neuen Lernstand aber nicht mehr. Es gibt keine Rücknahme-Schaltfläche für diese Aktion.</p><div class="button-group"><button class="primary" data-reset-next>Weiter zur Bestätigung</button></div>`);
   dialog.querySelector("[data-reset-next]").onclick=()=>{
     dialog.close();
-    const confirm=cardDialog(`<form><div class="section-heading"><h2>Zurücksetzen endgültig bestätigen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>Gib <b>NEUSTART</b> ein, um Lernstand und Statistiken beider Sprachen zurückzusetzen.</p><label>Bestätigung<input name="confirmation" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p class="form-error" role="alert"></p><div class="button-group"><button class="secondary" type="button" data-cancel>Abbrechen</button><button class="primary" data-reset-confirm disabled>Jetzt vollständig zurücksetzen</button></div></form>`);
+    const confirm=cardDialog(`<form><div class="section-heading"><h2>Zurücksetzen endgültig bestätigen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>Gib <b>NEUSTART</b> ein, um Lernstand und Statistiken beider Sprachen zurückzusetzen.</p><label>Bestätigung<input name="confirmation" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p class="form-error" role="alert"></p><div class="button-group"><button class="primary" data-reset-confirm disabled>Jetzt vollständig zurücksetzen</button></div></form>`);
     const form=confirm.querySelector("form"), button=confirm.querySelector("[data-reset-confirm]");
     form.elements.confirmation.oninput=()=>button.disabled=form.elements.confirmation.value.trim().toUpperCase()!=="NEUSTART";
     form.onsubmit=e=>{e.preventDefault();if(!button.disabled)performReset(confirm,expected,"learning",null);};
@@ -642,7 +642,7 @@ async function importData(e) {
     const incoming = JSON.parse(await file.text());
     const before = storage.data, preview = planBackup(before,incoming), c=preview.counts;
     const confirmed = await new Promise(resolve=>{
-      const dialog=cardDialog(`<h2>Sicherung wiederherstellen</h2><p>${c.added} neue Karten · ${c.changed} geänderte Karten · ${c.events} zusätzliche Lernereignisse</p><p>${c.retractions} zusätzliche Rücknahmen · ${c.imports} Importprotokolle · ${c.categories} Kategorieanordnungen · ${c.resets} Rücksetzungen · ${c.settings ? "neuere Einstellungen" : "Einstellungen bleiben erhalten"}</p><p>Vorhandene Karten bleiben erhalten. Geänderte Karten mit derselben ID werden aus der Sicherung übernommen. Die offene Lernrunde gehört nur zu diesem Gerät und ist kein Bestandteil der Sicherung.</p><div class="button-group"><button class="primary" data-restore>Zusammenführen</button><button class="secondary" data-cancel>Abbrechen</button></div>`);
+      const dialog=cardDialog(`<div class="section-heading"><h2>Sicherung wiederherstellen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>${c.added} neue Karten · ${c.changed} geänderte Karten · ${c.events} zusätzliche Lernereignisse</p><p>${c.retractions} zusätzliche Rücknahmen · ${c.imports} Importprotokolle · ${c.categories} Kategorieanordnungen · ${c.resets} Rücksetzungen · ${c.settings ? "neuere Einstellungen" : "Einstellungen bleiben erhalten"}</p><p>Vorhandene Karten bleiben erhalten. Geänderte Karten mit derselben ID werden aus der Sicherung übernommen. Die offene Lernrunde gehört nur zu diesem Gerät und ist kein Bestandteil der Sicherung.</p><div class="button-group"><button class="primary" data-restore>Zusammenführen</button></div>`);
       dialog.addEventListener("close",()=>resolve(dialog.returnValue==="restore"));
       dialog.querySelector("[data-restore]").onclick=()=>dialog.close("restore");
     });
@@ -732,7 +732,7 @@ function moveCard(id) {
 function deleteCard(id) {
   const card = data.cards.find((c) => c.id === id);
   const dialog = cardDialog(
-    `<form><div class="section-heading"><h2>Karte löschen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(card.word)}</b> · ${esc(card.meaning)}</p><p class="muted">Die Karte und ihre bisherigen Bewertungen werden gelöscht.</p><div class="button-group"><button type="button" class="secondary" data-cancel>Abbrechen</button><button class="primary delete-confirm">Karte löschen</button></div></form>`,
+    `<form><div class="section-heading"><h2>Karte löschen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(card.word)}</b> · ${esc(card.meaning)}</p><p class="muted">Die Karte und ihre bisherigen Bewertungen werden gelöscht.</p><div class="button-group"><button class="primary delete-confirm">Karte löschen</button></div></form>`,
   );
   dialog.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
