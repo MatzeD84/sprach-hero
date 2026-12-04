@@ -1,14 +1,14 @@
-const VERSION = "sprach-hero-cbeb4a178285ea3b";
+const VERSION = "sprach-hero-0c5af21b8961edd6";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=d8d51b59628d666a",
+  "/app.js?v=a9e05447945371f3",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=70423441968b9868",
   "/backup.js?v=65aa8e1a232874b2",
   "/categories.js?v=8bc41ca2947029ef",
   "/collection.js?v=c1cc7496f941428f",
-  "/dashboard-hero.js?v=b627eb702fbed118",
+  "/dashboard-hero.js?v=e8a9b0c0f36fc1b0",
   "/data.js?v=8bf2f6992f138f35",
   "/directions.js?v=37d3e4bc82b93ccb",
   "/excel-core.js?v=308679e0d1ada560",
