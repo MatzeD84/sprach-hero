@@ -11,7 +11,7 @@ import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=c81f4e12f25b7955";
-import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=f25542c19a1d0ac9";
+import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=36e14b333dc6e667";
 import { createExcelUI } from "./excel-ui.js?v=1433a95ed3d48d9b";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=bbcaddceef071a4e";
@@ -23,7 +23,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=613a0befde4eb279";
-import { createCollection } from "./collection.js?v=de6c140672e41948";
+import { createCollection } from "./collection.js?v=2c7ac4bf7c28f316";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,

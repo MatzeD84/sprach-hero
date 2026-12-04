@@ -30,3 +30,6 @@ their detailed Thin artwork. The three matching sync-lined variants remain.
 
 Category learning uses https://iconmonstr.com/rocket-13-svg/ (explicit user choice),
 including the corresponding action in the category menu.
+
+Category disclosure: angel-right-circle-thin (collapsed) and
+angel-down-circle-thin (expanded), with a 44 by 44 pixel touch target.

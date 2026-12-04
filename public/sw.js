@@ -1,13 +1,13 @@
-const VERSION = "sprach-hero-5f52f91b8f6d5d17";
+const VERSION = "sprach-hero-494ba282c952a870";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=3c3ed11f89263fe4",
+  "/app.js?v=99c147b41a1db9b5",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=70423441968b9868",
   "/backup.js?v=65aa8e1a232874b2",
   "/categories.js?v=8bc41ca2947029ef",
-  "/collection.js?v=de6c140672e41948",
+  "/collection.js?v=2c7ac4bf7c28f316",
   "/dashboard-hero.js?v=e8a9b0c0f36fc1b0",
   "/data.js?v=8bf2f6992f138f35",
   "/directions.js?v=37d3e4bc82b93ccb",
@@ -22,7 +22,7 @@ const ASSETS = [
   "/icon-512.png",
   "/icon-maskable-512.png",
   "/icon.svg",
-  "/icons.js?v=f25542c19a1d0ac9",
+  "/icons.js?v=36e14b333dc6e667",
   "/import-history.js?v=3387f24037ec3c42",
   "/index.html",
   "/insights.js?v=7c1b1a520d919b0a",
@@ -39,7 +39,7 @@ const ASSETS = [
   "/state.js?v=0b7dd7916ed9ac39",
   "/storage.js?v=bbcaddceef071a4e",
   "/study-content.js?v=cd35d4950caf7c25",
-  "/style.css?v=06fccdfe34a9e0dd",
+  "/style.css?v=5f6d3673d82798b0",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
 self.addEventListener("install", event => {
