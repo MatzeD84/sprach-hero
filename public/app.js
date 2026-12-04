@@ -468,7 +468,7 @@ function bind() {
   if ($("#reset-statistics")) $("#reset-statistics").onclick=()=>resetStatisticsDialog();
   document.querySelectorAll("[data-resume]").forEach(b=>b.onclick=resumeRound);
   document.querySelectorAll("[data-discard-round]").forEach(b=>b.onclick=()=>{
-    const d=cardDialog('<h2>Lernrunde verwerfen?</h2><p>Gespeicherte Bewertungen bleiben erhalten. Nur die Reihenfolge der offenen Runde wird verworfen.</p><div class="button-group"><button class="primary" data-discard>Verwerfen</button><button class="secondary" data-cancel>Abbrechen</button></div>');
+    const d=cardDialog(`<div class="section-heading"><h2>Lernrunde verwerfen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p>Gespeicherte Bewertungen bleiben erhalten. Nur die Reihenfolge der offenen Runde wird verworfen.</p><div class="button-group"><button class="primary" data-discard>Verwerfen</button></div>`);
     d.querySelector("[data-discard]").onclick=async()=>{ await storage.saveRound(activeLanguage(),null); d.close(); render(); };
   });
   document.querySelectorAll("[data-edit-card]").forEach(b=>b.onclick=()=>addCard(b.dataset.editCard));

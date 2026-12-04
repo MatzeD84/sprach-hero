@@ -1,8 +1,8 @@
-const VERSION = "sprach-hero-0ca718d7b6e99c9a";
+const VERSION = "sprach-hero-d264a6ea4539370d";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=2e60bc0ac2d5900e",
+  "/app.js?v=9f5cd9d27298b168",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=70423441968b9868",
   "/backup.js?v=65aa8e1a232874b2",
