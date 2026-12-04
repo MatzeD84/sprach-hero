@@ -3020,3 +3020,37 @@ input, select, textarea { font-size: max(1rem, 16px); }
 }
 .difficult-practice .ui-icon { width: 22px; height: 22px; }
 @media (max-width: 480px) { .difficult-practice { width: 100%; } }
+
+/* Keep pronunciation controls separate from the vocabulary's visual centre. */
+.compact-study .question-line:has(.audio-button),
+.compact-study .answer-line:has(.audio-button) {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+}
+.compact-study .question-line:has(.audio-button) .flash-word,
+.compact-study .answer-line:has(.audio-button) h2 { grid-column: 2; }
+.compact-study .question-line > .audio-button,
+.compact-study .answer-line > .audio-button { grid-column: 3; }
+.compact-study .audio-button {
+  background: transparent;
+  color: #62765b;
+  padding: 12px;
+}
+.compact-study .audio-button .ui-icon { width: 20px; height: 20px; }
+.compact-study .audio-button:hover { background: #e9efe3; }
+.compact-study .pinyin-toggle {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 10px;
+  background: transparent;
+  color: #62765b;
+  font-size: .75rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: #b7c1af;
+  text-underline-offset: 4px;
+  border-radius: 6px;
+}
+.compact-study .pinyin-toggle:hover { color: var(--green); background: #eef1e8; }

@@ -5,7 +5,7 @@ export function renderStudyContent({ card: c, reverse, revealed, hidePinyin, pin
   const chinese = c.lang === "zh";
   const showPinyin = reverse || !hidePinyin || pinyinShown;
   const toggle = chinese && !reverse && hidePinyin && (c.pinyin || (revealed && c.examplePinyin))
-    ? `<button class="pinyin-toggle secondary" id="pinyin-toggle" aria-expanded="${showPinyin}">${showPinyin ? "Pinyin verbergen" : "Pinyin anzeigen"}</button>` : "";
+    ? `<button class="pinyin-toggle" id="pinyin-toggle" aria-expanded="${showPinyin}">${showPinyin ? "Pinyin verbergen" : "Pinyin anzeigen"}</button>` : "";
   const wordPinyin = chinese && c.pinyin && showPinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.pinyin)}</p>` : "";
   return `<div class="study-content">
     <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
