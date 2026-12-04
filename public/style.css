@@ -1581,11 +1581,16 @@ body.studying {
   white-space: nowrap;
 }
 .chevron {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  font-size: 1.6rem;
+  font-size: 0;
   line-height: 1;
   transform: rotate(0deg);
+  transform-origin: center;
   color: #7c8e70;
   font-weight: 400;
 }
@@ -2999,7 +3004,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .ui-icon { display: inline-block; width: 20px; height: 20px; flex-shrink: 0; vertical-align: middle; }
 .nav-item .ui-icon { width: 22px; height: 22px; }
 .stat-icon .ui-icon { width: 24px; height: 24px; }
-.chevron .ui-icon { width: 16px; height: 16px; }
+.chevron .ui-icon { display: block; width: 16px; height: 16px; }
 .undo-rating .ui-icon { width: 14px; height: 14px; margin-right: 4px; }
 .collection-add .ui-icon { width: 16px; height: 16px; margin-right: 6px; }
 .category-menu > button > .ui-icon { margin-right: 12px; }
