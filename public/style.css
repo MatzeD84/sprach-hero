@@ -780,21 +780,29 @@ label select {
   display: grid;
   gap: 8px;
   padding: 17px 6px;
-  background: #f1e4dc;
+  background: #9c543e;
   border-radius: 9px;
-  color: #8c5e45;
+  color: #fffaf3;
 }
-.ratings button:nth-child(2) {
-  background: #eeeccf;
-  color: #7b753c;
+.ratings button[data-rate="hard"] {
+  background: #c5ac57;
+  color: #302b17;
 }
-.ratings button:nth-child(3) {
-  background: #dfead8;
-  color: #3b6336;
+.ratings button[data-rate="good"] {
+  background: var(--green);
+  color: #fffaf3;
 }
 .ratings button[data-rate="known"] {
-  background: #dce8e7;
-  color: #285653;
+  background: #365e70;
+  color: #fffaf3;
+}
+@media (hover: hover) {
+  .ratings button:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+.ratings button:active:not(:disabled) {
+  filter: brightness(0.94);
 }
 @media (max-width: 480px) and (min-height: 500px) {
   .compact-study .ratings {
