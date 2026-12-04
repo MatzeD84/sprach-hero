@@ -1,5 +1,6 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createCollection, categoryVocabulary } from './public/collection.js';
 import {
   categoryTree,
   relocate,
@@ -21,6 +22,29 @@ const cards = [
   { id: "c", category: "Alltag::Begrüßung" },
   { id: "d", category: "Alltag::Begrüßung" },
 ];
+
+const vocabulary = [
+  {id:'root',lang:'zh',category:'Alltag',word:'水',meaning:'Wasser',pinyin:'shuǐ'},
+  {id:'child',lang:'zh',category:'Alltag::Essen',word:'茶',meaning:'Tee',pinyin:'chá'},
+  {id:'deep',lang:'zh',category:'Alltag::Essen::Obst',word:'苹果',meaning:'Apfel'},
+  {id:'other',lang:'zh',category:'Alltagsfragen',word:'你好',meaning:'Hallo'},
+];
+test('category vocabulary includes descendants with explicit direct-only scope and search',()=>{
+  assert.deepEqual(categoryVocabulary(vocabulary,'Alltag').map(c=>c.id),['root','child','deep']);
+  assert.deepEqual(categoryVocabulary(vocabulary,'Alltag',{includeChildren:false}).map(c=>c.id),['root']);
+  assert.deepEqual(categoryVocabulary(vocabulary,'Alltag',{query:'cha'}).map(c=>c.id),['child']);
+  assert.deepEqual(categoryVocabulary(vocabulary,'Alltag',{query:'Obst'}).map(c=>c.id),['deep']);
+  assert.equal(categoryVocabulary(vocabulary,'Leer').length,0);
+});
+test('collection tree renders only categories, with separate expand and vocabulary controls',()=>{
+  const ui=createCollection({cards:vocabulary,events:[],state:{},search:'Tee',progress:{},languageName:()=> 'Chinesisch'});
+  const html=ui.render();
+  assert.ok(html.includes('data-toggle="Alltag"'));
+  assert.ok(html.includes('data-open-category="Alltag::Essen"'));
+  assert.ok(!html.includes('class="category-word"'));
+  assert.ok(!html.includes('lang="zh"'));
+  assert.ok(!html.includes('data-toggle="Alltag::Essen::Obst"'));
+});
 test("learned cards with no due date are excluded from due counts", () => {
   const tree = categoryTree(
     [{ id: "x", category: "Test" }],

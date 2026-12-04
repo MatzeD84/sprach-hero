@@ -26,8 +26,15 @@ const esc = (value) =>
   );
 const icons = Object.fromEntries(['learn','reset','edit','delete','more','grip'].map(name=>[name,icon(name)]));
 icons.move = icon('cards');
+
+export function categoryVocabulary(cards, path, { includeChildren = true, query = '' } = {}) {
+  return cards.filter(c => (includeChildren ? within(c.category, path) : c.category === path) && cardMatches(c, query))
+    .sort((a,b) => a.category.localeCompare(b.category, 'de', {numeric:true}) ||
+      a.meaning.localeCompare(b.meaning, 'de', {numeric:true}) || a.id.localeCompare(b.id));
+}
 export function createCollection(ctx) {
   const expanded = new Set();
+  let vocabularyDialog = null;
   let touch = null,
     statusFilter = "all",
     progressSnapshot = {},
@@ -42,7 +49,7 @@ export function createCollection(ctx) {
     });
     ctx.render();
   };
-  function wordRow(c) {
+  function wordRow(c, showCategory = false) {
     const status = learningStatus(
       progressSnapshot[c.id],
       (progressSnapshot[c.id]?.retry ?? retrySnapshot.has(c.id)),
@@ -60,7 +67,7 @@ export function createCollection(ctx) {
       const target=c.lang === "zh" ? "ZH" : "EN";
       return `<span class="direction-badge ${status}" title="${chosenToday.has(c.id) && chosenToday.get(c.id)!==direction ? "Gegenrichtung heute ausgeblendet" : "Eigener Lernstand"}">${direction === "target-de" ? target+" \u2192 DE" : "DE \u2192 "+target} \u00b7 ${names[status]}</span>`;
     }).join("") : "";
-    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span><span class="${status === "new" || status === "learned" ? "new-badge" : "practiced-label"}">${directionBadges ? `<span class="direction-states">${directionBadges}</span>` : label}</span><button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
+    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}</b>${showCategory ? `<small class="word-category">${esc(categoryLabel(c.category))}</small>` : ""}${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span><span class="${status === "new" || status === "learned" ? "new-badge" : "practiced-label"}">${directionBadges ? `<span class="direction-states">${directionBadges}</span>` : label}</span><button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
   }
   function render() {
     progressSnapshot = ctx.progress;
@@ -93,14 +100,12 @@ export function createCollection(ctx) {
             return "";
           const open =
             !!search || statusFilter !== "all" || expanded.has(n.path);
-          const words = visibleCards.filter(
-            (c) => c.category === n.path && (!search || matches(c)),
-          );
-          return `<div class="category-branch"><div class="category-row" data-category="${esc(n.path)}" style="--depth:${Math.min(depth, 3)}"><div class="category-name"><button class="drag-handle" draggable="false" data-drag="${esc(n.path)}" aria-label="${esc(n.name)} verschieben" title="Ziehen zum Verschieben">${icons.grip}</button><button class="category-toggle" data-toggle="${esc(n.path)}" aria-expanded="${open}" aria-label="${esc(n.name)} ${open ? "zuklappen" : "aufklappen"}"><span class="chevron ${open ? "open" : ""}" aria-hidden="true">${icon("right")}</span><span class="category-title" title="${esc(categoryLabel(n.path))}">${esc(n.name)}</span></button></div><div class="category-counts"><span class="category-total" aria-label="${n.total} Karten insgesamt">${n.total}</span><span class="category-new ${n.fresh === 0 ? "is-zero" : ""}" aria-label="${n.fresh} neue Karten">${n.fresh}</span><span class="category-due ${n.due === 0 ? "is-zero" : ""}" aria-label="${n.due} heute fällige Wiederholungen">${n.due}</span></div><div class="category-actions"><button class="category-icon category-learn" data-learn-category="${esc(n.path)}" aria-label="${esc(n.name)} lernen" title="Kategorie lernen">${icons.learn}</button>${["edit"].map((action) => `<button class="category-icon desktop-action ${action === "delete" ? "danger" : ""}" data-action="${action}" data-path="${esc(n.path)}" aria-label="${esc(n.name)} ${action === "edit" ? "bearbeiten" : action === "move" ? "verschieben" : "löschen"}" title="${action === "edit" ? "Bearbeiten" : action === "move" ? "Verschieben" : "Löschen"}">${icons[action]}</button>`).join("")}<button class="category-icon more-action" data-action="menu" data-path="${esc(n.path)}" aria-label="Aktionen für ${esc(n.name)}">${icons.more}</button></div></div>${open ? `${n.children.length ? branch(n.children, depth + 1) : ""}${words.length ? `<div class="category-words" style="--depth:${Math.min(depth, 3)}">${words.map(wordRow).join("")}</div>` : !n.children.length ? '<p class="category-empty">Noch keine Karten.</p>' : ""}` : ""}</div>`;
+          return `<div class="category-branch"><div class="category-row" data-category="${esc(n.path)}" style="--depth:${Math.min(depth, 3)}"><div class="category-name"><button class="drag-handle" draggable="false" data-drag="${esc(n.path)}" aria-label="${esc(n.name)} verschieben" title="Ziehen zum Verschieben">${icons.grip}</button>${n.children.length ? `<button class="category-expand" data-toggle="${esc(n.path)}" aria-expanded="${open}" aria-label="${esc(n.name)} ${open ? "zuklappen" : "aufklappen"}"><span class="chevron ${open ? "open" : ""}" aria-hidden="true">${icon("right")}</span></button>` : `<span class="category-expand-placeholder" aria-hidden="true"></span>`}<button class="category-toggle" data-open-category="${esc(n.path)}" aria-label="Vokabeln in ${esc(categoryLabel(n.path))} anzeigen"><span class="category-title" title="${esc(categoryLabel(n.path))}">${esc(n.name)}</span></button></div><div class="category-counts"><span class="category-total" aria-label="${n.total} Karten insgesamt">${n.total}</span><span class="category-new ${n.fresh === 0 ? "is-zero" : ""}" aria-label="${n.fresh} neue Karten">${n.fresh}</span><span class="category-due ${n.due === 0 ? "is-zero" : ""}" aria-label="${n.due} heute fällige Wiederholungen">${n.due}</span></div><div class="category-actions"><button class="category-icon category-learn" data-learn-category="${esc(n.path)}" aria-label="${esc(n.name)} lernen" title="Kategorie lernen">${icons.learn}</button>${["edit"].map((action) => `<button class="category-icon desktop-action ${action === "delete" ? "danger" : ""}" data-action="${action}" data-path="${esc(n.path)}" aria-label="${esc(n.name)} ${action === "edit" ? "bearbeiten" : action === "move" ? "verschieben" : "löschen"}" title="${action === "edit" ? "Bearbeiten" : action === "move" ? "Verschieben" : "Löschen"}">${icons[action]}</button>`).join("")}<button class="category-icon more-action" data-action="menu" data-path="${esc(n.path)}" aria-label="Aktionen für ${esc(n.name)}">${icons.more}</button></div></div>${open && n.children.length ? branch(n.children, depth + 1) : ""}</div>`;
         })
         .join("");
     }
     const rows = branch(tree);
+    vocabularyDialog?.refresh();
     const fresh = ctx.cards.filter(
       (c) => !ctx.events.some((e) => e.cardId === c.id) || progressSnapshot[c.id]?.newDirections > 0,
     ).length;
@@ -119,6 +124,36 @@ export function createCollection(ctx) {
       .join(
         "",
       )}</select><select id="category-sort" aria-label="Kategorien sortieren"><option value="alpha" ${ctx.state.sort !== "manual" ? "selected" : ""}>Alphabetisch</option><option value="manual" ${ctx.state.sort === "manual" ? "selected" : ""}>Eigene Reihenfolge</option></select></div><p class="collection-filter-count">${visibleCards.filter(matches).length} von ${ctx.cards.length} Karten${statusFilter !== "all" ? " im gewählten Lernstatus" : ""}</p><section class="category-table" aria-label="Kategorien"><div class="category-columns"><span>Kategorie</span><span>${statusFilter === "all" ? "Gesamt" : "Treffer"}</span><span>Neu</span><span>Fällig</span><span class="actions-heading">Aktionen</span></div><div class="root-drop" data-root-drop>Auf oberste Ebene verschieben</div>${rows || `<div class="empty">${search || statusFilter !== "all" ? "Keine passenden Karten." : "Noch keine Kategorien. Lege deine erste Kategorie an."}</div>`}</section><p class="collection-hint">„Neu“ = noch nicht geübt oder zurückgesetzt. „In Übung“ = begonnen, noch nicht gelernt, einschließlich fälliger Karten. Unterkategorien werden mitgezählt.</p>`;
+  }
+  function openVocabulary(path) {
+    vocabularyDialog?.element.close();
+    const hasChildren = paths().some(p => p !== path && within(p, path));
+    const d = dialog(`<div class="section-heading"><h2>${esc(categoryLabel(path))}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="vocabulary-tools"><label>Vokabeln suchen<input type="search" data-vocabulary-search placeholder="Wort, Bedeutung oder Pinyin" autocomplete="off"></label><label>Lernstatus<select data-vocabulary-status>${[['all','Alle Karten'],['new','Neu'],['learning','In Übung'],['due','Fällig'],['learned','Gelernt'],['difficult','Schwierig']].map(([value,label])=>`<option value="${value}" ${value === statusFilter ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>${hasChildren ? '<label class="check-label vocabulary-children"><input type="checkbox" data-vocabulary-children checked>Unterkategorien einbeziehen</label>' : ''}<p class="muted vocabulary-count" data-vocabulary-count aria-live="polite"></p><div class="vocabulary-list" data-vocabulary-list></div><button type="button" class="secondary vocabulary-more" data-vocabulary-more hidden>Weitere Karten anzeigen</button>`);
+    d.classList.add('vocabulary-dialog');
+    d.setAttribute('aria-label', `Vokabeln: ${categoryLabel(path)}`);
+    let shown = 50;
+    const list = d.querySelector('[data-vocabulary-list]');
+    const more = d.querySelector('[data-vocabulary-more]');
+    function refresh() {
+      if (!d.open) return;
+      const includeChildren = d.querySelector('[data-vocabulary-children]')?.checked ?? true;
+      const query = d.querySelector('[data-vocabulary-search]').value;
+      const filter = d.querySelector('[data-vocabulary-status]').value;
+      const all = categoryVocabulary(ctx.cards, path, {includeChildren});
+      const cards = categoryVocabulary(ctx.cards, path, {includeChildren,query}).filter(c=>matchesFilter(c,filter));
+      d.querySelector('[data-vocabulary-count]').textContent = `${cards.length} von ${all.length} Karten${hasChildren && includeChildren ? ' · einschließlich Unterkategorien' : ''}`;
+      list.innerHTML = cards.length ? cards.slice(0,shown).map(c=>wordRow(c,hasChildren && includeChildren)).join('') : '<p class="empty">Keine passenden Karten in dieser Kategorie.</p>';
+      more.hidden = cards.length <= shown;
+      list.querySelectorAll('[data-card-menu]').forEach(b=> { b.onclick=()=>ctx.cardMenu(b.dataset.cardMenu); });
+    }
+    d.querySelector('[data-vocabulary-search]').oninput=()=>{ shown=50; refresh(); };
+    d.querySelector('[data-vocabulary-status]').onchange=()=>{ shown=50; refresh(); };
+    const children=d.querySelector('[data-vocabulary-children]');
+    if (children) children.onchange=()=>{ shown=50; refresh(); };
+    more.onclick=()=>{ shown+=50; refresh(); };
+    vocabularyDialog={element:d,refresh};
+    d.addEventListener('close',()=>{ if (vocabularyDialog?.element===d) vocabularyDialog=null; });
+    refresh();
   }
   function dialog(content) {
     const d = document.createElement("dialog");
@@ -269,6 +304,7 @@ export function createCollection(ctx) {
     }
   }
   function bind() {
+    document.querySelectorAll("[data-open-category]").forEach(b=> { b.onclick=()=>openVocabulary(b.dataset.openCategory); });
     document
       .querySelector("#learning-status")
       ?.addEventListener("change", (e) => {

@@ -3054,3 +3054,38 @@ input, select, textarea { font-size: max(1rem, 16px); }
   border-radius: 6px;
 }
 .compact-study .pinyin-toggle:hover { color: var(--green); background: #eef1e8; }
+
+/* Category tree and its separate vocabulary browser. */
+.category-expand, .category-expand-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  height: 44px;
+  padding: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+.category-expand:hover { background: #e9efe3; }
+.category-name .category-toggle { padding-left: 0; }
+.vocabulary-dialog { width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow-y: auto; }
+.vocabulary-dialog .section-heading { align-items: flex-start; gap: 16px; }
+.vocabulary-dialog h2 { overflow-wrap: anywhere; min-width: 0; }
+.vocabulary-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, .4fr); gap: 16px; margin: 20px 0 12px; }
+.vocabulary-tools label { display: grid; gap: 8px; margin: 0; font-size: .85rem; }
+.vocabulary-tools input, .vocabulary-tools select { width: 100%; min-width: 0; }
+.vocabulary-children { margin: 12px 0; }
+.vocabulary-count { font-size: .8rem; }
+.vocabulary-list .category-word { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto 36px; }
+.word-category { display: block; color: var(--muted); font-size: .7rem; margin-top: 5px; overflow-wrap: anywhere; }
+.vocabulary-more { margin-top: 16px; }
+@media (max-width: 760px) {
+  .vocabulary-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+  .vocabulary-dialog .section-heading { position: sticky; top: -20px; padding: 12px 0; background: #fafbf6; z-index: 1; }
+  .vocabulary-tools { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 8px; }
+  .vocabulary-list .category-word { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 32px; }
+  .vocabulary-list .category-word > span:nth-of-type(2) { grid-column: 1 / 3; grid-row: 2; justify-self: start; }
+  .vocabulary-list .category-word > .category-icon { grid-column: 3; grid-row: 1 / 3; }
+  .vocabulary-list .category-word:has(.direction-states) { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 32px; }
+}
