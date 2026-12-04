@@ -11,7 +11,7 @@ import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=c81f4e12f25b7955";
-import { closeIcon, syncIcon } from "./icons.js?v=d9e5406db2c4e211";
+import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=0ab532e7b3e7690f";
 import { createExcelUI } from "./excel-ui.js?v=1433a95ed3d48d9b";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=bbcaddceef071a4e";
@@ -23,7 +23,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=613a0befde4eb279";
-import { createCollection } from "./collection.js?v=e416169ef52f1339";
+import { createCollection } from "./collection.js?v=5af19ce759a5bd25";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
@@ -66,8 +66,7 @@ function updateSpeechStatus() {
   if (status) status.textContent = soundEnabled() && !speaker.available(activeLanguage()) ? "Keine lokale Stimme verfügbar. Bitte eine passende Systemstimme installieren." : "";
 
 }
-const audioIcon = (enabled = true) =>
-  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4Z"/>${enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m15 9 6 6m0-6-6 6"/>'}</svg>`;
+
 function revealCard() {
   if (!session || revealed) return;
   revealed = true;
@@ -197,9 +196,7 @@ function difficultOverview() {
   const items = difficultCards(data, activeLanguage());
   return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><div class="section-heading"><h2 id="difficult-title">Schwierige Karten <small>(${items.length})</small></h2>${items.length ? '<button class="secondary" data-practice-difficult>Gezielt üben</button>' : ""}</div><p class="muted">Mindestens achtmal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu.</p>${items.length ? `<ul class="difficult-list">${items.slice(0,5).map(({card,again})=>`<li><div><b lang="${card.lang}">${esc(card.word)}</b><span>${esc(card.meaning)} · ${card.direction === "de-target" ? "DE → " + (card.lang === "zh" ? "ZH" : "EN") : (card.lang === "zh" ? "ZH" : "EN") + " → DE"} · ${again}× Nochmal</span></div><button class="secondary" data-edit-card="${esc(card.id)}" aria-label="${esc(card.word)} bearbeiten">Bearbeiten</button><button class="secondary" data-practice-card="${esc(card.id)}" data-practice-direction="${card.direction}" aria-label="${esc(card.word)} üben">Üben</button></li>`).join("")}</ul>${items.length>5 ? '<button class="text-button" data-show-difficult>Alle schwierigen Karten ansehen</button>' : ''}` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
 }
-function icon(name) {
-  return { home: "◫", cards: "▤", settings: "⚙", plus: "＋" }[name] || name;
-}
+
 function nav() {
   return `<nav aria-label="Hauptnavigation">${[
     ["home", "Heute"],
@@ -267,7 +264,7 @@ function home(count) {
   const resume = savedRound();
   const p = progress();
   return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit})}
-  <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">◷</span><div><b>${plan.introduced}<small>${plan.newLimit ? ` / ${plan.newLimit}` : ""}</small></b><span>${plan.newLimit ? (plan.goalReached ? "Tagesziel erreicht ✓" : "Neue Karten heute · Tagesziel") : "Neue Karten heute"}</span></div></div><div><span class="stat-icon" aria-hidden="true">▤</span><div><b>${activeCards().length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">✧</span><div><b>${activeCards().filter(c=>p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
+  <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">${icon("clock")}</span><div><b>${plan.introduced}<small>${plan.newLimit ? ` / ${plan.newLimit}` : ""}</small></b><span>${plan.newLimit ? (plan.goalReached ? "Tagesziel erreicht ✓" : "Neue Karten heute · Tagesziel") : "Neue Karten heute"}</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("cards")}</span><div><b>${activeCards().length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("check")}</span><div><b>${activeCards().filter(c=>p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
   ${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
 function collection() {
@@ -446,7 +443,7 @@ function undoRating() {
   return commitLearning({...data,retractedEvents:[...new Set([...(data.retractedEvents || []),result.eventId])]},result.session,true);
 }
 const undoButton = () =>
-  `<button class="undo-rating" id="undo-rating" ${session?.history.length ? "" : "disabled"} aria-label="Letzte Bewertung zurücknehmen">↶ Bewertung zurücknehmen</button>`;
+  `<button class="undo-rating" id="undo-rating" ${session?.history.length ? "" : "disabled"} aria-label="Letzte Bewertung zurücknehmen">${icon("undo")} Bewertung zurücknehmen</button>`;
 function study() {
   const c = data.cards.find((c) => c.id === session.ids[0]);
   if (!c)
@@ -461,7 +458,7 @@ function study() {
       Math.min(currentCardProgress(c.id)?.phase || 0, data.settings.intervals.length - 1)
     ];
   return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel compact-study">
-    <div class="study-top"><div class="study-meta"><span>${esc(categoryLabel(c.category))}</span><span class="study-count">${session.completed} / ${session.initial}${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde pausieren" title="Runde auf diesem Gerät speichern und schließen">${closeIcon}</button></div></div>
+    <div class="study-top"><div class="study-meta"><span>${esc(categoryLabel(c.category))}</span><span class="study-count">${session.completed} / ${session.initial}${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen">${icon("more")}</button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde pausieren" title="Runde auf diesem Gerät speichern und schließen">${closeIcon}</button></div></div>
     <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
     ${renderStudyContent({card:c,reverse,revealed,hidePinyin:data.settings.hidePinyin,pinyinShown,audio})}
     <p class="speech-status" id="speech-status" role="status"></p>
@@ -682,7 +679,7 @@ function cardMenu(id) {
   const card = data.cards.find((c) => c.id === id);
   if (!card) return;
   const dialog = cardDialog(
-    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="category-menu"><button data-card-action="edit">✎ Bearbeiten</button><button data-card-action="move">Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? '<button data-card-action="reset">↻ Wieder lernen</button>' : ""}<button data-card-action="delete" class="danger">Karte löschen</button></div>`,
+    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="category-menu"><button data-card-action="edit">${icon("edit")} Bearbeiten</button><button data-card-action="move">${icon("cards")} Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? `<button data-card-action="reset">${icon("reset")} Wieder lernen</button>` : ""}<button data-card-action="delete" class="danger">${icon("delete")} Karte löschen</button></div>`,
   );
   dialog.querySelectorAll("[data-card-action]").forEach(
     (b) =>

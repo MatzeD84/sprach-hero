@@ -1,0 +1,20 @@
+# Icons
+
+The interface uses iconmonstr Thin SVG artwork by Alexander Kahlkopf.
+Source: https://iconmonstr.com/ — license: https://iconmonstr.com/license/
+
+The selected artwork is embedded in `public/icons.js` as part of this application's
+interface, rather than loaded from a third-party CDN. It is also available offline.
+These assets are subject to the iconmonstr license, not a blanket license for the
+application source. Do not offer the artwork as a standalone icon pack or download.
+The application logo is separate from this icon set.
+
+Source pages (append `-svg/` to each name at https://iconmonstr.com/):
+home-thin, folder-thin, gear-thin, plus-thin, x-mark-thin, sound-thin,
+sound-off-thin, pencil-thin, trash-can-thin, menu-dot-horizontal-thin,
+menu-dot-vertical-thin, play-thin, reload-thin, loop-thin, arrow-left-thin,
+check-mark-thin, warning-thin, clock-thin, arrow-down-thin, arrow-right-thin.
+
+The sync status uses the matching sync-lined, sync-check-lined and
+sync-exclamation-lined icons from iconmonstr. All icons inherit their surrounding
+text color and are hidden from screen readers; controls retain accessible labels.
