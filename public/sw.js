@@ -1,13 +1,13 @@
-const VERSION = "sprach-hero-736982f1fbb02648";
+const VERSION = "sprach-hero-7c827da932632276";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=be617f84be0bba3a",
+  "/app.js?v=d8d51b59628d666a",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=70423441968b9868",
   "/backup.js?v=65aa8e1a232874b2",
   "/categories.js?v=8bc41ca2947029ef",
-  "/collection.js?v=f09aabf74223ec6c",
+  "/collection.js?v=c1cc7496f941428f",
   "/dashboard-hero.js?v=b627eb702fbed118",
   "/data.js?v=8bf2f6992f138f35",
   "/directions.js?v=37d3e4bc82b93ccb",
@@ -21,7 +21,7 @@ const ASSETS = [
   "/icon-512.png",
   "/icon-maskable-512.png",
   "/icon.svg",
-  "/icons.js?v=b6dcef7a4cdd05f0",
+  "/icons.js?v=f25542c19a1d0ac9",
   "/import-history.js?v=3387f24037ec3c42",
   "/index.html",
   "/insights.js?v=7c1b1a520d919b0a",

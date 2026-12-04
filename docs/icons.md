@@ -27,3 +27,6 @@ Delete: trash-can-lined. Close: x-mark-lined. More: menu-dot-horizontal-lined.
 Category disclosure: caret-right-lined. The drag grip combines two
 menu-dot-vertical-lined shapes into six dots. Audio and the settings gear retain
 their detailed Thin artwork. The three matching sync-lined variants remain.
+
+Category learning uses https://iconmonstr.com/rocket-13-svg/ (explicit user choice),
+including the corresponding action in the category menu.
