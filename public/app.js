@@ -1,5 +1,5 @@
 import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
-import { renderStudyContent } from "./study-content.js?v=e5b0795e571a373e";
+import { renderStudyContent } from "./study-content.js?v=fc50724573a7a49a";
 import { renderDashboardHero } from "./dashboard-hero.js?v=e8a9b0c0f36fc1b0";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=38916ff527d1c20b";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";

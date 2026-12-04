@@ -1,8 +1,8 @@
-const VERSION = "sprach-hero-b47b49101f1c85bf";
+const VERSION = "sprach-hero-0307dc355620799c";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=99a826ea70fc00ab",
+  "/app.js?v=6c26073a7c0483a9",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=70423441968b9868",
   "/backup.js?v=65aa8e1a232874b2",
@@ -11,6 +11,7 @@ const ASSETS = [
   "/dashboard-hero.js?v=e8a9b0c0f36fc1b0",
   "/data.js?v=8bf2f6992f138f35",
   "/directions.js?v=37d3e4bc82b93ccb",
+  "/example-pinyin.js?v=19519c124c151229",
   "/excel-core.js?v=308679e0d1ada560",
   "/excel-ui.js?v=1433a95ed3d48d9b",
   "/excel-workbook.js?v=965f083bef7115a4",
@@ -28,6 +29,7 @@ const ASSETS = [
   "/learning.js?v=e9a0d133e9e74a2b",
   "/logo-hero.png",
   "/manifest.webmanifest",
+  "/pinyin-pro.js?v=6edf45e75edbb065",
   "/pwa.js?v=14a5267ede60fea5",
   "/reports.css?v=5b5d94e607215cc0",
   "/reports.js?v=c81f4e12f25b7955",
@@ -36,7 +38,7 @@ const ASSETS = [
   "/speech.js?v=44452db2e01e68dd",
   "/state.js?v=0b7dd7916ed9ac39",
   "/storage.js?v=bbcaddceef071a4e",
-  "/study-content.js?v=e5b0795e571a373e",
+  "/study-content.js?v=fc50724573a7a49a",
   "/style.css?v=e63661ce6a31c6f3",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];

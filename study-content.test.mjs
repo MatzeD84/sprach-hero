@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { renderStudyContent } from "./public/study-content.js";
+import { examplePinyin } from "./public/example-pinyin.js";
 const card={lang:"zh",word:"明天",meaning:"morgen",pinyin:"míngtiān",example:"明天见。",examplePinyin:"Míngtiān jiàn.",translation:"Bis morgen."};
 const render=options=>renderStudyContent({card,reverse:false,revealed:false,hidePinyin:true,pinyinShown:false,...options});
 
@@ -32,4 +33,23 @@ test("visible-pinyin setting shows it on Chinese side without a hint button",()=
 test("example-only pinyin does not expose sentence content before revealing answer",()=>{
   const html=render({card:{...card,pinyin:""},pinyinShown:true});
   assert.ok(!html.includes(card.examplePinyin));assert.ok(!html.includes('id="pinyin-toggle"'));
+});
+
+test("Chinese examples get offline tone-marked pinyin after reveal in either direction",()=>{
+  const c={...card,example:'我想喝水。',examplePinyin:''};
+  const expected='wǒ xiǎng hē shuǐ。';
+  assert.equal(examplePinyin(c),expected);
+  for(const reverse of [false,true]) {
+    assert.ok(!render({card:c,reverse}).includes(expected));
+    const answer=render({card:c,reverse,revealed:true});
+    assert.ok(answer.includes(expected));
+    assert.ok(answer.indexOf(expected)>answer.indexOf(c.example));
+  }
+});
+test("manual example pinyin takes priority and other languages are untouched",()=>{
+  assert.equal(examplePinyin({...card,examplePinyin:'Manually corrected'}),'Manually corrected');
+  assert.equal(examplePinyin({...card,lang:'en'}),'');
+  assert.equal(examplePinyin({...card,example:'',examplePinyin:''}),'');
+  assert.equal(examplePinyin({...card,example:'Hello!',examplePinyin:''}),'');
+  assert.equal(card.examplePinyin,'Míngtiān jiàn.');
 });
