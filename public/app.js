@@ -1,4 +1,4 @@
-import { createFavoritePractice, renderFavoritesModule } from './favorites.js?v=04706d2f15a52fac';
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=acee8f11bfb4066b';
 import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
 import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
 import { renderDashboardHero } from "./dashboard-hero.js?v=e8a9b0c0f36fc1b0";
@@ -84,6 +84,7 @@ const languageName = () =>
   activeLanguage() === "zh" ? "Chinesisch" : "Englisch";
 const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
 const favoritePractice=createFavoritePractice({cards:activeCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
+const difficultPractice=createQuickPractice({title:"Schwierige Karten",cards:(category)=>difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card),direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const collectionUI = createCollection({
   get learningState() { return data; },
   resetCategory,
@@ -200,8 +201,8 @@ function resumeRound() {
   commitLearning(data,snapshot.session,snapshot.revealed,snapshot.pinyinShown);
 }
 function difficultOverview() {
-  const items = difficultCards(data, activeLanguage());
-  return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><h2 id="difficult-title">Schwierige Karten <small>(${items.length})</small></h2><p class="muted">Mindestens achtmal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu.</p>${items.length ? `<button class="primary difficult-practice" data-practice-difficult>${icon("learn")}<span>Gezielt üben</span></button>` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
+  const items = [...new Map(difficultCards(data, activeLanguage()).map(x=>[x.card.id,x])).values()];
+  return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><h2 id="difficult-title">Schwierige Karten <small>(${items.length})</small></h2><p class="muted">Mindestens achtmal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu. Der Schnelltest verändert weder Lernstand noch Statistiken.</p>${items.length ? `<button class="primary difficult-practice" data-practice-difficult>${icon("learn")}<span>Gezielt üben</span></button>` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
 }
 
 function nav() {
@@ -383,7 +384,7 @@ function resetAllDialog() {
   };
 }
 function start(category = null, filter = "all") {
-  if (filter === "difficult") return practiceCards(difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card));
+  if (filter === "difficult") return difficultPractice.start(category);
   speaker.cancel();
   $("#notice").textContent = "";
   const retries = retryIds();
@@ -492,7 +493,7 @@ function bind() {
   });
   document.querySelectorAll("[data-edit-card]").forEach(b=>b.onclick=()=>addCard(b.dataset.editCard));
   document.querySelectorAll("[data-practice-card]").forEach(b=>b.onclick=()=>practiceCards([{id:b.dataset.practiceCard,direction:b.dataset.practiceDirection}]));
-  document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=()=>practiceCards(difficultCards(data,activeLanguage()).map(x=>x.card)));
+  document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=difficultPractice.start);
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionUI.setFilter("difficult"); view="cards"; render(); });
   if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=true; persistRound(); render(); $(".question-pinyin .pinyin")?.focus({preventScroll:true}); };
 

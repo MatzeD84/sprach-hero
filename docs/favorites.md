@@ -17,5 +17,8 @@ views, changes phases, consumes the new-card goal, or replaces a saved round.
 Right/wrong results disappear when the dialog is closed. Existing sound and
 Pinyin presentation apply, including locally generated example Pinyin.
 
-The collection rocket still starts regular scheduled learning. Only the Today
-Favorites quick-test module is excluded from learning progress and reports.
+The Difficult Cards module uses the same independent quick-test engine, including
+when started from a category with the Difficult filter selected. Difficult words
+do not have to be favorites. Duplicate directional entries are tested once per
+vocabulary. Test results never clear the difficulty marker or its failure count.
+Other collection rocket actions still start regular scheduled learning.

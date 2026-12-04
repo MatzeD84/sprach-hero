@@ -4,6 +4,7 @@ import { defaults } from './public/data.js';
 import { normalizeState, mergeStates } from './public/state.js';
 import { planBackup } from './public/backup.js';
 import { newQuickTest, answerQuickTest, renderFavoritesModule } from './public/favorites.js';
+import { difficultCards } from './public/insights.js';
 
 test('favorites survive normalization, backup, and device merging; old cards default to false',()=>{
   const base=normalizeState(defaults());
@@ -39,4 +40,25 @@ test('favorites module has an actionable test only when favorites exist',()=>{
   cards[0].favorite=true;
   assert.ok(renderFavoritesModule(cards).includes('data-practice-favorites'));
   assert.equal(newQuickTest([],'target-de').cards.length,0);
+});
+
+test('difficult-card quick tests accept unstarred cards once and leave all learning state intact',()=>{
+  const state=normalizeState(defaults());
+  state.settings.direction='both';
+  const card=state.cards.find(c=>c.lang==='zh');
+  state.events=['de-target','target-de'].flatMap(direction=>Array.from({length:8},(_,i)=>({
+    id:direction+i,cardId:card.id,direction,rating:'again',scheduleVersion:2,at:Date.now()-10000+i,
+  })));
+  const before=JSON.stringify(state);
+  const difficult=difficultCards(state,'zh').map(x=>x.card);
+  assert.equal(difficult.length,2);
+  assert.equal(newQuickTest(difficult,'both').cards.length,0);
+  const test=newQuickTest(difficult,'both',()=>0,{favoritesOnly:false});
+  assert.equal(test.cards.length,1);
+  assert.equal(test.direction,'de-target');
+  const done=answerQuickTest({...test,revealed:true},true);
+  assert.equal(done.correct,1);
+  assert.equal(done.index,1);
+  assert.equal(JSON.stringify(state),before);
+  assert.equal(difficultCards(state,'zh').length,2);
 });

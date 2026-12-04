@@ -1,8 +1,8 @@
-const VERSION = "sprach-hero-9c56a8b0c1eabe02";
+const VERSION = "sprach-hero-fb636adfbaa01125";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=e8b8a05e2c3c28c3",
+  "/app.js?v=ea644197405baa0b",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=70423441968b9868",
   "/backup.js?v=db40dde6b4da6adc",
@@ -17,7 +17,7 @@ const ASSETS = [
   "/excel-workbook.js?v=908bd68877433057",
   "/favicon-32.png",
   "/favicon-48.png",
-  "/favorites.js?v=04706d2f15a52fac",
+  "/favorites.js?v=acee8f11bfb4066b",
   "/fflate.js?v=5c88bb8bb7d4d3e4",
   "/icon-192.png",
   "/icon-512.png",
