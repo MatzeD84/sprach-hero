@@ -18,9 +18,10 @@ test("word pinyin stays with Chinese front after turning over, with one toggle",
 test("German front hides the Chinese answer and its pinyin until reveal",()=>{
   const hidden=render({reverse:true,pinyinShown:true});
   assert.ok(!hidden.includes(card.word));assert.ok(!hidden.includes(card.pinyin));assert.ok(!hidden.includes('id="pinyin-toggle"'));
-  const answer=render({reverse:true,revealed:true,pinyinShown:true});
+  const answer=render({reverse:true,revealed:true,pinyinShown:false});
   assert.ok(answer.indexOf(card.pinyin)>answer.indexOf('class="answer"'));
-  assert.ok(answer.includes('id="pinyin-toggle"'));
+  assert.ok(answer.includes(card.examplePinyin));
+  assert.ok(!answer.includes('id="pinyin-toggle"'));
 });
 test("visible-pinyin setting shows it on Chinese side without a hint button",()=>{
   const front=render({hidePinyin:false});

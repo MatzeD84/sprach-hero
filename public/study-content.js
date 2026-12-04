@@ -3,8 +3,8 @@ const esc = value => String(value || "").replace(/[&<>"']/g,
 
 export function renderStudyContent({ card: c, reverse, revealed, hidePinyin, pinyinShown, audio = () => "" }) {
   const chinese = c.lang === "zh";
-  const showPinyin = !hidePinyin || pinyinShown;
-  const toggle = chinese && hidePinyin && (c.pinyin || (revealed && c.examplePinyin))
+  const showPinyin = reverse || !hidePinyin || pinyinShown;
+  const toggle = chinese && !reverse && hidePinyin && (c.pinyin || (revealed && c.examplePinyin))
     ? `<button class="pinyin-toggle secondary" id="pinyin-toggle" aria-expanded="${showPinyin}">${showPinyin ? "Pinyin verbergen" : "Pinyin anzeigen"}</button>` : "";
   const wordPinyin = chinese && c.pinyin && showPinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.pinyin)}</p>` : "";
   return `<div class="study-content">
