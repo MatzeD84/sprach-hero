@@ -22,6 +22,26 @@ export function newSession(ids, retries = [], category = null, startedAt = Date.
     category,
   };
 }
+
+export function shuffled(items, random = Math.random) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+// Randomize only when creating a round. Stored sessions retain this exact order.
+export function roundCards(cards, progress, retries, limit, random = Math.random) {
+  const groups = [[], [], []];
+  for (const card of cards) {
+    const key = studyKey(card.id, card.direction);
+    groups[retries.has(key) ? 0 : progress[key] ? 1 : 2].push(card);
+  }
+  const [pending, reviews, fresh] = groups.map(group => shuffled(group, random));
+  return [...pending, ...[...reviews, ...fresh].slice(0, Math.max(0, limit - pending.length))];
+}
 export function rateSession(session, rating, eventId) {
   if (!session.ids.length) throw Error("Keine aktive Karte.");
   const before = {

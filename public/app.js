@@ -6,24 +6,25 @@ import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
 import { planBackup } from "./backup.js?v=65aa8e1a232874b2";
 import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=7c1b1a520d919b0a";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=8bc41ca2947029ef";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=4f5e9c1ad9ea5932";
 import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=c81f4e12f25b7955";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=36e14b333dc6e667";
-import { createExcelUI } from "./excel-ui.js?v=1433a95ed3d48d9b";
+import { createExcelUI } from "./excel-ui.js?v=a1ee47d326acd2b2";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=bbcaddceef071a4e";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
+  roundCards,
   rateSession,
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=613a0befde4eb279";
-import { createCollection } from "./collection.js?v=2c7ac4bf7c28f316";
+} from "./session.js?v=d7fdb9811a321b9d";
+import { createCollection } from "./collection.js?v=6156e1fd48581741";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
@@ -376,7 +377,7 @@ function resetAllDialog() {
   };
 }
 function start(category = null, filter = "all") {
-  if (filter === "difficult") return practiceCards(difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card).slice(0,data.settings.limit));
+  if (filter === "difficult") return practiceCards(difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card));
   speaker.cancel();
   $("#notice").textContent = "";
   const retries = retryIds();
@@ -386,8 +387,7 @@ function start(category = null, filter = "all") {
   const available = eligible().filter(c => !category || c.category === category || c.category.startsWith(category + "::"));
   const currentProgress = directionProgress(data);
   const filtered = available.filter(c => matchesLearningFilter(currentProgress[studyKey(c.id,c.direction)], filter, retries.has(c.id)));
-  const pending = filtered.filter(c=>retries.has(c.id));
-  const cards = [...pending, ...filtered.filter(c=>!retries.has(c.id)).slice(0,Math.max(0,data.settings.limit-pending.length))];
+  const cards = roundCards(filtered, currentProgress, directionRetries(data), data.settings.limit);
   if (!cards.length) { toast("Hier sind gerade keine Karten fällig oder neue Karten freigegeben."); return; }
   session = newSession(
     cards.map((c) => c.id),
@@ -413,7 +413,8 @@ function practiceCards(ids) {
     return card ? [card] : [];
   });
   if (!valid.length) return toast("Die Gegenrichtung bleibt bis morgen ausgeblendet.");
-  session=newSession(valid.map(c=>c.id),[...retryIds()],null,actionTime(data),Object.fromEntries(valid.map(c=>[c.id,c.direction]))); revealed=false; pinyinShown=false; commitLearning(data,session,false);
+  const cards = roundCards(valid, directionProgress(data), directionRetries(data), data.settings.limit);
+  session=newSession(cards.map(c=>c.id),[...retryIds()],null,actionTime(data),Object.fromEntries(cards.map(c=>[c.id,c.direction]))); revealed=false; pinyinShown=false; commitLearning(data,session,false);
 }
 async function commitLearning(nextData, nextSession, nextRevealed, nextPinyin = false) {
   if (ratingBusy) return;
@@ -485,7 +486,7 @@ function bind() {
   });
   document.querySelectorAll("[data-edit-card]").forEach(b=>b.onclick=()=>addCard(b.dataset.editCard));
   document.querySelectorAll("[data-practice-card]").forEach(b=>b.onclick=()=>practiceCards([{id:b.dataset.practiceCard,direction:b.dataset.practiceDirection}]));
-  document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=()=>practiceCards(difficultCards(data,activeLanguage()).map(x=>x.card).slice(0,data.settings.limit)));
+  document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=()=>practiceCards(difficultCards(data,activeLanguage()).map(x=>x.card)));
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionUI.setFilter("difficult"); view="cards"; render(); });
   if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=true; persistRound(); render(); $(".question-pinyin .pinyin")?.focus({preventScroll:true}); };
 

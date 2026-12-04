@@ -5,7 +5,34 @@ import {
   rateSession,
   undoSession,
   pendingRetryIds,
+  roundCards,
+  shuffled,
 } from "./public/session.js";
+import { studyKey } from './public/directions.js';
+
+test('new rounds shuffle within retry, review and new groups without changing priority',()=>{
+  const cards=['r1','r2','d1','d2','n1','n2'].map(id=>({id,direction:'de-target'}));
+  const progress=Object.fromEntries(cards.slice(0,4).map(c=>[studyKey(c.id,c.direction),{phase:1}]));
+  const retries=new Set(cards.slice(0,2).map(c=>studyKey(c.id,c.direction)));
+  const selected=roundCards(cards,progress,retries,6,()=>0);
+  assert.deepEqual(selected.map(c=>c.id),['r2','r1','d2','d1','n2','n1']);
+  assert.deepEqual(cards.map(c=>c.id),['r1','r2','d1','d2','n1','n2']);
+  assert.deepEqual(roundCards(cards,progress,retries,3,()=>0).map(c=>c.id),['r2','r1','d2']);
+  assert.equal(roundCards(cards,progress,retries,1,()=>0).length,2);
+  assert.equal(new Set(selected.map(c=>c.id)).size,cards.length);
+});
+test('shuffle includes cards beyond the former round cutoff and never mutates its input',()=>{
+  const cards=['a','b','c'].map(id=>({id,direction:'target-de'}));
+  assert.equal(roundCards(cards,{},new Set(),1,()=>0)[0].id,'b');
+  assert.deepEqual(shuffled([],()=>0),[]);
+  assert.deepEqual(shuffled(['a'],()=>0),['a']);
+  assert.deepEqual(shuffled(['a','b'],()=>.999),['a','b']);
+  const ids=roundCards(cards,{},new Set(),3,()=>0).map(c=>c.id);
+  const round=newSession(ids);
+  const restored=undoSession(rateSession(round,'good','e1')).session;
+  assert.deepEqual(restored.ids,ids);
+  assert.deepEqual(JSON.parse(JSON.stringify(round)).ids,ids);
+});
 test("known completes a retry and undo restores the pending card", () => {
   const s = newSession(["a"], ["a"]);
   const done = rateSession(s, "known", "k1");
