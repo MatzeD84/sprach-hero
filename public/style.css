@@ -1852,7 +1852,7 @@ body.studying {
   background: transparent;
   color: #62765b;
   border-radius: 7px;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
 }
 .undo-rating:hover:not(:disabled) {
   background: #eaf0e3;
@@ -2495,7 +2495,7 @@ body.studying #notice {
     min-height: 40px;
     padding: 8px;
     margin-top: 4px;
-    font-size: 0.75rem;
+    font-size: 0.7rem;
   }
   .study-panel .undo-rating:disabled {
     display: none;
