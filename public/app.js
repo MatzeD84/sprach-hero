@@ -458,7 +458,7 @@ function study() {
       Math.min(currentCardProgress(c.id)?.phase || 0, data.settings.intervals.length - 1)
     ];
   return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel compact-study">
-    <div class="study-top"><div class="study-meta"><span>${esc(categoryLabel(c.category))}</span><span class="study-count">${session.completed} / ${session.initial}${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Karte bearbeiten oder löschen" title="Kartenaktionen">${icon("more")}</button><button class="round-button sound-toggle" id="sound-toggle" aria-label="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}" aria-pressed="${soundEnabled()}" title="${soundEnabled() ? "Ton ausschalten" : "Ton einschalten"}">${audioIcon(soundEnabled())}</button><button class="round-button" id="close-study" aria-label="Lernrunde pausieren" title="Runde auf diesem Gerät speichern und schließen">${closeIcon}</button></div></div>
+    <div class="study-top"><div class="study-meta"><span>${esc(categoryLabel(c.category))}</span><span class="study-count">${session.completed} / ${session.initial}${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Kartenoptionen" title="Kartenoptionen">${icon("more")}</button><button class="round-button" id="close-study" aria-label="Lernrunde pausieren" title="Runde auf diesem Gerät speichern und schließen">${closeIcon}</button></div></div>
     <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
     ${renderStudyContent({card:c,reverse,revealed,hidePinyin:data.settings.hidePinyin,pinyinShown,audio})}
     <p class="speech-status" id="speech-status" role="status"></p>
@@ -549,14 +549,6 @@ function bind() {
       try {
         $("#search").setSelectionRange(pos, pos);
       } catch {}
-    };
-  if ($("#sound-toggle"))
-    $("#sound-toggle").onclick = () => {
-      data.settings.sound = !soundEnabled();
-      data.settingsAt = Date.now();
-      speaker.cancel();
-      save();
-      render();
     };
   document.querySelectorAll("[data-speak]").forEach(
     (button) =>
@@ -679,8 +671,19 @@ function cardMenu(id) {
   const card = data.cards.find((c) => c.id === id);
   if (!card) return;
   const dialog = cardDialog(
-    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="category-menu"><button data-card-action="edit">${icon("edit")} Bearbeiten</button><button data-card-action="move">${icon("cards")} Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? `<button data-card-action="reset">${icon("reset")} Wieder lernen</button>` : ""}<button data-card-action="delete" class="danger">${icon("delete")} Karte löschen</button></div>`,
+    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="card-sound-setting"><span>Ton für alle Karten</span><button type="button" class="card-sound-switch" role="switch" aria-checked="${soundEnabled()}" aria-label="Ton für alle Karten" data-card-sound>${audioIcon(soundEnabled())}<span>${soundEnabled() ? "An" : "Aus"}</span><span class="sound-switch-track" aria-hidden="true"></span></button></div><div class="category-menu"><button data-card-action="edit">${icon("edit")} Bearbeiten</button><button data-card-action="move">${icon("cards")} Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? `<button data-card-action="reset">${icon("reset")} Wieder lernen</button>` : ""}<button data-card-action="delete" class="danger">${icon("delete")} Karte löschen</button></div>`,
   );
+  const soundSwitch=dialog.querySelector("[data-card-sound]");
+  soundSwitch.onclick=()=>{
+    data.settings.sound=!soundEnabled();
+    data.settingsAt=Date.now();
+    speaker.cancel();
+    save();
+    render();
+    soundSwitch.setAttribute("aria-checked",String(soundEnabled()));
+    soundSwitch.innerHTML=`${audioIcon(soundEnabled())}<span>${soundEnabled() ? "An" : "Aus"}</span><span class="sound-switch-track" aria-hidden="true"></span>`;
+    soundSwitch.focus({preventScroll:true});
+  };
   dialog.querySelectorAll("[data-card-action]").forEach(
     (b) =>
       (b.onclick = () => {
