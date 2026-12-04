@@ -18,3 +18,12 @@ check-mark-thin, warning-thin, clock-thin, arrow-down-thin, arrow-right-thin.
 The sync status uses the matching sync-lined, sync-check-lined and
 sync-exclamation-lined icons from iconmonstr. All icons inherit their surrounding
 text color and are hidden from screen readers; controls retain accessible labels.
+
+## Expressive variants selected in December 2026
+
+Today: dashboard-alt-lined. Collection: layer-multiple-lined. Undo: undo-6.
+Add: plus-circle-lined. Learned: check-mark-circle-lined. Edit: pencil-lined.
+Delete: trash-can-lined. Close: x-mark-lined. More: menu-dot-horizontal-lined.
+Category disclosure: caret-right-lined. The drag grip combines two
+menu-dot-vertical-lined shapes into six dots. Audio and the settings gear retain
+their detailed Thin artwork. The three matching sync-lined variants remain.
