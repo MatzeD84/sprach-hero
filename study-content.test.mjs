@@ -10,10 +10,11 @@ test("Chinese front offers a pinyin hint without revealing the German answer",()
   assert.ok(html.includes('id="pinyin-toggle"'));assert.ok(html.includes('aria-expanded="false"'));
   assert.ok(!html.includes(card.pinyin));assert.ok(!html.includes(card.meaning));assert.ok(!html.includes(card.example));
 });
-test("word pinyin stays with Chinese front after turning over, with one toggle",()=>{
+test("revealed word pinyin replaces its hint button and stays with the Chinese front",()=>{
   const html=render({pinyinShown:true,revealed:true});
   assert.ok(html.indexOf(card.pinyin)<html.indexOf('class="answer"'));
-  assert.equal((html.match(/id="pinyin-toggle"/g)||[]).length,1);
+  assert.equal((html.match(/id="pinyin-toggle"/g)||[]).length,0);
+  assert.ok(!html.includes('Pinyin verbergen'));
   assert.ok(html.includes(card.meaning));assert.ok(html.includes(card.examplePinyin));
 });
 test("German front hides the Chinese answer and its pinyin until reveal",()=>{

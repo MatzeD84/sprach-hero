@@ -7,12 +7,12 @@ export function renderStudyContent({ card: c, reverse, revealed, hidePinyin, pin
   const chinese = c.lang === "zh";
   const showPinyin = reverse || !hidePinyin || pinyinShown;
   const sentencePinyin = revealed ? examplePinyin(c) : '';
-  const toggle = chinese && !reverse && hidePinyin && c.pinyin
-    ? `<button class="pinyin-toggle" id="pinyin-toggle" aria-expanded="${showPinyin}">${showPinyin ? "Pinyin verbergen" : "Pinyin anzeigen"}</button>` : "";
-  const wordPinyin = chinese && c.pinyin && showPinyin ? `<p class="pinyin" lang="zh-Latn">${esc(c.pinyin)}</p>` : "";
+  const toggle = chinese && !reverse && hidePinyin && !showPinyin && c.pinyin
+    ? `<button class="pinyin-toggle" id="pinyin-toggle" aria-expanded="false">Pinyin anzeigen</button>` : "";
+  const wordPinyin = chinese && c.pinyin && showPinyin ? `<p class="pinyin" lang="zh-Latn" tabindex="-1">${esc(c.pinyin)}</p>` : "";
   return `<div class="study-content">
     <div class="question-line"><div class="flash-word" lang="${reverse ? "de" : c.lang}">${esc(reverse ? c.meaning : c.word)}</div>${!reverse ? audio("word", "Wort anhören") : ""}</div>
     ${chinese && !reverse ? `<div class="question-pinyin">${toggle}${wordPinyin}</div>` : ""}
-    ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${reverse ? toggle + wordPinyin : ""}${c.example ? `<div class="example"><div class="example-line"><p lang="${c.lang}">${esc(c.example)}</p>${audio("example", "Satz anhören")}</div>${sentencePinyin ? `<p class="pinyin" lang="zh-Latn">${esc(sentencePinyin)}</p>` : ""}${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
+    ${revealed ? `<div class="answer"><div class="answer-line"><h2 lang="${reverse ? c.lang : "de"}">${esc(reverse ? c.word : c.meaning)}</h2>${reverse ? audio("word", "Wort nochmal anhören") : ""}</div>${reverse ? toggle + wordPinyin : ""}${c.example ? `<div class="example"><div class="example-line"><div class="example-copy"><p lang="${c.lang}">${esc(c.example)}</p>${sentencePinyin ? `<p class="pinyin" lang="zh-Latn">${esc(sentencePinyin)}</p>` : ""}</div>${audio("example", "Satz anhören")}</div>${c.translation ? `<p class="muted">${esc(c.translation)}</p>` : ""}</div>` : ""}</div>` : ""}
   </div>`;
 }

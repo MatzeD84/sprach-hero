@@ -1,5 +1,5 @@
 import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
-import { renderStudyContent } from "./study-content.js?v=fc50724573a7a49a";
+import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
 import { renderDashboardHero } from "./dashboard-hero.js?v=e8a9b0c0f36fc1b0";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=38916ff527d1c20b";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
@@ -487,7 +487,7 @@ function bind() {
   document.querySelectorAll("[data-practice-card]").forEach(b=>b.onclick=()=>practiceCards([{id:b.dataset.practiceCard,direction:b.dataset.practiceDirection}]));
   document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=()=>practiceCards(difficultCards(data,activeLanguage()).map(x=>x.card).slice(0,data.settings.limit)));
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionUI.setFilter("difficult"); view="cards"; render(); });
-  if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=!pinyinShown; persistRound(); render(); $("#pinyin-toggle")?.focus({preventScroll:true}); };
+  if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=true; persistRound(); render(); $(".question-pinyin .pinyin")?.focus({preventScroll:true}); };
 
   if (view === "home") bindLearningReport(setReportDays);
   if ($("#undo-rating")) $("#undo-rating").onclick = undoRating;
