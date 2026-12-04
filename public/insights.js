@@ -1,6 +1,6 @@
 import { isLearningCategory } from './category-learning.js?v=0a90e5ffe4af9d19';
-import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=8db3bfb2042e4773";
-import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=2e2a7d28459a7435";
+import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=81a4ca61d0df8d12";
+import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
 import { dayKey, schedule, DAY } from "./learning.js?v=e9a0d133e9e74a2b";
 
 export const searchText = value => String(value || "").normalize("NFKD")
@@ -28,8 +28,8 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
     if (e.rating !== "reset" && !first.has(key)) first.set(key, e.at);
     last.set(key, e.rating);
   }
-  const variants = studyCards(state).filter(c => c.lang === lang && isLearningCategory(state,lang,c.category));
-  const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang).map(c => c.id));
+  const variants = studyCards(state).filter(c => c.lang === lang && c.kind !== "dialogue" && isLearningCategory(state,lang,c.category));
+  const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang && c.kind !== "dialogue").map(c => c.id));
   const introduced = [...first].filter(([key, at]) => vocabularyIds.has(JSON.parse(key)[0]) && dayKey(at) === dayKey(now)).length;
   const newLimit = state.settings.newLimit ?? 5;
   const allowed = variants.filter(c => !chosenToday.has(c.id) || chosenToday.get(c.id) === c.direction);
@@ -63,7 +63,7 @@ export function difficultCards(state, lang, now = Date.now()) {
     if (e.rating === "reset" || e.rating === "known") failures.delete(key);
     else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(key, (failures.get(key)||0)+1);
   }
-  return studyCards(state).filter(c => c.lang === lang && !p[studyKey(c.id,c.direction)]?.learned && (failures.get(studyKey(c.id,c.direction))||0)>=8)
+  return studyCards(state).filter(c => c.lang === lang && c.kind !== "dialogue" && !p[studyKey(c.id,c.direction)]?.learned && (failures.get(studyKey(c.id,c.direction))||0)>=8)
     .map(card => ({ card, again: failures.get(studyKey(card.id,card.direction)) }))
     .sort((a,b) => b.again-a.again || a.card.word.localeCompare(b.card.word, "de"));
 }
@@ -83,7 +83,7 @@ export function reviewAccuracy(state, lang, days = 30, now = Date.now()) {
     if (before && before.updatedAt <= cutoffs.cardAt(e.cardId) && e.at > cutoffs.cardAt(e.cardId)) before=undefined;
     if (e.rating !== "reset") {
       if (!seenDay.has(key) && before && !before.learned && before.due <= e.at &&
-          dayKey(before.updatedAt) !== dayKey(e.at) && ["again","hard","good"].includes(e.rating) && e.at >= +start && e.at > cutoffs.statisticsAt) {
+          dayKey(before.updatedAt) !== dayKey(e.at) && ["again","hard","good"].includes(e.rating) && e.at >= +start && e.at > cutoffs.cardStatisticsAt(e.cardId)) {
         total++; if (e.rating === "good") good++;
       }
       seenDay.add(key);

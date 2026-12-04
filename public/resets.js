@@ -8,22 +8,30 @@ export function normalizeResetActions(input = []) {
       !((action.cardIds === null && action.type !== "difficulty") || (["learning", "difficulty"].includes(action.type) && Array.isArray(action.cardIds) &&
         action.cardIds.length > 0 && action.cardIds.length <= 10000 && action.cardIds.every(validId))))
       throw Error("Ungültige Rücksetzung.");
+    if(action.clearStatistics !== undefined && (typeof action.clearStatistics!=='boolean' || action.type!=='learning' || action.cardIds===null))
+      throw Error('Ungültige kombinierte Rücksetzung.');
     ids.add(action.id);
     return { id:action.id, type:action.type, at:action.at,
-      cardIds:action.cardIds === null ? null : [...new Set(action.cardIds)].sort() };
+      cardIds:action.cardIds === null ? null : [...new Set(action.cardIds)].sort(),
+      ...(action.clearStatistics===true?{clearStatistics:true}:{}) };
   }).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
 }
 export function resetCutoffs(state) {
   let learningAt=0, statisticsAt=0;
   const cards = new Map();
+  const statisticsCards = new Map();
   for (const action of state.resetActions || []) {
     if (action.type === "difficulty") continue;
     if (action.type === "statistics") statisticsAt=Math.max(statisticsAt,action.at);
     else if (action.cardIds === null) {
       learningAt=Math.max(learningAt,action.at); statisticsAt=Math.max(statisticsAt,action.at);
-    } else for (const id of action.cardIds) cards.set(id,Math.max(cards.get(id)||0,action.at));
+    } else for (const id of action.cardIds) {
+      cards.set(id,Math.max(cards.get(id)||0,action.at));
+      if(action.clearStatistics)statisticsCards.set(id,Math.max(statisticsCards.get(id)||0,action.at));
+    }
   }
-  return { learningAt, statisticsAt, cardAt:id=>Math.max(learningAt,cards.get(id)||0) };
+  return { learningAt, statisticsAt, cardAt:id=>Math.max(learningAt,cards.get(id)||0),
+    cardStatisticsAt:id=>Math.max(statisticsAt,statisticsCards.get(id)||0),restartAt:id=>statisticsCards.get(id)||0 };
 }
 export function activeHistory(state, now = Infinity) {
   const retracted = new Set(state.retractedEvents || []);
@@ -35,8 +43,8 @@ export function learningEvents(state, now = Infinity) {
   return activeHistory(state,now).filter(e=>e.at>cutoffs.cardAt(e.cardId));
 }
 export function statisticsEvents(state, now = Infinity) {
-  const {statisticsAt}=resetCutoffs(state);
-  return activeHistory(state,now).filter(e=>e.at>statisticsAt);
+  const cutoffs=resetCutoffs(state);
+  return activeHistory(state,now).filter(e=>e.at>cutoffs.cardStatisticsAt(e.cardId));
 }
 export function actionTime(state, now = Date.now()) {
   let at=now;

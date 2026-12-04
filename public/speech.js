@@ -32,16 +32,19 @@ export function createSpeaker({
   let generation = 0;
   let pending = null;
   let current = null;
+  let settleCurrent = null;
   const supported = !!synth && !!Utterance;
   const voices = () => (supported ? synth.getVoices() : []);
   const cancel = () => {
     generation++;
+    settleCurrent?.(false);
+    settleCurrent = null;
     pending?.();
     pending = null;
     if (supported) synth.cancel();
     current = null;
   };
-  async function play(text, language) {
+  async function play(text, language, waitForEnd = false) {
     cancel();
     const token = generation;
     if (!supported) {
@@ -72,7 +75,12 @@ export function createSpeaker({
     current.voice = voice;
     current.lang = voice.lang;
     current.rate = 1;
+    let finish;
+    const finished = new Promise(resolve => {finish=resolve;});
+    settleCurrent = finish;
     current.onerror = (event) => {
+      finish(false);
+      if(token===generation){current=null;settleCurrent=null;}
       if (
         token === generation &&
         !["canceled", "interrupted"].includes(event.error)
@@ -82,12 +90,14 @@ export function createSpeaker({
         );
     };
     current.onend = () => {
-      if (token === generation) current = null;
+      finish(true);
+      if (token === generation) {current = null;settleCurrent=null;}
     };
     try {
       synth.speak(current);
-      return true;
+      return waitForEnd ? finished : true;
     } catch {
+      finish(false);current=null;settleCurrent=null;
       notify("Die Aussprache konnte nicht gestartet werden.");
       return false;
     }
@@ -98,6 +108,15 @@ export function createSpeaker({
   }
   return {
     play,
+    async playSequence(texts,language) {
+      for(const [index,text] of texts.entries()) {
+        const work=play(text,language,true),token=generation;
+        if(!await work || token!==generation)return false;
+        if(index<texts.length-1)await new Promise(resolve=>setTimeout(resolve,350));
+        if(token!==generation)return false;
+      }
+      return true;
+    },
     cancel,
     available: (language) => !!selectVoice(voices(), language),
     supported,

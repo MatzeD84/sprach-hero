@@ -1,4 +1,5 @@
-import { normalizeResetActions } from "./resets.js?v=2e2a7d28459a7435";
+import {normalizeDialogue} from './dialogue-data.js?v=63559ac652ede5bd';
+import { normalizeResetActions } from "./resets.js?v=58d961bedc218c22";
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];
@@ -64,6 +65,13 @@ export function normalizeState(input) {
     if (c.favorite !== undefined && typeof c.favorite !== 'boolean')
       throw Error('Ungültige Favoriten-Markierung.');
     result.favorite = c.favorite === true;
+    if(c.kind !== undefined && !['vocabulary','dialogue'].includes(c.kind))throw Error('Ungültige Kartenart.');
+    if(c.kind==='dialogue') {
+      if(c.word.length>150 || c.meaning.length>250)throw Error('Dialogtitel oder Situation zu lang.');
+      result.kind='dialogue';result.dialogue=normalizeDialogue(c.dialogue);
+      if(c.learningActive !== undefined && typeof c.learningActive!=='boolean')throw Error('Ungültige Dialog-Aktivierung.');
+      result.learningActive=c.learningActive===true;
+    }
     return result;
   });
   const eventIds = new Set();

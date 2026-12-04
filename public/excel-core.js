@@ -1,4 +1,4 @@
-import { normalizeState, validPath } from "./state.js?v=cc96b4e80be14aed";
+import { normalizeState, validPath } from "./state.js?v=5729fcd54eb75aea";
 import { summaryKeys } from "./import-history.js?v=3387f24037ec3c42";
 export const emptySummary = () =>
   Object.fromEntries(summaryKeys.map((k) => [k, 0]));
@@ -29,6 +29,7 @@ const identity = (s, lang) =>
   (lang === "en" ? text(s).toLocaleLowerCase("en") : text(s))
     .normalize("NFC")
     .replace(/\s+/g, " ");
+const importIdentity=(row,lang)=>row.kind==='dialogue' ? `dialogue:${JSON.stringify([identity(row.word,lang),row.dialogue?.turns])}` : identity(row.word,lang);
 export async function identifyRows(
   rows,
   lang,
@@ -45,7 +46,7 @@ export async function identifyRows(
     const source = JSON.stringify([
       lang,
       row.category,
-      identity(row.word, lang),
+      importIdentity(row, lang),
     ]);
     if (row.identifiedSource === source && row.cardId && row.globalCardId)
       continue;
@@ -68,7 +69,7 @@ export async function identifyRows(
           await crypto.subtle.digest(
             "SHA-256",
             new TextEncoder().encode(
-              JSON.stringify([lang, identity(row.word, lang)]),
+              JSON.stringify([lang, importIdentity(row, lang)]),
             ),
           ),
         ),
@@ -90,8 +91,8 @@ export function createPlanner(stateInput, options) {
     ids = new Set(state.cards.map((c) => c.id));
   for (const c of state.cards.filter((c) => c.lang === options.lang)) {
     const key = options.allowOtherCategories
-      ? JSON.stringify([c.category, identity(c.word, options.lang)])
-      : identity(c.word, options.lang);
+      ? JSON.stringify([c.category, importIdentity(c, options.lang)])
+      : importIdentity(c, options.lang);
     seen.add(key);
     existingByKey.set(key, c);
   }
@@ -118,8 +119,8 @@ export function createPlanner(stateInput, options) {
       summary.skippedGreen++;
       status = "green";
       const key = options.allowOtherCategories
-        ? JSON.stringify([row.category, identity(row.word, options.lang)])
-        : identity(row.word, options.lang);
+        ? JSON.stringify([row.category, importIdentity(row, options.lang)])
+        : importIdentity(row, options.lang);
       row.missingFromCollection = !seen.has(key) && !ids.has(row.cardId);
       reason = row.missingFromCollection
         ? "Grün markiert, aber nicht in der Sammlung. Zum erneuten Hinzufügen grün markierte Zeilen einschließen."
@@ -178,6 +179,7 @@ export function applyExcelImport(stateInput, rows, options, meta) {
     example: r.example || "",
     examplePinyin: r.examplePinyin || "",
     translation: r.translation || "",
+    ...(r.kind==='dialogue' ? {kind:'dialogue',dialogue:r.dialogue} : {}),
   }));
   const entries = planner.accepted.map((r) => ({
     cardId: r.cardId,

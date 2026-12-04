@@ -1,5 +1,17 @@
 # Vollständiger lokaler Neustart
 
+## Veröffentlichung der Dialogfunktion am 04.12.2026
+
+Auf erneuten ausdrücklichen Auftrag bereinigt Migration 016 beim ersten Start
+dieser Version die lokale und die eigenständige Production-Datenbank. Sie entfernt
+alle Vokabeln, Dialoge, Kategorien, Bewertungen, Kartenansichten, Importprotokolle,
+Rücksetzungsmerker und Statistiken in einer Transaktion. Konten, Passkeys,
+Sitzungen und allgemeine Einstellungen bleiben erhalten. Die Synchronisierungskennung
+wird für jedes Konto erneuert, damit alte Offline-Daten nicht wieder eingespielt werden.
+Diese Migration wird nur einmal angewandt und löscht keine später angelegten Inhalte.
+
+## Vorherige lokale Bereinigung
+
 Am 04.12.2026 wurden auf ausdrücklichen Nutzerauftrag sämtliche lokalen Karten,
 Kategorien, Lernbewertungen, Statistiken, Favoriten, Kartenansichten,
 Rücksetzungsmerker und Importprotokolle entfernt. Konten, Passkeys und allgemeine

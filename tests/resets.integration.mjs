@@ -58,6 +58,40 @@ try {
   assert.equal(learningEvents(read.state).length,0);
   assert.equal(statisticsEvents(read.state).length,1);
   check("Lernkategorien gespeichert; Deaktivieren und Lernphasen-Reset gemeinsam, Statistik erhalten");
+  const withDialogue=structuredClone(read.state);
+  const scene={...withDialogue.cards[0],id:'qa-dialogue',kind:'dialogue',word:'Dialog testen',meaning:'Eine kurze Szene.',dialogue:{turns:[
+    {role:'Verkäufer',text:'你好。',pinyin:'Nǐ hǎo.',translation:'Hallo.'},
+    {role:'Ich',text:'谢谢。',pinyin:'Xiè xie.',translation:'Danke.'},
+  ]}};
+  withDialogue.cards.push(scene);
+  saved=await putState(pool,owner.id,withDialogue,read.revision);
+  read=await getState(pool,owner.id);
+  assert.deepEqual(read.state.cards.find(c=>c.id==='qa-dialogue').dialogue,scene.dialogue);
+  assert.equal(read.state.cards.find(c=>c.id==='qa-dialogue').learningActive,false);
+  const activeDialogue=structuredClone(read.state);
+  activeDialogue.cards.find(c=>c.id==='qa-dialogue').learningActive=true;
+  await putState(pool,owner.id,activeDialogue,read.revision);read=await getState(pool,owner.id);
+  assert.equal(read.state.cards.find(c=>c.id==='qa-dialogue').learningActive,true);
+  const oldClient=structuredClone(read.state),oldScene=oldClient.cards.find(c=>c.id==='qa-dialogue');
+  delete oldScene.kind;delete oldScene.dialogue;delete oldScene.learningActive;
+  saved=await putState(pool,owner.id,oldClient,read.revision);read=await getState(pool,owner.id);
+  assert.equal(read.state.cards.find(c=>c.id==='qa-dialogue').kind,'dialogue');
+  assert.deepEqual(read.state.cards.find(c=>c.id==='qa-dialogue').dialogue,scene.dialogue);
+  assert.equal(read.state.cards.find(c=>c.id==='qa-dialogue').learningActive,true);
+  const pausedDialogue=structuredClone(read.state),beforeEvents=structuredClone(read.state.events);
+  pausedDialogue.cards.find(c=>c.id==='qa-dialogue').learningActive=false;
+  await putState(pool,owner.id,pausedDialogue,read.revision);read=await getState(pool,owner.id);
+  assert.equal(read.state.cards.find(c=>c.id==='qa-dialogue').learningActive,false);
+  assert.deepEqual(read.state.events,beforeEvents);
+  const restartedDialogue=structuredClone(read.state);
+  restartedDialogue.events.push({id:'dialogue-before-reset',cardId:'qa-dialogue',direction:'de-target',rating:'known',scheduleVersion:2,at:10000});
+  restartedDialogue.resetActions.push({id:'dialogue-deactivation',type:'learning',cardIds:['qa-dialogue'],clearStatistics:true,at:11000});
+  await putState(pool,owner.id,restartedDialogue,read.revision);read=await getState(pool,owner.id);
+  assert.equal(read.state.resetActions.find(a=>a.id==='dialogue-deactivation').clearStatistics,true);
+  assert.ok(!learningEvents(read.state).some(e=>e.cardId==='qa-dialogue'));
+  assert.ok(!statisticsEvents(read.state).some(e=>e.cardId==='qa-dialogue'));
+  assert.ok(read.state.events.some(e=>e.id==='dialogue-before-reset'));
+  check("Dialog bleibt als eine Karte mit geordneten Beiträgen erhalten, auch bei älteren Clients");
   const generation=randomBytes(16).toString('hex');
   await pool.execute('UPDATE sync_heads SET data_generation=? WHERE user_id=?',[generation,owner.id]);
   const stale=await putState(pool,owner.id,read.state,read.revision);

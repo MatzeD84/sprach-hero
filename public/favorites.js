@@ -1,5 +1,5 @@
-import { icon, closeIcon, audioIcon } from './icons.js?v=7a2efb3691ed4ccc';
-import { shuffled } from './session.js?v=67e518c342af9f07';
+import { icon, closeIcon, audioIcon } from './icons.js?v=5dfa09f9ff0f44fd';
+import { shuffled } from './session.js?v=5663804049eba942';
 import { renderStudyContent } from './study-content.js?v=cd35d4950caf7c25';
 
 export function newQuickTest(cards, direction, random = Math.random, {favoritesOnly = true} = {}) {

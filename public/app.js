@@ -1,22 +1,24 @@
+import {renderDialogueDashboard} from './dialogue-dashboard.js?v=10de0222fdde6886';
+import {createDialogues} from './dialogues.js?v=6ddbb6f2e808f294';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=0a90e5ffe4af9d19';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=f85ddaa1e0044984';
-import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=8db3bfb2042e4773";
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=03b7db4274b0961a';
+import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=81a4ca61d0df8d12";
 import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
-import { renderDashboardHero } from "./dashboard-hero.js?v=3a53d3ac8259b363";
-import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=2e2a7d28459a7435";
+import { renderDashboardHero } from "./dashboard-hero.js?v=afb46c8536160291";
+import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=19053a9527685ccf";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=51a728642c34794f";
+import { planBackup } from "./backup.js?v=3fcf55fdb39d1fd5";
+import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=054c3cf9dc8ccc91";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=021030797bacdc82";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=bc685f9a25bb337b";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=8358bbc3d90fc546";
-import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=7a2efb3691ed4ccc";
-import { createExcelUI } from "./excel-ui.js?v=b48044ea59722f08";
+} from "./reports.js?v=2a6dc1bc010b9bd8";
+import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=5dfa09f9ff0f44fd";
+import { createExcelUI } from "./excel-ui.js?v=b5fdac9e763a920b";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=58ccf5fd6a21523b";
+import { openStorage } from "./storage.js?v=abd4b0d134b47080";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
@@ -27,9 +29,9 @@ import {
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=67e518c342af9f07";
-import { createCollection } from "./collection.js?v=f3787844447a41cb";
-import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
+} from "./session.js?v=5663804049eba942";
+import { createCollection } from "./collection.js?v=08c71d4f90e9f799";
+import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
   dayKey,
@@ -50,6 +52,7 @@ try {
 let data = storage.data;
 let reportDays = 30;
 let homeRoundPreview = [];
+let collectionMode = "vocabulary";
 
 data.settings.language = ["zh", "en"].includes(data.settings.language)
   ? data.settings.language
@@ -86,14 +89,16 @@ const activeLanguage = () => data.settings.language;
 const languageName = () =>
   activeLanguage() === "zh" ? "Chinesisch" : "Englisch";
 const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
-const favoritePractice=createFavoritePractice({toggleFavorite,cards:activeCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
+const vocabularyCards=()=>activeCards().filter(c=>c.kind!=="dialogue");
+const favoritePractice=createFavoritePractice({toggleFavorite,cards:vocabularyCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const difficultPractice=createQuickPractice({title:"Schwierige Karten",cards:(category)=>difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card),direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const collectionUI = createCollection({
   get learningState() { return data; },
+  get allCards() { return activeCards(); },
   resetCategory,
   toggleCategoryLearning,
   get cards() {
-    return activeCards();
+    return vocabularyCards();
   },
   get events() {
     return activeEvents().filter(event=>selectedDirections(data).includes(eventDirection(event,data)));
@@ -115,6 +120,7 @@ const collectionUI = createCollection({
   removeEvents(ids) {
     const removed = new Set(ids);
     data.events = data.events.filter((e) => !removed.has(e.cardId));
+    data.studyViews = data.studyViews.filter(e=>!removed.has(e.cardId));
   },
   commit(result) {
     data.cards = [
@@ -126,6 +132,39 @@ const collectionUI = createCollection({
       [activeLanguage()]: result.state,
     };
     save();
+  },
+});
+const dialoguesUI=createDialogues({
+  cards:()=>activeCards(),card:id=>data.cards.find(c=>c.id===id && c.kind==='dialogue'),
+  paths:()=>collectionUI.paths(),language:activeLanguage,intervals:()=>data.settings.intervals,
+  progress:(id,direction)=>direction ? directionProgress(data)[studyKey(id,direction)] : vocabularyProgress(data)[id],
+  directions:()=>selectedDirections(data),allowed:(id,direction)=>directionAllowed(data,id,direction),
+  direction:id=>dialogueDirection(data,id),speaker,sound:soundEnabled,render,
+  async view(id,direction) {
+    if(!directionAllowed(data,id,direction))throw Error('Die Gegenrichtung ist heute ausgeblendet.');
+    if(dayDirections(data).has(id))return;
+    pendingWrites++;
+    try {await storage.save({...data,studyViews:[...data.studyViews,{id:crypto.randomUUID(),cardId:id,direction,at:actionTime(data)}]});data=storage.data;}
+    finally{pendingWrites--;}
+  },
+  deactivate:id=>deactivateDialogue(id),
+  remove:id=>deleteCard(id),
+  async saveCard(card) {
+    pendingWrites++;
+    try {await storage.save({...data,cards:data.cards.some(c=>c.id===card.id) ? data.cards.map(c=>c.id===card.id?card:c) : [...data.cards,card]});data=storage.data;}
+    finally{pendingWrites--;}
+  },
+  async importRows(rows,options,meta) {
+    pendingWrites++;
+    try {const result=await storage.importExcel(rows,options,meta);data=storage.data;return result;}
+    finally{pendingWrites--;}
+  },
+  async rate(id,rating,direction) {
+    if(!data.cards.some(c=>c.id===id && c.kind==='dialogue'))throw Error('Dieser Dialog ist nicht mehr vorhanden.');
+    if(!selectedDirections(data).includes(direction) || !directionAllowed(data,id,direction))throw Error('Diese Richtung ist heute nicht verfügbar.');
+    pendingWrites++;
+    try {await storage.save({...data,events:[...data.events,{id:crypto.randomUUID(),cardId:id,direction,rating,scheduleVersion:2,at:actionTime(data)}]});data=storage.data;render();}
+    finally{pendingWrites--;}
   },
 });
 let settingsSection = "learning";
@@ -279,10 +318,10 @@ function home(count) {
   const p = progress();
   return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit,roundCards:displayedCards,roundMix:displayedCards.reduce((mix,c)=>{const learned=directionProgress(data)[studyKey(c.id,c.direction || resume?.session.directions?.[c.id] || legacyDirection(data))];mix[learned ? "reviews" : "fresh"]++;return mix;},{reviews:0,fresh:0})})}
   <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">${icon("clock")}</span><div><b>${plan.introduced}<small>${plan.newLimit ? ` / ${plan.newLimit}` : ""}</small></b><span>${plan.newLimit ? (plan.goalReached ? "Tagesziel erreicht ✓" : "Neue Karten heute · Tagesziel") : "Neue Karten heute"}</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("cards")}</span><div><b>${activeCards().length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("check")}</span><div><b>${activeCards().filter(c=>p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
-  ${renderFavoritesModule(activeCards())}${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
+  ${renderDialogueDashboard(data,activeLanguage())}${renderFavoritesModule(vocabularyCards())}${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
 function collection() {
-  return collectionUI.render();
+  return `<nav class="collection-mode-tabs" aria-label="Sammlungsbereich"><button data-collection-mode="vocabulary" aria-pressed="${collectionMode==='vocabulary'}">${icon('cards')} Vokabeln</button><button data-collection-mode="dialogues" aria-pressed="${collectionMode==='dialogues'}">${icon('dialogue')} Dialoge</button></nav>${collectionMode==='dialogues' ? dialoguesUI.render() : collectionUI.render()}`;
 }
 function connectionSettings() {
   return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><p id="sync-detail" class="muted" aria-live="polite"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="primary sync-action" id="sync-now" data-sync>Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
@@ -363,6 +402,21 @@ async function performReset(dialog, expected, type, cardIds, categoryState = exp
     // A changed preview must be reopened, never silently applied to different data.
     dialog.querySelectorAll("[data-cancel]").forEach(el=>el.disabled=false);
   }
+}
+function deactivateDialogue(id) {
+  const expected=storage.data,card=expected.cards.find(c=>c.id===id && c.kind==='dialogue');
+  if(!card?.learningActive)return;
+  const dialog=cardDialog(`<form><div class="section-heading"><h2>Dialog deaktivieren und zurücksetzen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(card.word)}</b></p><p>Dieser Dialog wird aus deiner Dialogzeit entfernt. Lernphasen, Wiederholungstermine und bisherige Bewertungen in den Statistiken werden für beide Richtungen zurückgesetzt.</p><p class="muted">Der Dialog und seine Texte bleiben erhalten. Bei erneuter Aktivierung beginnst du wieder als „Neu“. Andere Karten und Dialoge sind nicht betroffen.</p><p class="form-error" role="alert"></p><button class="primary" type="submit">Deaktivieren und zurücksetzen</button></form>`);
+  dialog.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();dialog.querySelectorAll('button').forEach(button=>button.disabled=true);pendingWrites++;
+    try {
+      await storage.applyReset({id:crypto.randomUUID(),type:'learning',cardIds:[id],clearStatistics:true,at:actionTime(expected)},expected,expected.categoryState,expected.cards.map(c=>c.id===id?{...c,learningActive:false}:c));
+      data=storage.data;speaker.cancel();dialog.close();render();toast('Dialog deaktiviert. Lernstand und Statistik zurückgesetzt.');
+    } catch(error) {
+      dialog.querySelector('.form-error').textContent=error.message;
+      dialog.querySelector('[data-cancel]').disabled=false;
+    } finally {pendingWrites--;}
+  };
 }
 function toggleCategoryLearning(path) {
   const lang=activeLanguage(),layout=data.categoryState?.[lang] || {};
@@ -516,6 +570,9 @@ function setReportDays(days) {
     ?.focus({ preventScroll: true });
 }
 function bind() {
+  document.querySelectorAll('[data-collection-mode]').forEach(b=>b.onclick=()=>{collectionMode=b.dataset.collectionMode;render();});
+  dialoguesUI.bind();
+  document.querySelectorAll("[data-show-dialogues]").forEach(b=>b.onclick=()=>{view="cards";collectionMode="dialogues";render();});
   if ($("#reset-all-learning")) $("#reset-all-learning").onclick=()=>resetAllDialog();
   if ($("#reset-statistics")) $("#reset-statistics").onclick=()=>resetStatisticsDialog();
   document.querySelectorAll("[data-resume]").forEach(b=>b.onclick=resumeRound);
@@ -526,7 +583,6 @@ function bind() {
   document.querySelectorAll("[data-edit-card]").forEach(b=>b.onclick=()=>addCard(b.dataset.editCard));
   document.querySelectorAll("[data-practice-card]").forEach(b=>b.onclick=()=>practiceCards([{id:b.dataset.practiceCard,direction:b.dataset.practiceDirection}]));
   document.querySelectorAll("[data-extra-new]").forEach(b=>b.onclick=()=>start(null,"all",true));
-  document.querySelectorAll("[data-activate-categories]").forEach(b=>b.onclick=()=>{view="cards";render();});
   document.querySelectorAll("[data-reset-difficult]").forEach(b=>b.onclick=resetDifficultCards);
   document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=difficultPractice.start);
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionUI.setFilter("difficult"); view="cards"; render(); });
@@ -794,14 +850,17 @@ function moveCard(id) {
 }
 function deleteCard(id) {
   const card = data.cards.find((c) => c.id === id);
+  if (!card) return;
+  const entity=card.kind==='dialogue' ? 'Dialog' : 'Karte';
   const dialog = cardDialog(
-    `<form><div class="section-heading"><h2>Karte löschen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(card.word)}</b> · ${esc(card.meaning)}</p><p class="muted">Die Karte und ihre bisherigen Bewertungen werden gelöscht.</p><div class="button-group"><button class="primary delete-confirm">Karte löschen</button></div></form>`,
+    `<form><div class="section-heading"><h2>${entity} löschen?</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(card.word)}</b> · ${esc(card.meaning)}</p><p class="muted">${card.kind==='dialogue' ? 'Der Dialog' : 'Die Karte'} und die bisherigen Bewertungen werden gelöscht.</p><div class="button-group"><button class="primary delete-confirm">${entity} löschen</button></div></form>`,
   );
   dialog.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     rememberCategories();
     data.cards = data.cards.filter((c) => c.id !== id);
     data.events = data.events.filter((event) => event.cardId !== id);
+    data.studyViews = data.studyViews.filter(event=>event.cardId!==id);
     if (session) {
       const pending = session.ids.includes(id);
       session.ids = session.ids.filter((cardId) => cardId !== id);

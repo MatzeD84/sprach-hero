@@ -99,3 +99,22 @@ test("normal tempo is fixed for words and sentences, including legacy slow-rate 
   assert.equal(f.spoken[1].rate,1); assert.equal(speaker.voice("zh"),zh);
   assert.equal(speaker.voice("en").localService,true);
 });
+
+test('dialogue playback preserves turn order and stops on cancellation or speech error',async()=>{
+  const f=fixture();f.synth.speak=u=>{f.spoken.push(u);queueMicrotask(()=>u.onend());};
+  assert.equal(await f.speaker.playSequence(['你好','谢谢'],'zh'),true);
+  assert.deepEqual(f.spoken.map(u=>u.text),['你好','谢谢']);
+  const stopped=fixture();const pending=stopped.speaker.playSequence(['first','second'],'en');
+  stopped.speaker.cancel();assert.equal(await pending,false);assert.equal(stopped.spoken.length,1);
+  const failed=fixture();failed.synth.speak=u=>{failed.spoken.push(u);queueMicrotask(()=>u.onerror({error:'synthesis-failed'}));};
+  assert.equal(await failed.speaker.playSequence(['first','second'],'en'),false);
+  assert.equal(failed.spoken.length,1);assert.equal(failed.messages.length,1);
+});
+
+test('starting other audio during a dialogue pause prevents subsequent turns',async()=>{
+  const f=fixture();f.synth.speak=u=>{f.spoken.push(u);queueMicrotask(()=>u.onend());};
+  const pending=f.speaker.playSequence(['first','second'],'en');
+  await new Promise(resolve=>setTimeout(resolve,20));
+  await f.speaker.play('other','en');
+  assert.equal(await pending,false);assert.deepEqual(f.spoken.map(u=>u.text),['first','other']);
+});

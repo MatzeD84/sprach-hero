@@ -1,11 +1,11 @@
-import { applyExcelImport } from "./excel-core.js?v=62a848d1b273c97e";
-import { planBackup } from "./backup.js?v=19053a9527685ccf";
-import { roundAffectedByReset } from "./resets.js?v=2e2a7d28459a7435";
+import { applyExcelImport } from "./excel-core.js?v=86f14ed755e335ab";
+import { planBackup } from "./backup.js?v=3fcf55fdb39d1fd5";
+import { roundAffectedByReset } from "./resets.js?v=58d961bedc218c22";
 import {
   normalizeState,
   mergeStates,
   equal,
-} from "./state.js?v=cc96b4e80be14aed";
+} from "./state.js?v=5729fcd54eb75aea";
 const clone = (value) => structuredClone(value);
 function database() {
   return new Promise((resolve, reject) => {
@@ -184,13 +184,13 @@ export async function openStorage({ legacy, fallback }) {
     adopt(next, true, generation); broadcast(); status("local");
     clearTimeout(timer); timer = setTimeout(()=>sync(),250);
   }
-  async function applyReset(action, expected, categoryState = expected.categoryState) {
+  async function applyReset(action, expected, categoryState = expected.categoryState, cards = expected.cards) {
     if (!allowed()) throw Error("Bitte zuerst anmelden.");
     const generation=++saveGeneration;
     const next=await enqueue(()=>transact(latest=>{
       if (latest.conflict) throw Error("Bitte zuerst den Synchronisierungskonflikt lösen.");
       if (!equal(latest.data,expected)) throw Error("Der Lernstand hat sich geändert. Bitte die Rücksetzung erneut prüfen.");
-      const state=normalizeState({...latest.data,categoryState,resetActions:[...(latest.data.resetActions || []),action]});
+      const state=normalizeState({...latest.data,cards,categoryState,resetActions:[...(latest.data.resetActions || []),action]});
       const rounds={...(latest.rounds || {})};
       for (const lang of ["zh","en"]) if (roundAffectedByReset(rounds[lang]?.session,[action])) rounds[lang]=null;
       return {...latest,data:state,rounds,dirty:true,pristine:false,seq:latest.seq+1};

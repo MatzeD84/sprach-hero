@@ -26,6 +26,6 @@ test('hero explains the next round mix and offers extra new cards only after the
   assert.ok(!renderDashboardHero({language:'zh',plan:{...plan,goalReached:false},roundSize:15}).includes('data-extra-new'));
   const empty=renderDashboardHero({language:'zh',plan:{...plan,availableNew:[],activeCategoryCount:0},roundSize:15});
   assert.ok(empty.includes('Dein Lernen beginnt hier.'));
-  assert.ok(empty.includes('data-activate-categories'));
+  assert.ok(!empty.includes('data-activate-categories'));
   assert.ok(!empty.includes('Weitere neue Karten kannst du bewusst starten.'));
 });

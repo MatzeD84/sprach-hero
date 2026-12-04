@@ -1,9 +1,9 @@
 import {categoryLearningStatus} from './category-learning.js?v=0a90e5ffe4af9d19';
-import { directionProgress, selectedDirections, studyKey } from "./directions.js?v=8db3bfb2042e4773";
-import { cardMatches, difficultCards, searchText } from "./insights.js?v=51a728642c34794f";
+import { directionProgress, selectedDirections, studyKey } from "./directions.js?v=81a4ca61d0df8d12";
+import { cardMatches, difficultCards, searchText } from "./insights.js?v=054c3cf9dc8ccc91";
 import { matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
-import { pendingRetryIds } from "./session.js?v=67e518c342af9f07";
-import { closeIcon, icon } from "./icons.js?v=7a2efb3691ed4ccc";
+import { pendingRetryIds } from "./session.js?v=5663804049eba942";
+import { closeIcon, icon } from "./icons.js?v=5dfa09f9ff0f44fd";
 import {
   categoryLabel,
   categoryOptionLabel,
@@ -16,7 +16,7 @@ import {
   relocate,
   removeCategory,
   reorder,
-} from "./categories.js?v=021030797bacdc82";
+} from "./categories.js?v=bc685f9a25bb337b";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -56,7 +56,8 @@ export function createCollection(ctx) {
     retrySnapshot = new Set();
   let difficultIds = new Set(), directionState = {}, directionList = [];
   const matchesFilter = (c, filter = statusFilter) => filter === "favorites" ? !!c.favorite : filter === "difficult" ? difficultIds.has(c.id) : matchesLearningFilter(progressSnapshot[c.id], filter, (progressSnapshot[c.id]?.retry ?? retrySnapshot.has(c.id)));
-  const paths = () => categoryPaths(ctx.cards, ctx.state.paths);
+  const mutationCards=()=>ctx.allCards || ctx.cards;
+  const paths = () => categoryPaths(mutationCards(), ctx.state.paths);
   const commit = (result) => {
     ctx.commit({
       ...result,
@@ -221,7 +222,7 @@ export function createCollection(ctx) {
           `<option value="${esc(p)}" ${p === parentPath(path) ? "selected" : ""}>${p ? esc(categoryOptionLabel(p)) : "Oberste Ebene"}</option>`,
       )
       .join("");
-    const affected = ctx.cards.filter((c) => within(c.category, path));
+    const affected = mutationCards().filter((c) => within(c.category, path));
     const title = deleting
       ? "Kategorie löschen"
       : moving
@@ -246,17 +247,17 @@ export function createCollection(ctx) {
         let result;
         if (deleting) {
           const remove = f.get("deletion") === "remove";
-          result = removeCategory(ctx.cards, ctx.state, path, remove);
+          result = removeCategory(mutationCards(), ctx.state, path, remove);
           if (remove) ctx.removeEvents(affected.map((c) => c.id));
         } else {
           const name = moving ? leafName(path) : f.get("name").trim();
           const destination = makeCategoryPath(name, f.get("parent"));
-          if (path) result = relocate(ctx.cards, ctx.state, path, destination);
+          if (path) result = relocate(mutationCards(), ctx.state, path, destination);
           else {
             if (all.includes(destination))
               throw Error("Diese Kategorie gibt es bereits.");
             result = {
-              cards: ctx.cards,
+              cards: mutationCards(),
               state: { ...ctx.state, paths: [...all, destination] },
             };
           }
@@ -306,12 +307,12 @@ export function createCollection(ctx) {
       const result =
         position === "inside"
           ? relocate(
-              ctx.cards,
+              mutationCards(),
               ctx.state,
               source,
               [target, leafName(source)].filter(Boolean).join("::"),
             )
-          : reorder(ctx.cards, ctx.state, source, target, position === "after");
+          : reorder(mutationCards(), ctx.state, source, target, position === "after");
       if (target) expanded.add(target);
       commit(result);
     } catch (error) {
@@ -342,7 +343,7 @@ export function createCollection(ctx) {
       ?.addEventListener("click", () => actionHandler("add"));
     document.querySelector("#category-sort")?.addEventListener("change", (e) =>
       commit({
-        cards: ctx.cards,
+        cards: mutationCards(),
         state: { ...ctx.state, sort: e.target.value },
       }),
     );

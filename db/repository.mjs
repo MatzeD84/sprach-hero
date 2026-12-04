@@ -63,7 +63,7 @@ export async function migrate(pool) {
         }
         continue;
       }
-      // Schema files contain only plain CREATE statements, no dynamic data or stored procedures.
+      // Migration files contain plain SQL statements, no dynamic data or stored procedures.
       for (const statement of sql
         .split(";")
         .map((s) => s.trim())
@@ -175,6 +175,7 @@ async function readLocked(conn, userId) {
         examplePinyin: c.example_pinyin,
         favorite: !!c.favorite,
         translation: c.translation,
+        ...(c.card_kind==='dialogue' ? {kind:'dialogue',dialogue:json(c.dialogue_data),learningActive:!!c.dialogue_active} : {}),
       })),
       events: events.map(({direction, ...e}) => ({ ...e, at: Number(e.at), ...(direction ? {direction} : {}) })),
       retractedEvents: retractions.map((r) => r.event_id),
@@ -248,7 +249,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
   for (const [position, c] of state.cards.entries()) {
     if (equal(oldCards.get(c.id), { ...c, position })) continue;
     await conn.execute(
-      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,favorite,translation,position,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,favorite,translation,position,card_kind,dialogue_data,dialogue_active,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),card_kind=VALUES(card_kind),dialogue_data=VALUES(dialogue_data),dialogue_active=VALUES(dialogue_active),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
       [
         userId,
         c.id,
@@ -262,6 +263,9 @@ async function writeLocked(conn, userId, state, previous, revision) {
         c.favorite ? 1 : 0,
         c.translation,
         position,
+        c.kind || 'vocabulary',
+        c.kind==='dialogue' ? JSON.stringify(c.dialogue) : null,
+        c.kind==='dialogue' && c.learningActive ? 1 : 0,
         revision,
       ],
     );
@@ -389,6 +393,14 @@ export async function putState(pool, userId, input, baseRevision, generation = '
     for (const card of state.cards)
       if (rawCards.get(card.id).favorite === undefined && previousCards.has(card.id))
         card.favorite = previousCards.get(card.id).favorite;
+    for (const card of state.cards) {
+      const previous=previousCards.get(card.id);
+      if(rawCards.get(card.id).kind === undefined && previous?.kind === 'dialogue') {
+        card.kind='dialogue';card.dialogue=previous.dialogue;
+      }
+      if(card.kind==='dialogue' && rawCards.get(card.id).learningActive===undefined)
+        card.learningActive=previous?.learningActive===true;
+    }
     const runs = new Map(state.importRuns.map((r) => [r.id, r]));
     for (const old of current.state.importRuns)
       if (!runs.has(old.id)) runs.set(old.id, old);

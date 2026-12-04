@@ -1,5 +1,20 @@
 # Produktion auf Hostinger
 
+## Dialog-Release und frischer Lernstart, 04.12.2026
+
+Die Dialogfunktion und das rot-goldene Modul „Deine Dialogzeit“ verwenden ab dieser
+Version Schema 16. Migrationen 014/015 ergänzen Dialogdaten und Aktivierung.
+Migration 016 bereinigt auf ausdrücklichen Nutzerauftrag einmalig sämtliche
+Lerninhalte, Kategorien, Bewertungen, Statistiken und Merker auf jeder bestehenden
+Installation. Konten, Passkeys und allgemeine Einstellungen bleiben erhalten.
+Eine neue Synchronisierungskennung verhindert das Wiederherstellen alter
+Offline-Stände. Die Migration ist kein wiederkehrender Reset.
+
+Vor Veröffentlichung bestanden 150 automatisierte Tests, 63 Datenbank-/API-Prüfungen
+und die Asset-Versionsprüfung. Nach Bereitstellung müssen `/api/health` Schema 16
+melden und der angemeldete Lernstand leer sein. Details zur Funktionsprüfung:
+`docs/validation-dialogues-2026-12-04.md`.
+
 Ziel: https://sprach-hero.matzeverse.de. Repository: `MatzeD84/sprach-hero`, Branch `main`.
 
 ## Laufzeit
