@@ -11,7 +11,7 @@ import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=c81f4e12f25b7955";
-import { closeIcon } from "./icons.js?v=51e65ab2d950e5c0";
+import { closeIcon, syncIcon } from "./icons.js?v=d9e5406db2c4e211";
 import { createExcelUI } from "./excel-ui.js?v=1433a95ed3d48d9b";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=e63fc0377cd250c1";
@@ -23,7 +23,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=613a0befde4eb279";
-import { createCollection } from "./collection.js?v=ac0e449904e38920";
+import { createCollection } from "./collection.js?v=e416169ef52f1339";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
@@ -247,7 +247,7 @@ function render() {
   if (excelUI.busy && document.querySelector("#excel-file")) return;
   const count = today().length;
   $("#app").innerHTML =
-    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/logo-hero.png" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span class="header-title">${languageName()} · Dein Wortschatz</span><a href="#" class="mobile-brand" data-view="home" aria-label="Sprach Hero - Startseite"><img src="/logo-hero.png" alt="Sprach Hero"></a><div class="header-right"><button class="primary sync-action" data-sync><span aria-hidden="true">\u21bb</span> <span class="sync-button-label">Synchronisieren</span></button><span id="sync-status" class="sync-label">${esc(storage.label)}</span></div></header><main id="main-content" tabindex="-1">${view === "home" ? home(count) : view === "cards" ? collection() : view === "excel" ? excelUI.render() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
+    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/logo-hero.png" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span class="header-title">${languageName()} · Dein Wortschatz</span><a href="#" class="mobile-brand" data-view="home" aria-label="Sprach Hero - Startseite"><img src="/logo-hero.png" alt="Sprach Hero"></a><div class="header-right"><button class="sync-action sync-icon-button" data-sync aria-label="Synchronisieren">${syncIcon()}</button><span id="sync-status" class="sync-label">${esc(storage.label)}</span></div></header><main id="main-content" tabindex="-1">${view === "home" ? home(count) : view === "cards" ? collection() : view === "excel" ? excelUI.render() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
   bind();
   if (view === "settings") authUI.bindSettings();
   if (view === "excel") excelUI.bind();
@@ -276,7 +276,11 @@ function collection() {
 function connectionSettings() {
   return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><p id="sync-detail" class="muted" aria-live="polite"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="primary sync-action" id="sync-now" data-sync>Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
 }
+let syncFeedbackTimer;
 function updateConnectionStatus() {
+  clearTimeout(syncFeedbackTimer);
+  const feedbackRemaining = 5000 - (Date.now() - (storage.lastSync || 0));
+  if (feedbackRemaining > 0) syncFeedbackTimer = setTimeout(updateConnectionStatus, feedbackRemaining + 20);
   const detail = document.querySelector("#sync-detail");
   if (detail) detail.textContent = `${storage.dirty ? "Lokale Änderungen warten auf Übertragung." : "Keine lokalen Änderungen ausstehend."} Letzter erfolgreicher Abgleich: ${storage.lastSync ? new Date(storage.lastSync).toLocaleString("de-DE") : "noch keiner"}. ${!navigator.onLine ? "Offline – Serverstand kann gerade nicht geprüft werden." : ""}`;
 
@@ -297,6 +301,11 @@ function updateConnectionStatus() {
   document.querySelectorAll("[data-sync]").forEach((button) => {
     const synced = storage.status === "saved" && !storage.dirty;
     button.classList.toggle("is-synced", synced);
+    if (button.classList.contains("sync-icon-button")) {
+      const state = synced && feedbackRemaining > 0 ? "success" : storage.dirty || storage.conflict || storage.status === "error" ? "pending" : "idle";
+      button.innerHTML = syncIcon(state);
+      button.dataset.syncState = state;
+    }
     button.disabled =
       !navigator.onLine || !storage.user || storage.status === "syncing";
     button.setAttribute("aria-busy", String(storage.status === "syncing"));
@@ -305,6 +314,12 @@ function updateConnectionStatus() {
       : synced
         ? "Daten sind synchron. Erneut mit der Datenbank abgleichen."
         : "Jetzt mit der Datenbank synchronisieren";
+    if (storage.status === "syncing") button.title = "Synchronisierung läuft.";
+    else if (storage.conflict) button.title = "Synchronisierungskonflikt. In den Einstellungen auflösen.";
+    else if (storage.status === "error") button.title = "Abgleich fehlgeschlagen. Erneut synchronisieren.";
+    else if (storage.dirty) button.title = "Änderungen ausstehend. Jetzt synchronisieren.";
+    else if (synced && feedbackRemaining > 0) button.title = "Erfolgreich synchronisiert.";
+    button.setAttribute("aria-label", button.title);
   });
   if (conflict) conflict.hidden = !storage.conflict;
   if (account)

@@ -2973,3 +2973,24 @@ input, select, textarea { font-size: max(1rem, 16px); }
   .category-counts .category-total:after { content: "Karten"; }
   .category-counts > span:after { font-size: inherit; color: inherit; margin-left: 4px; display: inline; }
 }
+
+/* Compact sync control on desktop and mobile. */
+.header-right .sync-icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  padding: 9px;
+  border-radius: 12px;
+  background: #e8ebe8;
+  color: #505c55;
+}
+.header-right .sync-icon-button svg { width: 26px; height: 26px; }
+.header-right .sync-icon-button[data-sync-state="pending"] { background: #f0e5c4; color: #735713; }
+.header-right .sync-icon-button[data-sync-state="success"] { background: #214f45; color: #fffaf3; }
+.header-right .sync-icon-button:hover:not(:disabled) { filter: brightness(0.95); }
+.sync-icon-button[aria-busy="true"] .sync-arrows { transform-origin: 12px 12px; animation: sync-turn 1.4s linear infinite; }
+@keyframes sync-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sync-icon-button[aria-busy="true"] .sync-arrows { animation: none; } }
