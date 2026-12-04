@@ -29,3 +29,7 @@ Die Anwendung verwendet jetzt MySQL im Docker-Volume und IndexedDB als Offline-C
 ## Kategorien in der Oberfläche
 
 Kategoriepfade intern unverändert speichern, in der UI mit „›“ darstellen. Neue Kategorien über Name plus übergeordnete Kategorie anlegen; keine manuelle Eingabe technischer Trennzeichen verlangen.
+
+## Icon-Auswahl
+
+Ab sofort ausschließlich Icons von https://iconmonstr.com/ verwenden. Wenn mehrere passende Motive verfügbar sind, die schönere, ausdrucksstärkere Variante bevorzugen statt automatisch die schlichteste zu wählen. Erkennbarkeit der Funktion, konsistente optische Stärke und mobile Lesbarkeit bleiben wichtig. Icons zentral in public/icons.js einbinden, lokal/offline verfügbar halten und ihre Quellen in docs/icons.md dokumentieren. Das eigene Hero-Logo bleibt erhalten.
