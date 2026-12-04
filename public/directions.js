@@ -5,7 +5,7 @@ export const DIRECTIONS = ['target-de', 'de-target'];
 export const legacyDirection = state => state.settings.legacyDirection === 'de-target' ? 'de-target' :
   state.settings.legacyDirection === 'target-de' ? 'target-de' : state.settings.direction === 'de-target' ? 'de-target' : 'target-de';
 export const eventDirection = (event, state) => event.direction || legacyDirection(state);
-export const selectedDirections = state => state.settings.direction === 'both' ? DIRECTIONS :
+export const selectedDirections = state => state.settings.direction === 'both' ? ['de-target', 'target-de'] :
   [state.settings.direction === 'de-target' ? 'de-target' : 'target-de'];
 export const studyKey = (id, direction) => JSON.stringify([id, direction]);
 export function studyCards(state) {

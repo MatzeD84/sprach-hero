@@ -42,7 +42,22 @@ test('both mode chooses at most one direction per vocabulary and round', () => {
   const s=state();const p=dailyPlan(s,'zh',now);
   assert.equal(p.cards.length,2);
   assert.equal(new Set(p.cards.map(c=>c.id)).size,p.cards.length);
-  assert.ok(p.cards.every(c=>c.direction==='target-de'));
+  assert.ok(p.cards.every(c=>c.direction==='de-target'));
+});
+
+test('both mode introduces German first, then the opposite direction on a later day', () => {
+  const s=state();
+  for (const lang of ['zh','en']) {
+    s.cards=s.cards.map(c=>({...c,lang}));
+    s.events=[];
+    assert.ok(dailyPlan(s,lang,now).cards.every(c=>c.direction==='de-target'));
+    s.events=[event('first',ids[0],'de-target','known')];
+    assert.ok(!dailyPlan(s,lang,now).cards.some(c=>c.id===ids[0]));
+    assert.equal(dailyPlan(s,lang,now+DAY).cards.find(c=>c.id===ids[0]).direction,'target-de');
+    s.settings.direction='target-de';
+    assert.ok(dailyPlan(s,lang,now+DAY).cards.every(c=>c.direction==='target-de'));
+    s.settings.direction='both';
+  }
 });
 
 test('a view without rating buries the opposite direction until next calendar day', () => {

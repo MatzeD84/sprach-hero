@@ -1,4 +1,4 @@
-import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=7cf675e95ada0687";
+import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=37d3e4bc82b93ccb";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=38916ff527d1c20b";
 import { dayKey, schedule, DAY } from "./learning.js?v=e9a0d133e9e74a2b";
 

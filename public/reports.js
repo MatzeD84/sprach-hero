@@ -1,6 +1,6 @@
-import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=7cf675e95ada0687";
+import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
 import { statisticsEvents, resetCutoffs } from "./resets.js?v=38916ff527d1c20b";
-import { reviewAccuracy, difficultCards } from "./insights.js?v=a249c348c3a41c4e";
+import { reviewAccuracy, difficultCards } from "./insights.js?v=7c1b1a520d919b0a";
 import { dayKey } from "./learning.js?v=e9a0d133e9e74a2b";
 
 function calendarDay(time, offset = 0) {
