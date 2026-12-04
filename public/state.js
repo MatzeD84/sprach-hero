@@ -61,6 +61,9 @@ export function normalizeState(input) {
     if (typeof examplePinyin !== "string" || examplePinyin.length > 500)
       throw Error("Ungültiges Pinyin des Beispielsatzes.");
     result.examplePinyin = examplePinyin;
+    if (c.favorite !== undefined && typeof c.favorite !== 'boolean')
+      throw Error('Ungültige Favoriten-Markierung.');
+    result.favorite = c.favorite === true;
     return result;
   });
   const eventIds = new Set();

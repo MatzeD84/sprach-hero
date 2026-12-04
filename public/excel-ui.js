@@ -3,15 +3,15 @@ import {
   categoryOptionLabel,
   makeCategoryPath,
 } from "./categories.js?v=4f5e9c1ad9ea5932";
-import { validPath } from "./state.js?v=0b7dd7916ed9ac39";
-import { readExcel, markedExcel } from "./excel-workbook.js?v=965f083bef7115a4";
+import { validPath } from "./state.js?v=c418829770a71609";
+import { readExcel, markedExcel } from "./excel-workbook.js?v=908bd68877433057";
 import {
   identifyRows,
   categoryFor,
   lessonKey,
   createPlanner,
   importCsv,
-} from "./excel-core.js?v=308679e0d1ada560";
+} from "./excel-core.js?v=a4a03c173078ba54";
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,

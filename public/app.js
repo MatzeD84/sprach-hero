@@ -1,9 +1,10 @@
+import { createFavoritePractice, renderFavoritesModule } from './favorites.js?v=c566d6e0ec5371e5';
 import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
 import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
 import { renderDashboardHero } from "./dashboard-hero.js?v=e8a9b0c0f36fc1b0";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=38916ff527d1c20b";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=65aa8e1a232874b2";
+import { planBackup } from "./backup.js?v=db40dde6b4da6adc";
 import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=7c1b1a520d919b0a";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
 import { categoryLabel, categoryOptionLabel } from "./categories.js?v=4f5e9c1ad9ea5932";
@@ -11,10 +12,10 @@ import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=c81f4e12f25b7955";
-import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=36e14b333dc6e667";
-import { createExcelUI } from "./excel-ui.js?v=a1ee47d326acd2b2";
+import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=3e16878486e18f81";
+import { createExcelUI } from "./excel-ui.js?v=759d1b2b78740585";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=bbcaddceef071a4e";
+import { openStorage } from "./storage.js?v=71787eba3efe93bb";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
@@ -24,7 +25,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=d7fdb9811a321b9d";
-import { createCollection } from "./collection.js?v=6156e1fd48581741";
+import { createCollection } from "./collection.js?v=50fa1115b7aad41d";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
@@ -81,6 +82,7 @@ const activeLanguage = () => data.settings.language;
 const languageName = () =>
   activeLanguage() === "zh" ? "Chinesisch" : "Englisch";
 const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
+const favoritePractice=createFavoritePractice({cards:activeCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const collectionUI = createCollection({
   get learningState() { return data; },
   resetCategory,
@@ -266,7 +268,7 @@ function home(count) {
   const p = progress();
   return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit})}
   <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">${icon("clock")}</span><div><b>${plan.introduced}<small>${plan.newLimit ? ` / ${plan.newLimit}` : ""}</small></b><span>${plan.newLimit ? (plan.goalReached ? "Tagesziel erreicht ✓" : "Neue Karten heute · Tagesziel") : "Neue Karten heute"}</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("cards")}</span><div><b>${activeCards().length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("check")}</span><div><b>${activeCards().filter(c=>p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
-  ${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
+  ${renderFavoritesModule(activeCards())}${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
 function collection() {
   return collectionUI.render();
@@ -386,7 +388,7 @@ function start(category = null, filter = "all") {
   }
   const available = eligible().filter(c => !category || c.category === category || c.category.startsWith(category + "::"));
   const currentProgress = directionProgress(data);
-  const filtered = available.filter(c => matchesLearningFilter(currentProgress[studyKey(c.id,c.direction)], filter, retries.has(c.id)));
+  const filtered = available.filter(c => filter === "favorites" ? c.favorite : matchesLearningFilter(currentProgress[studyKey(c.id,c.direction)], filter, retries.has(c.id)));
   const cards = roundCards(filtered, currentProgress, directionRetries(data), data.settings.limit);
   if (!cards.length) { toast("Hier sind gerade keine Karten fällig oder neue Karten freigegeben."); return; }
   session = newSession(
@@ -459,7 +461,7 @@ function study() {
       Math.min(currentCardProgress(c.id)?.phase || 0, data.settings.intervals.length - 1)
     ];
   return `<div class="study-overlay" role="dialog" aria-modal="true" aria-label="Lernrunde"><section class="study-panel compact-study">
-    <div class="study-top"><div class="study-meta"><span>${esc(categoryLabel(c.category))}</span><span class="study-count">${session.completed} / ${session.initial}${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button" id="study-card-menu" aria-label="Kartenoptionen" title="Kartenoptionen">${icon("more")}</button><button class="round-button" id="close-study" aria-label="Lernrunde pausieren" title="Runde auf diesem Gerät speichern und schließen">${closeIcon}</button></div></div>
+    <div class="study-top"><div class="study-meta"><span>${esc(categoryLabel(c.category))}</span><span class="study-count">${session.completed} / ${session.initial}${session.retryIds.includes(c.id) ? " · Wiederholung" : ""}</span></div><div class="study-actions"><button class="round-button favorite-toggle" id="study-favorite" aria-label="${c.favorite ? "Aus Favoriten entfernen" : "Als Favorit markieren"}" aria-pressed="${!!c.favorite}">${icon(c.favorite ? "starFilled" : "star")}</button><button class="round-button" id="study-card-menu" aria-label="Kartenoptionen" title="Kartenoptionen">${icon("more")}</button><button class="round-button" id="close-study" aria-label="Lernrunde pausieren" title="Runde auf diesem Gerät speichern und schließen">${closeIcon}</button></div></div>
     <div class="study-progress" aria-hidden="true"><span style="width:${(session.completed / session.initial) * 100}%"></span></div>
     ${renderStudyContent({card:c,reverse,revealed,hidePinyin:data.settings.hidePinyin,pinyinShown,audio})}
     <p class="speech-status" id="speech-status" role="status"></p>
@@ -492,6 +494,8 @@ function bind() {
 
   if (view === "home") bindLearningReport(setReportDays);
   if ($("#undo-rating")) $("#undo-rating").onclick = undoRating;
+  if ($("#study-favorite")) $("#study-favorite").onclick=()=>toggleFavorite(session.ids[0]);
+  document.querySelectorAll("[data-practice-favorites]").forEach(b=>b.onclick=favoritePractice.start);
   if ($("#study-card-menu"))
     $("#study-card-menu").onclick = () => cardMenu(session.ids[0]);
   if (view === "cards") collectionUI.bind();
@@ -668,11 +672,16 @@ function cardDialog(content) {
     .forEach((b) => (b.onclick = () => dialog.close()));
   return dialog;
 }
+function toggleFavorite(id) {
+  data.cards=data.cards.map(c=>c.id===id ? {...c,favorite:!c.favorite} : c);
+  save();
+  render();
+}
 function cardMenu(id) {
   const card = data.cards.find((c) => c.id === id);
   if (!card) return;
   const dialog = cardDialog(
-    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="card-sound-setting"><span>Ton für alle Karten</span><button type="button" class="card-sound-switch" role="switch" aria-checked="${soundEnabled()}" aria-label="Ton für alle Karten" data-card-sound>${audioIcon(soundEnabled())}<span>${soundEnabled() ? "An" : "Aus"}</span><span class="sound-switch-track" aria-hidden="true"></span></button></div><div class="category-menu"><button data-card-action="edit">${icon("edit")} Bearbeiten</button><button data-card-action="move">${icon("cards")} Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? `<button data-card-action="reset">${icon("reset")} Wieder lernen</button>` : ""}<button data-card-action="delete" class="danger">${icon("delete")} Karte löschen</button></div>`,
+    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="card-sound-setting"><span>Ton für alle Karten</span><button type="button" class="card-sound-switch" role="switch" aria-checked="${soundEnabled()}" aria-label="Ton für alle Karten" data-card-sound>${audioIcon(soundEnabled())}<span>${soundEnabled() ? "An" : "Aus"}</span><span class="sound-switch-track" aria-hidden="true"></span></button></div><div class="category-menu"><button data-card-action="favorite">${icon(card.favorite ? "starFilled" : "star")} ${card.favorite ? "Aus Favoriten entfernen" : "Als Favorit markieren"}</button><button data-card-action="edit">${icon("edit")} Bearbeiten</button><button data-card-action="move">${icon("cards")} Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? `<button data-card-action="reset">${icon("reset")} Wieder lernen</button>` : ""}<button data-card-action="delete" class="danger">${icon("delete")} Karte löschen</button></div>`,
   );
   const soundSwitch=dialog.querySelector("[data-card-sound]");
   soundSwitch.onclick=()=>{
@@ -689,7 +698,8 @@ function cardMenu(id) {
     (b) =>
       (b.onclick = () => {
         dialog.close();
-        if (b.dataset.cardAction === "edit") addCard(id);
+        if (b.dataset.cardAction === "favorite") toggleFavorite(id);
+        else if (b.dataset.cardAction === "edit") addCard(id);
         else if (b.dataset.cardAction === "move") moveCard(id);
         else if (b.dataset.cardAction === "reset") reactivateCard(id);
         else deleteCard(id);

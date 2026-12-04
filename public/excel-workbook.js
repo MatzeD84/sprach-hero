@@ -4,7 +4,7 @@ import {
   strFromU8,
   strToU8,
 } from "./fflate.js?v=5c88bb8bb7d4d3e4";
-import { text, isGreen } from "./excel-core.js?v=308679e0d1ada560";
+import { text, isGreen } from "./excel-core.js?v=a4a03c173078ba54";
 const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const children = (node, name) =>
   [...node.childNodes].filter((n) => n.nodeType === 1 && n.localName === name);

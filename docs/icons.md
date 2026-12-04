@@ -33,3 +33,5 @@ including the corresponding action in the category menu.
 
 Category disclosure: angel-right-circle-thin (collapsed) and
 angel-down-circle-thin (expanded), with a 44 by 44 pixel touch target.
+
+Favorites use star-lined and star-filled from iconmonstr.

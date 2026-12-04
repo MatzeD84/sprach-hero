@@ -26,6 +26,18 @@ try {
   console.log('OK MySQL-Roundtrip erhält getrennte Phasen');
   assert.equal(dayDirections(current.state,at).get(card.id),'target-de');
   console.log('OK Kartenansichten ohne Bewertung bleiben dauerhaft gespeichert');
+  const starred=structuredClone(current.state);
+  starred.cards.find(c=>c.id===card.id).favorite=true;
+  await putState(pool,user.id,starred,current.revision);current=await getState(pool,user.id);
+  assert.equal(current.state.cards.find(c=>c.id===card.id).favorite,true);
+  assert.deepEqual(current.state.events,starred.events);
+  assert.deepEqual(current.state.studyViews,starred.studyViews);
+  console.log('OK Favorit bleibt im MySQL-Roundtrip erhalten, Lernverlauf unverändert');
+  const withoutFavorites=structuredClone(current.state);
+  withoutFavorites.cards.forEach(c=>delete c.favorite);
+  await putState(pool,user.id,withoutFavorites,current.revision);current=await getState(pool,user.id);
+  assert.equal(current.state.cards.find(c=>c.id===card.id).favorite,true);
+  console.log('OK Ältere Clients ohne Favoritenfeld löschen keine Markierungen');
   const tampered=structuredClone(current.state);tampered.events.find(e=>e.id==='reverse').direction='target-de';
   await assert.rejects(putState(pool,user.id,tampered,current.revision),/unveränderlich/);
   console.log('OK Bestehende Bewertungsrichtung ist unveränderlich');
@@ -40,7 +52,7 @@ try {
   assert.equal(current.state.studyViews.length,1);
   console.log('OK Ältere Clients können die Tagessperre nicht löschen');
   assert.equal(current.state.settings.direction,'both');
-  console.log('7 Richtungs-/Datenbank-Prüfungen bestanden.');
+  console.log('9 Richtungs-/Datenbank-Prüfungen bestanden.');
 } finally {
   if(user) {
     for (const table of ['review_events','review_retractions','cards','category_layouts','sessions','passkeys','auth_challenges','import_runs','sync_heads'])

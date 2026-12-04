@@ -1,0 +1,1 @@
+ALTER TABLE cards ADD COLUMN favorite BOOLEAN NOT NULL DEFAULT FALSE AFTER example_pinyin;

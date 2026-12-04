@@ -2,7 +2,7 @@ import { directionProgress, selectedDirections, studyKey, dayDirections } from "
 import { cardMatches, difficultCards, searchText } from "./insights.js?v=7c1b1a520d919b0a";
 import { learningStatus, matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
 import { pendingRetryIds } from "./session.js?v=d7fdb9811a321b9d";
-import { closeIcon, icon } from "./icons.js?v=36e14b333dc6e667";
+import { closeIcon, icon } from "./icons.js?v=3e16878486e18f81";
 import {
   categoryLabel,
   categoryOptionLabel,
@@ -40,7 +40,7 @@ export function createCollection(ctx) {
     progressSnapshot = {},
     retrySnapshot = new Set();
   let difficultIds = new Set(), directionState = {}, directionList = [], chosenToday = new Map();
-  const matchesFilter = (c, filter = statusFilter) => filter === "difficult" ? difficultIds.has(c.id) : matchesLearningFilter(progressSnapshot[c.id], filter, (progressSnapshot[c.id]?.retry ?? retrySnapshot.has(c.id)));
+  const matchesFilter = (c, filter = statusFilter) => filter === "favorites" ? !!c.favorite : filter === "difficult" ? difficultIds.has(c.id) : matchesLearningFilter(progressSnapshot[c.id], filter, (progressSnapshot[c.id]?.retry ?? retrySnapshot.has(c.id)));
   const paths = () => categoryPaths(ctx.cards, ctx.state.paths);
   const commit = (result) => {
     ctx.commit({
@@ -67,7 +67,7 @@ export function createCollection(ctx) {
       const target=c.lang === "zh" ? "ZH" : "EN";
       return `<span class="direction-badge ${status}" title="${chosenToday.has(c.id) && chosenToday.get(c.id)!==direction ? "Gegenrichtung heute ausgeblendet" : "Eigener Lernstand"}">${direction === "target-de" ? target+" \u2192 DE" : "DE \u2192 "+target} \u00b7 ${names[status]}</span>`;
     }).join("") : "";
-    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}</b>${showCategory ? `<small class="word-category">${esc(categoryLabel(c.category))}</small>` : ""}${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span><span class="${status === "new" || status === "learned" ? "new-badge" : "practiced-label"}">${directionBadges ? `<span class="direction-states">${directionBadges}</span>` : label}</span><button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
+    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}${c.favorite ? `<span class="word-favorite" title="Favorit">${icon("starFilled")}</span>` : ""}</b>${showCategory ? `<small class="word-category">${esc(categoryLabel(c.category))}</small>` : ""}${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span><span class="${status === "new" || status === "learned" ? "new-badge" : "practiced-label"}">${directionBadges ? `<span class="direction-states">${directionBadges}</span>` : label}</span><button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
   }
   function render() {
     progressSnapshot = ctx.progress;
@@ -111,6 +111,7 @@ export function createCollection(ctx) {
     ).length;
     return `<div class="page-title"><div><div class="eyebrow">${ctx.languageName()} · DEIN WORTSCHATZ</div><h1>Die Sammlung<span class="green">.</span></h1><p>${ctx.cards.length} Karten · ${fresh} neu · ${paths().length} Kategorien</p></div><div class="collection-add"><button class="secondary" id="excel-open">Excel-Import</button><button class="secondary" id="add-category">${icon("plus")} Kategorie</button><button class="primary" id="add">${icon("plus")} Wort</button></div></div><div class="collection-tools"><input id="search" type="search" placeholder="Suchen …" aria-label="Kategorien und Wörter suchen" value="${esc(ctx.search)}"><select id="learning-status" aria-label="Karten nach Lernstatus filtern">${[
       ["all", "Alle Karten"],
+      ["favorites", "Favoriten"],
       ["new", "Neu"],
       ["learning", "In Übung"],
       ["due", "Fällig"],
@@ -128,7 +129,7 @@ export function createCollection(ctx) {
   function openVocabulary(path) {
     vocabularyDialog?.element.close();
     const hasChildren = paths().some(p => p !== path && within(p, path));
-    const d = dialog(`<div class="section-heading"><h2>${esc(categoryLabel(path))}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="vocabulary-tools"><label>Vokabeln suchen<input type="search" data-vocabulary-search placeholder="Wort, Bedeutung oder Pinyin" autocomplete="off"></label><label>Lernstatus<select data-vocabulary-status>${[['all','Alle Karten'],['new','Neu'],['learning','In Übung'],['due','Fällig'],['learned','Gelernt'],['difficult','Schwierig']].map(([value,label])=>`<option value="${value}" ${value === statusFilter ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>${hasChildren ? '<label class="check-label vocabulary-children"><input type="checkbox" data-vocabulary-children checked>Unterkategorien einbeziehen</label>' : ''}<p class="muted vocabulary-count" data-vocabulary-count aria-live="polite"></p><div class="vocabulary-list" data-vocabulary-list></div><button type="button" class="secondary vocabulary-more" data-vocabulary-more hidden>Weitere Karten anzeigen</button>`);
+    const d = dialog(`<div class="section-heading"><h2>${esc(categoryLabel(path))}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="vocabulary-tools"><label>Vokabeln suchen<input type="search" data-vocabulary-search placeholder="Wort, Bedeutung oder Pinyin" autocomplete="off"></label><label>Lernstatus<select data-vocabulary-status>${[['all','Alle Karten'],['favorites','Favoriten'],['new','Neu'],['learning','In Übung'],['due','Fällig'],['learned','Gelernt'],['difficult','Schwierig']].map(([value,label])=>`<option value="${value}" ${value === statusFilter ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>${hasChildren ? '<label class="check-label vocabulary-children"><input type="checkbox" data-vocabulary-children checked>Unterkategorien einbeziehen</label>' : ''}<p class="muted vocabulary-count" data-vocabulary-count aria-live="polite"></p><div class="vocabulary-list" data-vocabulary-list></div><button type="button" class="secondary vocabulary-more" data-vocabulary-more hidden>Weitere Karten anzeigen</button>`);
     d.classList.add('vocabulary-dialog');
     d.setAttribute('aria-label', `Vokabeln: ${categoryLabel(path)}`);
     let shown = 50;
