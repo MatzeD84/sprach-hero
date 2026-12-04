@@ -1,6 +1,16 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createCollection, categoryVocabulary } from './public/collection.js';
+import { createCollection, categoryVocabulary, vocabularyStages } from './public/collection.js';
+
+test('vocabulary stages use configured day intervals without direction labels or duplicates',()=>{
+  const intervals=[1,2,5,14,64,180,300];
+  assert.deepEqual(vocabularyStages([undefined,undefined],intervals),[{label:'Neu',status:'new'}]);
+  const stages=vocabularyStages([{phase:1,due:100},{phase:3,due:300}],intervals,200);
+  assert.deepEqual(stages,[{label:'Lernstufe: 1 Tag',status:'due'},{label:'Lernstufe: 5 Tage',status:'learning'}]);
+  assert.equal(vocabularyStages([{phase:7,learned:true}],intervals)[0].label,'Gelernt');
+  assert.equal(vocabularyStages([{phase:0,due:100}],intervals,200)[0].label,'Wiederholung');
+  assert.equal(vocabularyStages([{phase:1,due:300},{phase:1,due:100}],intervals,200).length,1);
+});
 import {
   categoryTree,
   relocate,

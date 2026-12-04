@@ -1,6 +1,6 @@
-import { directionProgress, selectedDirections, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
+import { directionProgress, selectedDirections, studyKey } from "./directions.js?v=37d3e4bc82b93ccb";
 import { cardMatches, difficultCards, searchText } from "./insights.js?v=7c1b1a520d919b0a";
-import { learningStatus, matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
+import { matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
 import { pendingRetryIds } from "./session.js?v=d7fdb9811a321b9d";
 import { closeIcon, icon } from "./icons.js?v=3e16878486e18f81";
 import {
@@ -32,6 +32,17 @@ export function categoryVocabulary(cards, path, { includeChildren = true, query 
     .sort((a,b) => a.category.localeCompare(b.category, 'de', {numeric:true}) ||
       a.meaning.localeCompare(b.meaning, 'de', {numeric:true}) || a.id.localeCompare(b.id));
 }
+export function vocabularyStages(values, intervals, now = Date.now()) {
+  const stages = new Map();
+  for (const p of values) {
+    const days = p?.phase > 0 ? intervals[Math.min(p.phase,intervals.length)-1] : null;
+    const label = !p ? 'Neu' : p.learned ? 'Gelernt' : !p.phase ? 'Wiederholung' :
+      `Lernstufe: ${days} ${days === 1 ? 'Tag' : 'Tage'}`;
+    const status = !p ? 'new' : p.learned ? 'learned' : p.due <= now ? 'due' : 'learning';
+    if (!stages.has(label) || status === 'due') stages.set(label,{label,status});
+  }
+  return [...stages.values()];
+}
 export function createCollection(ctx) {
   const expanded = new Set();
   let vocabularyDialog = null;
@@ -39,7 +50,7 @@ export function createCollection(ctx) {
     statusFilter = "all",
     progressSnapshot = {},
     retrySnapshot = new Set();
-  let difficultIds = new Set(), directionState = {}, directionList = [], chosenToday = new Map();
+  let difficultIds = new Set(), directionState = {}, directionList = [];
   const matchesFilter = (c, filter = statusFilter) => filter === "favorites" ? !!c.favorite : filter === "difficult" ? difficultIds.has(c.id) : matchesLearningFilter(progressSnapshot[c.id], filter, (progressSnapshot[c.id]?.retry ?? retrySnapshot.has(c.id)));
   const paths = () => categoryPaths(ctx.cards, ctx.state.paths);
   const commit = (result) => {
@@ -49,30 +60,16 @@ export function createCollection(ctx) {
     });
     ctx.render();
   };
-  function wordRow(c, showCategory = false) {
-    const status = learningStatus(
-      progressSnapshot[c.id],
-      (progressSnapshot[c.id]?.retry ?? retrySnapshot.has(c.id)),
-    );
-    const label = {
-      new: "Neu",
-      learning: "In Übung",
-      due: "Fällig",
-      learned: "Gelernt",
-    }[status];
-    const directionBadges = directionList.length === 2 ? directionList.map(direction => {
-      const p=directionState[studyKey(c.id,direction)];
-      const status=learningStatus(p);
-      const names={new:"Neu",learning:"In \u00dcbung",due:"F\u00e4llig",learned:"Gelernt"};
-      const target=c.lang === "zh" ? "ZH" : "EN";
-      return `<span class="direction-badge ${status}" title="${chosenToday.has(c.id) && chosenToday.get(c.id)!==direction ? "Gegenrichtung heute ausgeblendet" : "Eigener Lernstand"}">${direction === "target-de" ? target+" \u2192 DE" : "DE \u2192 "+target} \u00b7 ${names[status]}</span>`;
-    }).join("") : "";
-    return `<article class="category-word"><div><b lang="${c.lang}">${esc(c.word)}${c.favorite ? `<span class="word-favorite" title="Favorit">${icon("starFilled")}</span>` : ""}</b>${showCategory ? `<small class="word-category">${esc(categoryLabel(c.category))}</small>` : ""}${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span><span class="${status === "new" || status === "learned" ? "new-badge" : "practiced-label"}">${directionBadges ? `<span class="direction-states">${directionBadges}</span>` : label}</span><button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
+  function wordRow(c) {
+    const values=directionList.length ? directionList.map(direction=>directionState[studyKey(c.id,direction)]) : [progressSnapshot[c.id]];
+    const stages=vocabularyStages(values,ctx.learningState?.settings.intervals || [1,3,7,21,64,180,300]);
+    const badges=stages.map(({label,status})=>`<span class="stage-badge ${status}"${status === "due" ? ' title="Jetzt fällig"' : ''}>${esc(label)}${status === "due" ? ' · fällig' : ''}</span>`).join("");
+    return `<article class="category-word"><div><small class="word-category">${esc(categoryLabel(c.category))}</small><b lang="${c.lang}">${esc(c.word)}${c.favorite ? `<span class="word-favorite" title="Favorit">${icon("starFilled")}</span>` : ""}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span><span class="vocabulary-stages">${badges}</span><button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
   }
   function render() {
     progressSnapshot = ctx.progress;
     const events = ctx.events;
-    if (ctx.learningState) { directionState=directionProgress(ctx.learningState); directionList=selectedDirections(ctx.learningState); chosenToday=dayDirections(ctx.learningState); }
+    if (ctx.learningState) { directionState=directionProgress(ctx.learningState); directionList=selectedDirections(ctx.learningState); }
     retrySnapshot = pendingRetryIds(events);
     difficultIds = new Set(difficultCards(ctx.learningState || {cards:ctx.cards,events,settings:{intervals:[1,3,7,21,64,180,300]}}, ctx.cards[0]?.lang || "zh").map(x=>x.card.id));
     const visibleCards = ctx.cards.filter(c=>matchesFilter(c));

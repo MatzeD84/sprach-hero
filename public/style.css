@@ -2932,15 +2932,15 @@ input, select, textarea { font-size: max(1rem, 16px); }
 }
 
 .category-counts { display: contents; }
-.direction-states { display: flex; flex-wrap: wrap; gap: 5px; }
-.direction-badge { display: inline-block; padding: 3px 6px; border-radius: 5px; background: #edf0ea; color: #536352; font-size: .7rem; white-space: nowrap; }
-.direction-badge.due { background: #f7ead8; color: #8c551e; }
-.direction-badge.learned { background: #e3eedb; color: #38644a; }
-.category-word > span:has(.direction-states) { background: none; padding: 0; }
+.vocabulary-stages { display: flex; flex-wrap: wrap; gap: 5px; }
+.stage-badge { display: inline-block; padding: 3px 6px; border-radius: 5px; background: #edf0ea; color: #536352; font-size: .7rem; white-space: nowrap; }
+.stage-badge.due { background: #f7ead8; color: #8c551e; }
+.stage-badge.learned { background: #e3eedb; color: #38644a; }
+.category-word > span:has(.vocabulary-stages) { background: none; padding: 0; }
 @media (max-width: 760px) {
-  .category-word:has(.direction-states) { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 32px; }
-  .category-word:has(.direction-states) > span:has(.direction-states) { grid-column: 1 / 3; grid-row: 2; }
-  .category-word:has(.direction-states) > .category-icon { grid-column: 3; grid-row: 1 / 3; }
+  .category-word:has(.vocabulary-stages) { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 32px; }
+  .category-word:has(.vocabulary-stages) > span:has(.vocabulary-stages) { grid-column: 1 / 3; grid-row: 2; }
+  .category-word:has(.vocabulary-stages) > .category-icon { grid-column: 3; grid-row: 1 / 3; }
 }
 @media (max-width: 760px) {
   .category-row {
@@ -3088,7 +3088,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
   .vocabulary-list .category-word { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 32px; }
   .vocabulary-list .category-word > span:nth-of-type(2) { grid-column: 1 / 3; grid-row: 2; justify-self: start; }
   .vocabulary-list .category-word > .category-icon { grid-column: 3; grid-row: 1 / 3; }
-  .vocabulary-list .category-word:has(.direction-states) { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 32px; }
+  .vocabulary-list .category-word:has(.vocabulary-stages) { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 32px; }
 }
 
 .compact-study .example-line { align-items: flex-start; }
@@ -3130,3 +3130,8 @@ input, select, textarea { font-size: max(1rem, 16px); }
   .quick-test-dialog .study-content { flex:1; display:flex; flex-direction:column; justify-content:center; }
   .quick-test-dialog .study-controls { margin-top:auto; }
 }
+
+.vocabulary-children input[type="checkbox"] { accent-color: #66836a; }
+.vocabulary-list .word-category { margin: 0 0 5px; font-size: .7rem; line-height: 1.4; }
+.vocabulary-list .vocabulary-stages { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; background: transparent; }
+.vocabulary-list .stage-badge { white-space: normal; }
