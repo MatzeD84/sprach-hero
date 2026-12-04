@@ -1,4 +1,4 @@
-import { normalizeState, equal } from "./state.js?v=8cebdcd5ad647e6f";
+import { normalizeState, equal } from "./state.js?v=0b7dd7916ed9ac39";
 
 export function planBackup(current, input) {
   const local = normalizeState(current), incoming = normalizeState(input);
@@ -26,12 +26,16 @@ export function planBackup(current, input) {
     }
   }
   const settings = incoming.settingsAt > local.settingsAt;
-  const events = mergeHistory(local.events, incoming.events);
+  const keepLegacy = local.events.some(e=>!e.direction);
+  const legacyMismatch = keepLegacy && local.settings.legacyDirection !== incoming.settings.legacyDirection;
+  const incomingEvents = legacyMismatch ? incoming.events.map(e=>e.direction ? e : {...e,direction:incoming.settings.legacyDirection}) : incoming.events;
+  const events = mergeHistory(local.events, incomingEvents);
   const resetActions = mergeHistory(local.resetActions,incoming.resetActions);
+  const studyViews = mergeHistory(local.studyViews,incoming.studyViews);
   const importRuns = mergeHistory(local.importRuns, incoming.importRuns);
   const retractedEvents = [...new Set([...local.retractedEvents,...incoming.retractedEvents])];
   const state = normalizeState({ ...local, cards:[...cards.values()], events, importRuns, retractedEvents,
-    categoryState, resetActions, ...(settings ? {settings:incoming.settings,settingsAt:incoming.settingsAt} : {}) });
+    categoryState, resetActions, studyViews, ...(settings ? {settings:{...incoming.settings,...(keepLegacy ? {legacyDirection:local.settings.legacyDirection} : {})},settingsAt:incoming.settingsAt} : {}) });
   return { state, counts: { added, changed, events:events.length-local.events.length,
     retractions:retractedEvents.length-local.retractedEvents.length, imports:importRuns.length-local.importRuns.length,
     categories, settings, resets:resetActions.length-local.resetActions.length } };

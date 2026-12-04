@@ -1,5 +1,5 @@
-import { learningEvents, roundAffectedByReset } from "./resets.js?v=8a3f8f4ef0dc504b";
-import { progressFrom } from "./learning.js?v=bbe8842e94932bf7";
+import { directionProgress, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=7cf675e95ada0687";
+import { learningEvents, roundAffectedByReset } from "./resets.js?v=38916ff527d1c20b";
 ﻿export function pendingRetryIds(events) {
   const last = new Map();
   for (const event of [...events].sort(
@@ -10,9 +10,10 @@ import { progressFrom } from "./learning.js?v=bbe8842e94932bf7";
     [...last].filter(([, rating]) => rating === "again").map(([id]) => id),
   );
 }
-export function newSession(ids, retries = [], category = null, startedAt = Date.now()) {
+export function newSession(ids, retries = [], category = null, startedAt = Date.now(), directions = null) {
   return {
     ids: [...ids],
+    ...(directions ? {directions: {...directions}} : {}),
     startedAt,
     initial: ids.length,
     completed: 0,
@@ -60,7 +61,7 @@ export function undoSession(session) {
 export function roundSnapshot(session, lang, revealed = false, pinyinShown = false, direction = "target-de") {
   return session ? { version: 1, lang, direction, revealed, pinyinShown, session: structuredClone(session) } : null;
 }
-export function restoreRound(snapshot, state, lang) {
+export function restoreRound(snapshot, state, lang, now = Date.now()) {
   if (!snapshot || snapshot.version !== 1 || snapshot.lang !== lang ||
       snapshot.direction !== (state.settings.direction || "target-de")) return null;
   const s = snapshot.session;
@@ -70,6 +71,11 @@ export function restoreRound(snapshot, state, lang) {
       s.ids.length > 10000 || s.history.length > 100000) return null;
   if (roundAffectedByReset(s,state.resetActions || [])) return null;
   const ids = new Set(state.cards.filter(c => c.lang === lang).map(c => c.id));
+  const allIds = new Set([...s.ids, ...s.history.flatMap(h => h?.before?.ids || [])]);
+  const directions = s.directions || Object.fromEntries([...allIds].map(id => [id, ["target-de","de-target"].includes(snapshot.direction) ? snapshot.direction : legacyDirection(state)]));
+  if ([...allIds].some(id => !["target-de", "de-target"].includes(directions[id]))) return null;
+  if (snapshot.direction === "both" && !s.directions) return null;
+  const chosenToday = dayDirections(state, now);
   const retracted = new Set(state.retractedEvents || []);
   const events = new Map(learningEvents(state).map(e => [e.id,e]));
   const historyValid = s.history.every(h => h && typeof h === "object" && events.has(h.eventId) &&
@@ -78,16 +84,16 @@ export function restoreRound(snapshot, state, lang) {
     h.before.retryIds.every(id => h.before.ids.includes(id)) &&
     Number.isSafeInteger(h.before.completed) && h.before.completed >= 0 && h.before.completed <= s.initial);
   const lastEventByCard = new Map();
-  for (const e of [...events.values()].sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id))) lastEventByCard.set(e.cardId,e);
+  for (const e of [...events.values()].sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id))) lastEventByCard.set(studyKey(e.cardId,eventDirection(e,state)),e);
   const lastOwnByCard = new Map();
-  if (historyValid) for (const h of s.history) lastOwnByCard.set(events.get(h.eventId).cardId,h.eventId);
+  if (historyValid) for (const h of s.history) lastOwnByCard.set(studyKey(events.get(h.eventId).cardId,eventDirection(events.get(h.eventId),state)),h.eventId);
   const historyCurrent = historyValid && [...lastOwnByCard].every(([id,eventId])=>lastEventByCard.get(id)?.id===eventId);
-  const p = progressFrom([...events.values()], state.settings.intervals);
-  const available = [...new Set(s.ids.filter(id => ids.has(id) && !p[id]?.learned))];
+  const p = directionProgress(state, now);
+  const available = [...new Set(s.ids.filter(id => ids.has(id) && !p[studyKey(id,directions[id])]?.learned && (!chosenToday.has(id) || chosenToday.get(id) === directions[id])))];
   const changed = available.length !== s.ids.length;
   const history = !changed && historyCurrent ? s.history : [];
   if (!available.length && !history.length) return null;
-  return { ...snapshot, session: { ...s, ids: available, retryIds: s.retryIds.filter(id=>available.includes(id)),
+  return { ...snapshot, session: { ...s, ...(s.directions ? {directions} : {}), ids: available, retryIds: s.retryIds.filter(id=>available.includes(id)),
     initial: Math.max(s.completed, s.completed+available.length), history },
     revealed: changed ? false : !!snapshot.revealed, pinyinShown: !!snapshot.pinyinShown };
 }

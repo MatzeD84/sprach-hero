@@ -87,3 +87,17 @@ Die Browserprüfung verwendet ein getrenntes Konto mit ausschließlich künstlic
 Zusätzlich laufen Unit-Tests für Tagesplanung, neue Kontingente, schwierige Karten, Wiederholungsquote, Suche, Duplikate, wiederherstellbare Runden, Rücknahme, Unicode-Sicherungen, Historienkonflikte und normalem Sprechtempo. Befehle: `npm test`, `npm run assets:check`, `npm run test:db`.
 
 Noch nicht ersetzt werden dadurch Tests mit einem echten Smartphone, tatsächlich eingeschaltetem Screenreader, virtueller Handy-Tastatur und hörbarer Offline-Sprachausgabe. Diese Geräte-/Bedienhilfen-Prüfungen werden nicht als bestanden behauptet.
+
+## Beide Lernrichtungen
+
+Die Einstellung Lernrichtung bietet zusätzlich „Beide Richtungen“. Eine Vokabel bleibt ein bearbeitbarer Eintrag in ihrer Kategorie. Die Abfragen Fremdsprache → Deutsch und Deutsch → Fremdsprache haben eigene Phasen, Termine, Nochmal-Wiederholungen und Gelernt-Markierungen. „Weiß ich“ betrifft ausschließlich die abgefragte Richtung. Bei Auswahl beider Richtungen gilt eine Vokabel in der Sammlung erst dann als gelernt, wenn beide Richtungen gelernt sind. Die Sammlung zeigt bei aufgeklappten Kategorien beide Zustände. Die Phasenstatistik zählt die Lernrichtungen einzeln; historische Antworten werden nicht verdoppelt.
+
+Fällige Wiederholungen haben Vorrang. Pro Runde wird höchstens eine Richtung derselben Vokabel eingeplant. Schon das Anzeigen einer Frage speichert eine Kartenansicht, auch ohne Bewertung. Die zuerst angesehene Richtung bestimmt für den aktuellen lokalen Kalendertag die erlaubte Richtung. Die Gegenrichtung bleibt bis zum nächsten Tag ausgeblendet, auch bei einem Richtungswechsel, gezieltem Üben, Verwerfen der Runde oder Neuladen. Nochmal-Karten dürfen weiterhin in derselben Richtung wiederkehren. Die Quote neuer Karten zählt pro Sprache neu begonnene Lernrichtungen; bloßes Ansehen verbraucht sie noch nicht.
+
+Ansichten und gerichtete Bewertungen werden offline gespeichert, synchronisiert und in Sicherungen erhalten. Zwei gleichzeitig offline arbeitende Geräte können die Ansichten des anderen erst nach dem Abgleich berücksichtigen. Nach Zusammenführung gilt die früheste Kartenansicht des Tages; eine gespeicherte Runde wird entsprechend geprüft. Bereits offline erfolgte Antworten bleiben als Historie erhalten.
+
+Alte Bewertungen haben keine verlässliche Richtungsangabe. Ihr bisher gemeinsamer Lernstand wird deshalb einmalig der beim Umstieg eingestellten Richtung zugeordnet (`legacyDirection`). Die andere Richtung beginnt neu. Diese historische Zuordnung bleibt bei späteren Richtungswechseln erhalten. Sie wird in den Einstellungen angezeigt, solange alte Bewertungen existieren. Es wird kein vorhandener Lernstand gelöscht oder doppelt übernommen.
+
+Migration `010_review_directions.sql` ergänzt eine optionale Richtung an Bewertungen, die feste historische Zuordnung und die Tabelle `study_views` für unveränderliche Kartenansichten. Kategorie- und Gesamtrücksetzungen betreffen beide Lernrichtungen, Statistik-Rücksetzungen ändern keine Phasen. Nach einem späteren Deployment müssen ältere geöffnete App-Versionen aktualisiert werden.
+
+Geprüft: zwölf zusätzliche Richtungstests sowie sieben Datenbankprüfungen, insgesamt 112 Funktionstests und 57 Integrationsprüfungen. In Chrome mit 390 × 844: gemischte Runde ohne doppelte Vokabel, Pinyin auf der chinesischen Seite, Pause ohne Antwort, Wiederherstellen nach Neuladen, MySQL-Persistenz der Ansicht, Rücknahme in der richtigen Richtung und getrennte Zustände in der Sammlung.

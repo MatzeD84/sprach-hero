@@ -1,4 +1,4 @@
-import { normalizeResetActions } from "./resets.js?v=8a3f8f4ef0dc504b";
+import { normalizeResetActions } from "./resets.js?v=38916ff527d1c20b";
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];
@@ -78,16 +78,29 @@ export function normalizeState(input) {
       )
         throw Error("Ungültige oder doppelte Bewertung.");
       eventIds.add(e.id);
+      if (e.direction !== undefined && !["target-de", "de-target"].includes(e.direction))
+        throw Error("Ungültige Lernrichtung der Bewertung.");
       return {
         id: e.id,
         cardId: e.cardId,
         rating: e.rating,
         at: e.at,
         ...(e.scheduleVersion === 2 ? { scheduleVersion: 2 } : {}),
+        ...(e.direction ? { direction: e.direction } : {}),
       };
     })
     .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   const retracted = input.retractedEvents || [];
+  const views = input.studyViews || [];
+  if (!Array.isArray(views) || views.length > 100000) throw Error("Ungültige Kartenansichten.");
+  const viewIds = new Set();
+  const studyViews = views.flatMap(v => {
+    if (!v || !validId(v.id) || viewIds.has(v.id) || !validId(v.cardId) ||
+      !["target-de", "de-target"].includes(v.direction) || !validTime(v.at) || v.at === 0)
+      throw Error("Ungültige Kartenansicht.");
+    viewIds.add(v.id);
+    return ids.has(v.cardId) ? [{id:v.id,cardId:v.cardId,direction:v.direction,at:v.at}] : [];
+  }).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
   if (
     !Array.isArray(retracted) ||
     retracted.length > 100000 ||
@@ -126,11 +139,14 @@ export function normalizeState(input) {
     retractedEvents: [...new Set(retracted)].sort(),
     importRuns: normalizeImportRuns(input.importRuns),
     resetActions: normalizeResetActions(input.resetActions),
+    studyViews,
     settings: {
       language: languages.includes(settings.language)
         ? settings.language
         : "zh",
-      direction: settings.direction === "de-target" ? "de-target" : "target-de",
+      direction: ["target-de", "de-target", "both"].includes(settings.direction) ? settings.direction : "target-de",
+      legacyDirection: ["target-de", "de-target"].includes(settings.legacyDirection) ? settings.legacyDirection :
+        settings.direction === "de-target" ? "de-target" : "target-de",
       sound: settings.sound !== false,
       newLimit: [0, 5, 10, 15, 20, 30, 50].includes(settings.newLimit) ? settings.newLimit : 5,
       hidePinyin: settings.hidePinyin === true,
@@ -211,6 +227,12 @@ export function mergeStates(
     if (existing && !equal(existing,action)) conflicts.push(`resets:${action.id}`);
     if (!existing || preference !== "remote") resets.set(action.id,action);
   }
+  const views = new Map();
+  for (const view of [...base.studyViews,...remote.studyViews,...local.studyViews]) {
+    const previous=views.get(view.id);
+    if (previous && !equal(previous,view)) conflicts.push(`views:${view.id}`);
+    if (!previous || preference !== "remote") views.set(view.id,view);
+  }
   const settings = {};
   for (const key of Object.keys(local.settings))
     settings[key] = pick(
@@ -242,6 +264,7 @@ export function mergeStates(
       categoryState,
       importRuns: [...runs.values()],
       resetActions: [...resets.values()],
+      studyViews: [...views.values()],
     }),
     conflicts: [...new Set(conflicts)],
   };

@@ -39,7 +39,7 @@ export function statisticsEvents(state, now = Infinity) {
 }
 export function actionTime(state, now = Date.now()) {
   let at=now;
-  for (const event of [...state.events,...(state.resetActions || [])]) at=Math.max(at,event.at+1);
+  for (const event of [...state.events,...(state.resetActions || []),...(state.studyViews || [])]) at=Math.max(at,event.at+1);
   return at;
 }
 export function roundAffectedByReset(round, actions) {

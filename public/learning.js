@@ -57,7 +57,7 @@ export function learningStatus(progress, retry = false, now = Date.now()) {
   if (progress.learned) return "learned";
   return retry || (progress.due !== null && progress.due <= now)
     ? "due"
-    : "learning";
+    : progress.newDirections > 0 ? "new" : "learning";
 }
 export function matchesLearningFilter(
   progress,
@@ -66,6 +66,7 @@ export function matchesLearningFilter(
   now = Date.now(),
 ) {
   if (filter === "all") return true;
+  if (filter === "new" && progress?.newDirections > 0) return true;
   if (filter === "learning") return !!progress && !progress.learned;
   return learningStatus(progress, retry, now) === filter;
 }

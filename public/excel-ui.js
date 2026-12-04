@@ -2,16 +2,16 @@ import {
   categoryLabel,
   categoryOptionLabel,
   makeCategoryPath,
-} from "./categories.js?v=ea679eaf254a807d";
-import { validPath } from "./state.js?v=8cebdcd5ad647e6f";
-import { readExcel, markedExcel } from "./excel-workbook.js?v=84836f4692c1c9e3";
+} from "./categories.js?v=c7afa736d671be48";
+import { validPath } from "./state.js?v=0b7dd7916ed9ac39";
+import { readExcel, markedExcel } from "./excel-workbook.js?v=965f083bef7115a4";
 import {
   identifyRows,
   categoryFor,
   lessonKey,
   createPlanner,
   importCsv,
-} from "./excel-core.js?v=d766863d230ff9ed";
+} from "./excel-core.js?v=308679e0d1ada560";
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,

@@ -1,6 +1,6 @@
-import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=8a3f8f4ef0dc504b";
-import { dayKey, progressFrom, schedule, DAY } from "./learning.js?v=bbe8842e94932bf7";
-import { pendingRetryIds } from "./session.js?v=d90de85372eb81c1";
+import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=7cf675e95ada0687";
+import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=38916ff527d1c20b";
+import { dayKey, schedule, DAY } from "./learning.js?v=e9a0d133e9e74a2b";
 
 export const searchText = value => String(value || "").normalize("NFKD")
   .replace(/\p{M}/gu, "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
@@ -19,33 +19,44 @@ export function similarCards(cards, candidate) {
 export function liveEvents(state, now = Date.now()) {
   return learningEvents(state,now);
 }
-export function dailyPlan(state, lang, now = Date.now()) {
-  const events = liveEvents(state, now);
-  const p = progressFrom(events, state.settings.intervals);
-  const retries = pendingRetryIds(events);
-  const first = new Map();
-  for (const e of events) if (e.rating !== "reset" && !first.has(e.cardId)) first.set(e.cardId, e.at);
-  const cards = state.cards.filter(c => c.lang === lang);
-  const introduced = cards.filter(c => first.has(c.id) && dayKey(first.get(c.id)) === dayKey(now)).length;
+export function dailyPlan(state, lang, now = Date.now(), { early = false } = {}) {
+  const events = liveEvents(state, now), p = directionProgress(state, now);
+  const first = new Map(), last = new Map(), chosenToday = dayDirections(state, now);
+  for (const e of events) {
+    const key = studyKey(e.cardId, eventDirection(e, state));
+    if (e.rating !== "reset" && !first.has(key)) first.set(key, e.at);
+    last.set(key, e.rating);
+  }
+  const variants = studyCards(state).filter(c => c.lang === lang);
+  const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang).map(c => c.id));
+  const introduced = [...first].filter(([key, at]) => vocabularyIds.has(JSON.parse(key)[0]) && dayKey(at) === dayKey(now)).length;
   const newLimit = state.settings.newLimit ?? 5;
-  const due = cards.filter(c => p[c.id] && !p[c.id].learned && (retries.has(c.id) || p[c.id].due <= now))
-    .sort((a,b) => Number(retries.has(b.id))-Number(retries.has(a.id)) || p[a.id].due-p[b.id].due || a.id.localeCompare(b.id));
-  const fresh = cards.filter(c => !p[c.id]);
-  const availableNew = fresh.slice(0, Math.max(0, newLimit-introduced));
-  return { due, fresh, availableNew, introduced, newLimit, cards: [...due, ...availableNew] };
+  const allowed = variants.filter(c => !chosenToday.has(c.id) || chosenToday.get(c.id) === c.direction);
+  const retry = c => last.get(studyKey(c.id, c.direction)) === "again";
+  const value = c => p[studyKey(c.id, c.direction)];
+  const allDue = allowed.filter(c => value(c) && !value(c).learned && (early || retry(c) || value(c).due <= now))
+    .sort((a,b) => Number(retry(b))-Number(retry(a)) || value(a).due-value(b).due || a.id.localeCompare(b.id));
+  const allFresh = allowed.filter(c => !value(c));
+  const seen = new Set();
+  const distinct = cards => cards.filter(c => !seen.has(c.id) && seen.add(c.id));
+  const due = distinct(allDue);
+  const fresh = distinct(allFresh);
+  const availableNew = early ? fresh : fresh.slice(0, Math.max(0, newLimit-introduced));
+  return { due, fresh, availableNew, introduced, newLimit, cards: [...due, ...availableNew],
+    buried: variants.filter(c=>chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
 }
 export function difficultCards(state, lang, now = Date.now()) {
-  const events = liveEvents(state, now);
-  const p = progressFrom(events, state.settings.intervals);
+  const p = directionProgress(state, now);
   const failures = new Map();
   const cutoff=resetCutoffs(state);
   for (const e of statisticsEvents(state,now)) {
     if (e.at <= cutoff.cardAt(e.cardId)) continue;
-    if (e.rating === "reset" || e.rating === "known") failures.delete(e.cardId);
-    else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(e.cardId, (failures.get(e.cardId)||0)+1);
+    const key = studyKey(e.cardId, eventDirection(e, state));
+    if (e.rating === "reset" || e.rating === "known") failures.delete(key);
+    else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(key, (failures.get(key)||0)+1);
   }
-  return state.cards.filter(c => c.lang === lang && !p[c.id]?.learned && (failures.get(c.id)||0)>=8)
-    .map(card => ({ card, again: failures.get(card.id) }))
+  return studyCards(state).filter(c => c.lang === lang && !p[studyKey(c.id,c.direction)]?.learned && (failures.get(studyKey(c.id,c.direction))||0)>=8)
+    .map(card => ({ card, again: failures.get(studyKey(card.id,card.direction)) }))
     .sort((a,b) => b.again-a.again || a.card.word.localeCompare(b.card.word, "de"));
 }
 // First answer per card/day, only when it was already due from an earlier day.
@@ -58,8 +69,9 @@ export function reviewAccuracy(state, lang, days = 30, now = Date.now()) {
   const cutoffs=resetCutoffs(state);
   for (const e of activeHistory(state, now)) {
     if (!ids.has(e.cardId)) continue;
-    const key = `${e.cardId}:${dayKey(e.at)}`;
-    let before = progress[e.cardId];
+    const id = studyKey(e.cardId, eventDirection(e, state));
+    const key = `${id}:${dayKey(e.at)}`;
+    let before = progress[id];
     if (before && before.updatedAt <= cutoffs.cardAt(e.cardId) && e.at > cutoffs.cardAt(e.cardId)) before=undefined;
     if (e.rating !== "reset") {
       if (!seenDay.has(key) && before && !before.learned && before.due <= e.at &&
@@ -68,7 +80,7 @@ export function reviewAccuracy(state, lang, days = 30, now = Date.now()) {
       }
       seenDay.add(key);
     }
-    progress[e.cardId] = schedule(before, e.rating, state.settings.intervals, e.at, e.scheduleVersion || 1);
+    progress[id] = schedule(before, e.rating, state.settings.intervals, e.at, e.scheduleVersion || 1);
   }
   return { total, good, rate: total ? Math.round(100*good/total) : null };
 }

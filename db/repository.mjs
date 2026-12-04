@@ -127,7 +127,7 @@ async function readLocked(conn, userId) {
     [userId],
   );
   const [events] = await conn.execute(
-    "SELECT id,card_id AS cardId,rating,reviewed_at AS at,schedule_version AS scheduleVersion FROM review_events WHERE user_id=? AND deleted_at IS NULL ORDER BY reviewed_at,id",
+    "SELECT id,card_id AS cardId,rating,reviewed_at AS at,schedule_version AS scheduleVersion,direction FROM review_events WHERE user_id=? AND deleted_at IS NULL ORDER BY reviewed_at,id",
     [userId],
   );
   const [retractions] = await conn.execute(
@@ -147,6 +147,7 @@ async function readLocked(conn, userId) {
     "SELECT payload FROM import_runs WHERE user_id=? ORDER BY imported_at,id",
     [userId],
   );
+  const [studyViews] = await conn.execute("SELECT v.id,v.card_id AS cardId,v.direction,v.viewed_at AS at FROM study_views v JOIN cards c ON c.user_id=v.user_id AND c.id=v.card_id WHERE v.user_id=? AND c.deleted_at IS NULL ORDER BY v.viewed_at,v.id", [userId]);
   const [resetRows] = await conn.execute("SELECT payload FROM reset_actions WHERE user_id=? ORDER BY reset_at,id", [userId]);
   for (const layout of layouts)
     categoryState[layout.language] = {
@@ -172,13 +173,14 @@ async function readLocked(conn, userId) {
         examplePinyin: c.example_pinyin,
         translation: c.translation,
       })),
-      events: events.map((e) => ({ ...e, at: Number(e.at) })),
+      events: events.map(({direction, ...e}) => ({ ...e, at: Number(e.at), ...(direction ? {direction} : {}) })),
       retractedEvents: retractions.map((r) => r.event_id),
       settings: json(head.settings),
       settingsAt: Number(head.settings_updated_at),
       categoryState,
       importRuns: imports.map((r) => json(r.payload)),
       resetActions: resetRows.map(r=>json(r.payload)),
+      studyViews: studyViews.map(v=>({...v,at:Number(v.at)})),
     }),
   };
 }
@@ -273,13 +275,23 @@ async function writeLocked(conn, userId, state, previous, revision) {
         "UPDATE categories SET deleted_at=?,updated_revision=? WHERE user_id=? AND id=?",
         [now, revision, userId, c.id],
       );
+  if (previous.events.some(e=>!e.direction) && state.settings.legacyDirection !== previous.settings.legacyDirection)
+    throw Error("Die Zuordnung alter Bewertungen darf nicht geändert werden. Bitte die App aktualisieren.");
+  const previousViews = new Map(previous.studyViews.map(view=>[view.id,view]));
+  for (const view of state.studyViews) {
+    if (equal(previousViews.get(view.id), view)) continue;
+    const [[old]] = await conn.execute("SELECT card_id AS cardId,direction,viewed_at AS at FROM study_views WHERE user_id=? AND id=?",[userId,view.id]);
+    if (old && !equal({id:view.id,cardId:old.cardId,direction:old.direction,at:Number(old.at)},view))
+      throw Error("Vorhandene Kartenansichten sind unveränderlich.");
+    if (!old) await conn.execute("INSERT INTO study_views(user_id,id,card_id,direction,viewed_at) VALUES(?,?,?,?,?)",[userId,view.id,view.cardId,view.direction,view.at]);
+  }
   const oldEvents = new Map(previous.events.map((e) => [e.id, e]));
   for (const e of state.events) {
     if (equal(oldEvents.get(e.id), e)) continue;
     if (oldEvents.has(e.id))
       throw Error("Vorhandene Bewertungen sind unveränderlich.");
     const [[historical]] = await conn.execute(
-      "SELECT card_id AS cardId,rating,reviewed_at AS at,schedule_version AS scheduleVersion FROM review_events WHERE user_id=? AND id=?",
+      "SELECT card_id AS cardId,rating,reviewed_at AS at,schedule_version AS scheduleVersion,direction FROM review_events WHERE user_id=? AND id=?",
       [userId, e.id],
     );
     if (
@@ -288,6 +300,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
         {
           id: e.id,
           cardId: historical.cardId,
+          ...(historical.direction ? {direction:historical.direction} : {}),
           rating: historical.rating,
           at: Number(historical.at),
           ...(Number(historical.scheduleVersion) === 2
@@ -299,7 +312,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
     )
       throw Error("Vorhandene Bewertungen sind unveränderlich.");
     await conn.execute(
-      "INSERT INTO review_events(user_id,id,card_id,rating,reviewed_at,schedule_version,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      "INSERT INTO review_events(user_id,id,card_id,rating,reviewed_at,schedule_version,direction,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE deleted_at=NULL,updated_revision=VALUES(updated_revision)",
       [
         userId,
         e.id,
@@ -307,6 +320,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
         e.rating,
         e.at,
         e.scheduleVersion || 1,
+        e.direction || null,
         revision,
       ],
     );
