@@ -18,6 +18,7 @@ function database() {
 export async function openStorage({ legacy, fallback }) {
   const db = await database();
   let saveGeneration = 0,
+    lastAppliedSync = 0,
     record,
     user = null,
     authChecked = false,
@@ -371,6 +372,8 @@ export async function openStorage({ legacy, fallback }) {
         return;
       }
       if (!next.dirty) {
+        if (captured.revision !== acknowledged.revision || !equal(captured.data, acknowledged.state))
+          lastAppliedSync = Date.now();
         status("saved");
         return;
       }
@@ -530,6 +533,9 @@ export async function openStorage({ legacy, fallback }) {
     },
     get lastSync() {
       return record.lastSync;
+    },
+    get lastAppliedSync() {
+      return lastAppliedSync;
     },
     get revision() {
       return record.revision;

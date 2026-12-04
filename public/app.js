@@ -14,7 +14,7 @@ import {
 import { closeIcon, syncIcon } from "./icons.js?v=d9e5406db2c4e211";
 import { createExcelUI } from "./excel-ui.js?v=1433a95ed3d48d9b";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=e63fc0377cd250c1";
+import { openStorage } from "./storage.js?v=bbcaddceef071a4e";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
@@ -279,7 +279,7 @@ function connectionSettings() {
 let syncFeedbackTimer;
 function updateConnectionStatus() {
   clearTimeout(syncFeedbackTimer);
-  const feedbackRemaining = 5000 - (Date.now() - (storage.lastSync || 0));
+  const feedbackRemaining = 5000 - (Date.now() - (storage.lastAppliedSync || 0));
   if (feedbackRemaining > 0) syncFeedbackTimer = setTimeout(updateConnectionStatus, feedbackRemaining + 20);
   const detail = document.querySelector("#sync-detail");
   if (detail) detail.textContent = `${storage.dirty ? "Lokale Änderungen warten auf Übertragung." : "Keine lokalen Änderungen ausstehend."} Letzter erfolgreicher Abgleich: ${storage.lastSync ? new Date(storage.lastSync).toLocaleString("de-DE") : "noch keiner"}. ${!navigator.onLine ? "Offline – Serverstand kann gerade nicht geprüft werden." : ""}`;
