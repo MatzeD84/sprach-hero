@@ -23,6 +23,10 @@ export function newSession(ids, retries = [], category = null, startedAt = Date.
   };
 }
 
+export function roundWasStarted(session, revealed = false) {
+  return !!session && (revealed || session.completed > 0 || session.history?.length > 0);
+}
+
 export function shuffled(items, random = Math.random) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {

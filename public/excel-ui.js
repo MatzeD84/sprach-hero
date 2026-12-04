@@ -2,7 +2,7 @@ import {
   categoryLabel,
   categoryOptionLabel,
   makeCategoryPath,
-} from "./categories.js?v=4f5e9c1ad9ea5932";
+} from "./categories.js?v=5c7ca7013b89c1f6";
 import { validPath } from "./state.js?v=c418829770a71609";
 import { readExcel, markedExcel } from "./excel-workbook.js?v=908bd68877433057";
 import {

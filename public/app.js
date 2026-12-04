@@ -1,4 +1,4 @@
-import { createFavoritePractice, renderFavoritesModule } from './favorites.js?v=f3e6b7799569f664';
+import { createFavoritePractice, renderFavoritesModule } from './favorites.js?v=04706d2f15a52fac';
 import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
 import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
 import { renderDashboardHero } from "./dashboard-hero.js?v=e8a9b0c0f36fc1b0";
@@ -7,25 +7,26 @@ import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
 import { planBackup } from "./backup.js?v=db40dde6b4da6adc";
 import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=7c1b1a520d919b0a";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=4f5e9c1ad9ea5932";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=5c7ca7013b89c1f6";
 import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=c81f4e12f25b7955";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=b1ffb9e13d3f463a";
-import { createExcelUI } from "./excel-ui.js?v=759d1b2b78740585";
+import { createExcelUI } from "./excel-ui.js?v=caf02c013a724b71";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=71787eba3efe93bb";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
+  roundWasStarted,
   roundCards,
   rateSession,
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=d7fdb9811a321b9d";
-import { createCollection } from "./collection.js?v=a3f65529378ea692";
+} from "./session.js?v=703effe49fe5760c";
+import { createCollection } from "./collection.js?v=d7676ab8f59b017a";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
@@ -171,7 +172,10 @@ function eligible(lang = activeLanguage()) { return dailyPlan(data, lang).cards;
 function currentRound() {
   return roundSnapshot(session, activeLanguage(), revealed, pinyinShown, data.settings.direction);
 }
-function savedRound() { return restoreRound(storage.rounds[activeLanguage()], data, activeLanguage()); }
+function savedRound() {
+  const snapshot=storage.rounds[activeLanguage()];
+  return roundWasStarted(snapshot?.session,snapshot?.revealed) ? restoreRound(snapshot,data,activeLanguage()) : null;
+}
 function writeRound(snapshot) {
   pendingWrites++;
   return storage.saveRound(activeLanguage(), snapshot).catch(() => {
@@ -183,7 +187,7 @@ async function pauseRound() {
   if (ratingBusy || !session) return;
   speaker.cancel();
   const pending = session?.ids.length;
-  const snapshot = pending ? currentRound() : null;
+  const snapshot = pending && roundWasStarted(session,revealed) ? currentRound() : null;
   document.querySelectorAll(".study-panel button").forEach(button=>button.disabled=true);
   session = null; revealed = false; pinyinShown = false;
   await writeRound(snapshot);

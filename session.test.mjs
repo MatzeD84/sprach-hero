@@ -7,8 +7,20 @@ import {
   pendingRetryIds,
   roundCards,
   shuffled,
+  roundWasStarted,
 } from "./public/session.js";
 import { studyKey } from './public/directions.js';
+
+test('opening a round or viewing pinyin is not a started round; revealing or grading is',()=>{
+  const fresh=newSession(['a','b'],['a']);
+  assert.equal(roundWasStarted(null),false);
+  assert.equal(roundWasStarted(fresh,false),false);
+  assert.equal(roundWasStarted(fresh,true),true);
+  const graded=rateSession(fresh,'again','review');
+  assert.equal(roundWasStarted(graded,false),true);
+  assert.equal(roundWasStarted(rateSession(fresh,'good','review'),false),true);
+  assert.equal(roundWasStarted({...fresh,completed:1,history:[]},false),true);
+});
 
 test('new rounds shuffle within retry, review and new groups without changing priority',()=>{
   const cards=['r1','r2','d1','d2','n1','n2'].map(id=>({id,direction:'de-target'}));

@@ -1,7 +1,7 @@
 import { directionProgress, selectedDirections, studyKey } from "./directions.js?v=37d3e4bc82b93ccb";
 import { cardMatches, difficultCards, searchText } from "./insights.js?v=7c1b1a520d919b0a";
 import { matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
-import { pendingRetryIds } from "./session.js?v=d7fdb9811a321b9d";
+import { pendingRetryIds } from "./session.js?v=703effe49fe5760c";
 import { closeIcon, icon } from "./icons.js?v=b1ffb9e13d3f463a";
 import {
   categoryLabel,
@@ -15,7 +15,7 @@ import {
   relocate,
   removeCategory,
   reorder,
-} from "./categories.js?v=4f5e9c1ad9ea5932";
+} from "./categories.js?v=5c7ca7013b89c1f6";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
