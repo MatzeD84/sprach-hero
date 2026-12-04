@@ -3008,3 +3008,15 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .undo-rating .ui-icon { width: 14px; height: 14px; margin-right: 4px; }
 .collection-add .ui-icon { width: 16px; height: 16px; margin-right: 6px; }
 .category-menu > button > .ui-icon { margin-right: 12px; }
+
+.difficult-practice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+  min-height: 48px;
+  padding: 14px 22px;
+}
+.difficult-practice .ui-icon { width: 22px; height: 22px; }
+@media (max-width: 480px) { .difficult-practice { width: 100%; } }
