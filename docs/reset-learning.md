@@ -44,3 +44,11 @@ Alle Bestätigungen beziehen sich auf den lokal geprüften Stand. Hat sich diese
 - Vollständiger Reset offline, erneutes Laden offline und anschließender Abgleich mit MySQL erfolgreich geprüft.
 
 Alle Testdaten sind künstlich. Production wird durch diese lokale Ausbaustufe nicht verändert.
+# Schwierige Karten separat zurücksetzen
+
+Im Heute-Modul setzt „Schwierig-Einstufung zurücksetzen“ ausschließlich die
+Schwierigkeitszählung der dort aktuell aufgeführten Karten zurück. Die Aktion
+wird als unveränderliche `difficulty`-Rücksetzung mit den betroffenen Karten-IDs
+gespeichert und synchronisiert. Lernphasen, Fälligkeiten, Bewertungen, Favoriten
+und offene Lernrunden bleiben erhalten. Acht neue „Nochmal“-Bewertungen innerhalb
+von 30 Tagen können die Karte erneut als schwierig einstufen.

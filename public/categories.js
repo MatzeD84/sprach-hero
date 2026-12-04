@@ -1,4 +1,4 @@
-import { pendingRetryIds } from "./session.js?v=703effe49fe5760c";
+import { pendingRetryIds } from "./session.js?v=67e518c342af9f07";
 export const categoryLabel = (path) => path.split("::").join(" › ");
 export const categoryOptionLabel = (path) =>
   "\u00a0\u00a0".repeat(Math.min(5, path.split("::").length - 1)) +
@@ -102,6 +102,7 @@ export function relocate(cards, state, source, destination) {
       ...state,
       paths: paths.map(rewrite),
       order: (state.order || []).map(rewrite),
+      activePaths: (state.activePaths || []).map(rewrite),
     },
   };
 }
@@ -119,6 +120,7 @@ export function removeCategory(cards, state, path, removeCards = false) {
       ...state,
       paths: categoryPaths(cards, state.paths).filter((p) => !within(p, path)),
       order: (state.order || []).filter((p) => !within(p, path)),
+      activePaths: (state.activePaths || []).filter((p) => !within(p, path)),
     },
   };
 }

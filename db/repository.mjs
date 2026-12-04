@@ -155,11 +155,13 @@ async function readLocked(conn, userId) {
         .filter((c) => c.language === layout.language)
         .map((c) => c.path),
       order: json(layout.order_paths),
+      activePaths: json(layout.active_paths) || [],
       sort: layout.sort_mode,
       updatedAt: Number(layout.client_updated_at),
     };
   return {
     revision: Number(head.revision),
+    generation: head.data_generation || '',
     state: normalizeState({
       version: Number(head.state_version),
       cards: cards.map((c) => ({
@@ -352,12 +354,13 @@ async function writeLocked(conn, userId, state, previous, revision) {
       continue;
     }
     await conn.execute(
-      "INSERT INTO category_layouts(user_id,language,sort_mode,order_paths,client_updated_at,deleted_at) VALUES(?,?,?,?,?,NULL) ON DUPLICATE KEY UPDATE sort_mode=VALUES(sort_mode),order_paths=VALUES(order_paths),client_updated_at=VALUES(client_updated_at),deleted_at=NULL",
+      "INSERT INTO category_layouts(user_id,language,sort_mode,order_paths,active_paths,client_updated_at,deleted_at) VALUES(?,?,?,?,?,?,NULL) ON DUPLICATE KEY UPDATE sort_mode=VALUES(sort_mode),order_paths=VALUES(order_paths),active_paths=VALUES(active_paths),client_updated_at=VALUES(client_updated_at),deleted_at=NULL",
       [
         userId,
         lang,
         layout.sort,
         JSON.stringify(layout.order),
+        JSON.stringify(layout.activePaths),
         layout.updatedAt,
       ],
     );
@@ -367,12 +370,19 @@ async function writeLocked(conn, userId, state, previous, revision) {
     [revision, JSON.stringify(state.settings), state.settingsAt, now, userId],
   );
 }
-export async function putState(pool, userId, input, baseRevision) {
+export async function putState(pool, userId, input, baseRevision, generation = '') {
   const state = normalizeState(input);
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     const current = await readLocked(conn, userId);
+    if (current.generation !== generation) {
+      await conn.rollback();
+      return {...current,ok:false,resetRequired:true};
+    }
+    for (const lang of ['zh','en'])
+      if (state.categoryState[lang] && input.categoryState?.[lang]?.activePaths === undefined)
+        state.categoryState[lang].activePaths=current.state.categoryState[lang]?.activePaths || [];
     // Older clients do not know this field and must not silently clear stars.
     const previousCards = new Map(current.state.cards.map(c=>[c.id,c]));
     const rawCards = new Map(input.cards.map(c=>[c.id,c]));
@@ -399,7 +409,7 @@ export async function putState(pool, userId, input, baseRevision) {
     }
     await writeLocked(conn, userId, state, current.state, current.revision + 1);
     await conn.commit();
-    return { state, revision: current.revision + 1, ok: true };
+    return { state, revision: current.revision + 1, generation:current.generation, ok: true };
   } catch (error) {
     await conn.rollback();
     throw error;

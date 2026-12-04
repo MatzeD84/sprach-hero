@@ -30,10 +30,51 @@ test('quick tests include all favorites irrespective of phase, due date, or same
   quick=answerQuickTest({...quick,revealed:true},true);
   quick=answerQuickTest({...quick,revealed:true},false);
   assert.equal(quick.index,2);assert.equal(quick.correct,1);assert.equal(quick.incorrect,1);
-  assert.equal(answerQuickTest({...quick,revealed:true},true).correct,1);
+  assert.equal(quick.cards.length,3);
+  quick=answerQuickTest({...quick,revealed:true},true);
+  assert.equal(quick.correct,2);
+  const finished={...quick,revealed:true};
+  assert.equal(answerQuickTest(finished,true),finished);
   assert.equal(JSON.stringify(state),before);
   assert.notEqual(quick.cards[0],state.cards[1]);
 });
+test('both quick-test modes repeat incorrect cards at the end until answered correctly',()=>{
+  for (const favoritesOnly of [true,false]) {
+    const cards=[{id:'a',favorite:true},{id:'b',favorite:true}];
+    const before=JSON.stringify(cards);
+    let quick=newQuickTest(cards,'target-de',()=>0.99,{favoritesOnly});
+    const original=quick;
+    quick=answerQuickTest({...quick,revealed:true,pinyinShown:true},false);
+    assert.deepEqual(quick.cards.map(c=>c.id),['a','b','a']);
+    assert.equal(original.cards.length,2);
+    assert.equal(quick.revealed,false);
+    assert.equal(quick.pinyinShown,false);
+    quick=answerQuickTest({...quick,revealed:true},true);
+    for(let i=0;i<3;i++) quick=answerQuickTest({...quick,revealed:true},false);
+    assert.equal(quick.cards[quick.index].id,'a');
+    assert.equal(quick.correct,1);
+    assert.equal(quick.total,2);
+    quick=answerQuickTest({...quick,revealed:true},true);
+    assert.equal(quick.index,quick.cards.length);
+    assert.equal(quick.correct,2);
+    assert.equal(quick.incorrect,4);
+    assert.equal(JSON.stringify(cards),before);
+  }
+});
+
+test('quick-test repeat passes shuffle failures after all remaining cards were shown',()=>{
+  let quick=newQuickTest(['a','b','c'].map(id=>({id,favorite:true})),'de-target',()=>.99);
+  quick=answerQuickTest({...quick,revealed:true},false,()=>0);
+  quick=answerQuickTest({...quick,revealed:true},false,()=>0);
+  assert.equal(quick.cards[quick.index].id,'c');
+  quick=answerQuickTest({...quick,revealed:true},true,()=>0);
+  assert.deepEqual(quick.cards.slice(quick.index).map(c=>c.id),['b','a']);
+  quick=answerQuickTest({...quick,revealed:true},false,()=>0);
+  assert.equal(quick.cards[quick.index].id,'a');
+  quick=answerQuickTest({...quick,revealed:true},false,()=>0);
+  assert.deepEqual(quick.cards.slice(quick.index).map(c=>c.id),['a','b']);
+});
+
 test('favorites module has an actionable test only when favorites exist',()=>{
   const cards=normalizeState(defaults()).cards;
   assert.ok(!renderFavoritesModule(cards).includes('data-practice-favorites'));

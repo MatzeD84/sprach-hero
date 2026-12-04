@@ -1,5 +1,5 @@
 import { dayKey, progressFrom } from './learning.js?v=e9a0d133e9e74a2b';
-import { activeHistory, learningEvents } from './resets.js?v=38916ff527d1c20b';
+import { activeHistory, learningEvents } from './resets.js?v=2e2a7d28459a7435';
 
 export const DIRECTIONS = ['target-de', 'de-target'];
 export const legacyDirection = state => state.settings.legacyDirection === 'de-target' ? 'de-target' :

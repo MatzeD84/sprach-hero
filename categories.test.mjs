@@ -1,6 +1,38 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createCollection, categoryVocabulary, vocabularyStages } from './public/collection.js';
+import {categoryLearningStatus,setCategoryLearning,isLearningCategory} from './public/category-learning.js';
+import {normalizeState,mergeStates} from './public/state.js';
+import {defaults} from './public/data.js';
+import {planBackup} from './public/backup.js';
+
+test('category activation is explicit, includes existing children, and survives rename, sync and backup',()=>{
+  const paths=['Root','Root::Child','Other'];
+  const layout=setCategoryLearning({paths},'Root',paths,true,100);
+  assert.deepEqual(layout.activePaths,['Root','Root::Child']);
+  assert.equal(categoryLearningStatus(layout,'Root',paths),'active');
+  assert.equal(categoryLearningStatus(layout,'Root',[...paths,'Root::New']),'partial');
+  const state=normalizeState({...defaults(),categoryState:{zh:layout}});
+  assert.equal(isLearningCategory(state,'zh','Root::New'),false);
+  assert.equal(isLearningCategory(state,'en','Root'),false);
+  const moved=relocate([{id:'x',category:'Root::Child'}],layout,'Root','Renamed');
+  assert.deepEqual(moved.state.activePaths,['Renamed','Renamed::Child']);
+  assert.deepEqual(removeCategory([],layout,'Root').state.activePaths,[]);
+  const off=setCategoryLearning(layout,'Root',paths,false,200);
+  assert.deepEqual(off.activePaths,[]);
+  const original=normalizeState(defaults());
+  assert.deepEqual(mergeStates(original,state,original).state.categoryState.zh.activePaths,layout.activePaths);
+  assert.deepEqual(planBackup(original,state).state.categoryState.zh.activePaths,layout.activePaths);
+});
+import { createCollection, categoryVocabulary, vocabularyStages, matchesVocabularyPhase } from './public/collection.js';
+
+test('phase filter matches either selected direction and excludes new and learned cards',()=>{
+  assert.equal(matchesVocabularyPhase([undefined],'all'),true);
+  assert.equal(matchesVocabularyPhase([undefined],'1'),false);
+  assert.equal(matchesVocabularyPhase([{phase:1},{phase:3}],'3'),true);
+  assert.equal(matchesVocabularyPhase([{phase:1},{phase:3}],'2'),false);
+  assert.equal(matchesVocabularyPhase([{phase:7,learned:true}],'7'),false);
+  assert.equal(matchesVocabularyPhase([{phase:0}],'1'),false);
+});
 
 test('vocabulary stages use configured day intervals without direction labels or duplicates',()=>{
   const intervals=[1,2,5,14,64,180,300];

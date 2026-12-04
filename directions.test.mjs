@@ -14,6 +14,7 @@ const DAY = 86400000;
 const event = (id, cardId, direction, rating, at = now) => ({id,cardId,direction,rating,at,scheduleVersion:2});
 function state(events = [], extra = {}) {
   const d=defaults();
+  d.categoryState=Object.fromEntries(["zh","en"].map(lang=>[lang,{paths:[],activePaths:[...new Set(d.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],updatedAt:0}]));
   return normalizeState({...d,cards:d.cards.filter(c=>c.lang==='zh').slice(0,2),events,
     settings:{...d.settings,direction:'both',newLimit:5},...extra});
 }
@@ -23,6 +24,7 @@ test('minimal demo covers new, due, future phases and learned cards in both dire
   const s=state();
   const fixture=demoFixture(s.settings.intervals,now);
   s.cards=fixture.cards; s.events=fixture.events;
+  s.categoryState.zh.activePaths=[...new Set(s.cards.map(c=>c.category))];
   const progress=directionProgress(s,now);
   for (const direction of ['de-target','target-de']) {
     assert.equal(progress[studyKey('demo-phases-new',direction)],undefined);

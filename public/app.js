@@ -1,32 +1,34 @@
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=acee8f11bfb4066b';
-import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
+import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=0a90e5ffe4af9d19';
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=f85ddaa1e0044984';
+import { directionProgress, directionRetries, vocabularyProgress, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=8db3bfb2042e4773";
 import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
-import { renderDashboardHero } from "./dashboard-hero.js?v=e8a9b0c0f36fc1b0";
-import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=38916ff527d1c20b";
+import { renderDashboardHero } from "./dashboard-hero.js?v=3a53d3ac8259b363";
+import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=2e2a7d28459a7435";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=db40dde6b4da6adc";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=7c1b1a520d919b0a";
+import { planBackup } from "./backup.js?v=19053a9527685ccf";
+import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=51a728642c34794f";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=5c7ca7013b89c1f6";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=021030797bacdc82";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=c81f4e12f25b7955";
-import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=b1ffb9e13d3f463a";
-import { createExcelUI } from "./excel-ui.js?v=caf02c013a724b71";
+} from "./reports.js?v=8358bbc3d90fc546";
+import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=7a2efb3691ed4ccc";
+import { createExcelUI } from "./excel-ui.js?v=b48044ea59722f08";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=71787eba3efe93bb";
+import { openStorage } from "./storage.js?v=58ccf5fd6a21523b";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
+  dailyRoundCards,
   roundWasStarted,
   roundCards,
   rateSession,
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=703effe49fe5760c";
-import { createCollection } from "./collection.js?v=d7676ab8f59b017a";
+} from "./session.js?v=67e518c342af9f07";
+import { createCollection } from "./collection.js?v=f3787844447a41cb";
 import { createSpeaker } from "./speech.js?v=44452db2e01e68dd";
 import {
   matchesLearningFilter,
@@ -47,6 +49,7 @@ try {
 }
 let data = storage.data;
 let reportDays = 30;
+let homeRoundPreview = [];
 
 data.settings.language = ["zh", "en"].includes(data.settings.language)
   ? data.settings.language
@@ -83,11 +86,12 @@ const activeLanguage = () => data.settings.language;
 const languageName = () =>
   activeLanguage() === "zh" ? "Chinesisch" : "Englisch";
 const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
-const favoritePractice=createFavoritePractice({cards:activeCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
+const favoritePractice=createFavoritePractice({toggleFavorite,cards:activeCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const difficultPractice=createQuickPractice({title:"Schwierige Karten",cards:(category)=>difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card),direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const collectionUI = createCollection({
   get learningState() { return data; },
   resetCategory,
+  toggleCategoryLearning,
   get cards() {
     return activeCards();
   },
@@ -169,12 +173,12 @@ const today = () => {
       e.rating !== "reset" && ids.has(e.cardId) && dayKey(e.at) === dayKey(),
   );
 };
-function eligible(lang = activeLanguage()) { return dailyPlan(data, lang).cards; }
 function currentRound() {
   return roundSnapshot(session, activeLanguage(), revealed, pinyinShown, data.settings.direction);
 }
 function savedRound() {
   const snapshot=storage.rounds[activeLanguage()];
+  if (snapshot?.session.ids.some(id=>!data.cards.some(c=>c.id===id && isLearningCategory(data,activeLanguage(),c.category)))) return null;
   return roundWasStarted(snapshot?.session,snapshot?.revealed) ? restoreRound(snapshot,data,activeLanguage()) : null;
 }
 function writeRound(snapshot) {
@@ -202,7 +206,7 @@ function resumeRound() {
 }
 function difficultOverview() {
   const items = [...new Map(difficultCards(data, activeLanguage()).map(x=>[x.card.id,x])).values()];
-  return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><h2 id="difficult-title">Schwierige Karten <small>(${items.length})</small></h2><p class="muted">Mindestens achtmal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu. Der Schnelltest verändert weder Lernstand noch Statistiken.</p>${items.length ? `<button class="primary difficult-practice" data-practice-difficult>${icon("learn")}<span>Gezielt üben</span></button>` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
+  return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><h2 id="difficult-title">${icon("difficult")} Schwierige Karten <small>(${items.length})</small></h2><p class="muted">Mindestens achtmal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu. Der Schnelltest verändert weder Lernstand noch Statistiken.</p>${items.length ? `<div class="difficult-actions"><button class="primary difficult-practice" data-practice-difficult>${icon("learn")}<span>Gezielt üben</span></button><button class="subtle-button" data-reset-difficult title="Nur die Einstufung als schwierig zurücksetzen">Zurücksetzen</button></div>` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
 }
 
 function nav() {
@@ -270,8 +274,10 @@ function render() {
 function home(count) {
   const plan = dailyPlan(data, activeLanguage());
   const resume = savedRound();
+  homeRoundPreview = resume ? [] : dailyRoundCards(plan,directionProgress(data),directionRetries(data),data.settings.limit);
+  const displayedCards = resume ? resume.session.ids.map(id=>data.cards.find(c=>c.id===id)).filter(Boolean) : homeRoundPreview;
   const p = progress();
-  return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit})}
+  return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit,roundCards:displayedCards,roundMix:displayedCards.reduce((mix,c)=>{const learned=directionProgress(data)[studyKey(c.id,c.direction || resume?.session.directions?.[c.id] || legacyDirection(data))];mix[learned ? "reviews" : "fresh"]++;return mix;},{reviews:0,fresh:0})})}
   <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">${icon("clock")}</span><div><b>${plan.introduced}<small>${plan.newLimit ? ` / ${plan.newLimit}` : ""}</small></b><span>${plan.newLimit ? (plan.goalReached ? "Tagesziel erreicht ✓" : "Neue Karten heute · Tagesziel") : "Neue Karten heute"}</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("cards")}</span><div><b>${activeCards().length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("check")}</span><div><b>${activeCards().filter(c=>p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
   ${renderFavoritesModule(activeCards())}${difficultOverview()}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
@@ -337,16 +343,16 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei beiden Richtungen beginnt eine neue Vokabel mit Deutsch. Jede Richtung hat einen eigenen Lernstand. Die Gegenrichtung bleibt am selben Tag ausgeblendet.</span><select name="direction"><option value="target-de" ${data.settings.direction === "target-de" ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${data.settings.direction === "de-target" ? "selected" : ""}>Deutsch → ${languageName()}</option><option value="both" ${data.settings.direction === "both" ? "selected" : ""}>Beide Richtungen</option></select>${data.events.some(event=>!event.direction) ? `<span class="legacy-direction-hint">Bisheriger Lernstand: ${data.settings.legacyDirection === "de-target" ? "Deutsch → " + languageName() : languageName() + " → Deutsch"}. Die Gegenrichtung beginnt neu.</span>` : ""}</label><label>Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Tagesziel: neue Karten <span>Deine empfohlene Tagesmenge je Sprache. Du kannst jederzeit mehr lernen. 0 bedeutet kein Tagesziel. Bei beiden Lernrichtungen zählt jede erstmals bewertete Richtung als neue Karte.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der chinesischen Kartenseite zunächst verbergen</label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>${resetSettings()}`}`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Lernen</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei beiden Richtungen beginnt eine neue Vokabel mit Deutsch. Jede Richtung hat einen eigenen Lernstand. Die Gegenrichtung bleibt am selben Tag ausgeblendet.</span><select name="direction"><option value="target-de" ${data.settings.direction === "target-de" ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${data.settings.direction === "de-target" ? "selected" : ""}>Deutsch → ${languageName()}</option><option value="both" ${data.settings.direction === "both" ? "selected" : ""}>Beide Richtungen</option></select>${data.events.some(event=>!event.direction) ? `<span class="legacy-direction-hint">Bisheriger Lernstand: ${data.settings.legacyDirection === "de-target" ? "Deutsch → " + languageName() : languageName() + " → Deutsch"}. Die Gegenrichtung beginnt neu.</span>` : ""}</label><label>Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Tagesziel: neue Karten <span>Deine empfohlene Tagesmenge je Sprache. Die tägliche Portion plant neue Karten bis zu diesem Ziel ein. Danach kannst du über „Mehr neue Karten lernen“ bewusst weiterlernen. 0 bedeutet kein Tagesziel. Bei beiden Lernrichtungen zählt jede erstmals bewertete Richtung als neue Karte.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der chinesischen Kartenseite zunächst verbergen</label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p><button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>${resetSettings()}`}`;
 }
 
 function resetSettings() {
   return `<section class="settings-card reset-settings"><h2>Lernstand &amp; Statistiken zurücksetzen</h2><p>Karten, Kategorien, Pinyin und Beispielsätze bleiben erhalten. Die Aktionen gelten in den Einstellungen für <b>beide Sprachen</b>.</p><div class="reset-option"><div><h3>Nur Statistiken zurücksetzen</h3><p>Aktivität, Lernserie, Bewertungsverteilung und Wiederholungsquote starten neu. Lernphasen, Termine und das Kontingent neuer Karten bleiben erhalten.</p></div><button class="secondary" id="reset-statistics">Statistiken zurücksetzen</button></div><div class="reset-option"><div><h3>Gesamten Lernstand zurücksetzen</h3><p>Alle Karten werden wieder neu. Auch Statistiken und offene Lernrunden werden zurückgesetzt. Es folgt eine zweite Bestätigung.</p></div><button class="secondary danger" id="reset-all-learning">Gesamten Lernstand zurücksetzen</button></div></section>`;
 }
-async function performReset(dialog, expected, type, cardIds) {
+async function performReset(dialog, expected, type, cardIds, categoryState = expected.categoryState) {
   dialog.querySelectorAll("button,input").forEach(el=>el.disabled=true);
   try {
-    await storage.applyReset({id:crypto.randomUUID(),type,cardIds,at:actionTime(expected)},expected);
+    await storage.applyReset({id:crypto.randomUUID(),type,cardIds,at:actionTime(expected)},expected,categoryState);
     data=storage.data;
     if (type==="learning") { session=null; speaker.cancel(); }
     dialog.close(); render();
@@ -358,14 +364,32 @@ async function performReset(dialog, expected, type, cardIds) {
     dialog.querySelectorAll("[data-cancel]").forEach(el=>el.disabled=false);
   }
 }
-function resetCategory(path) {
+function toggleCategoryLearning(path) {
+  const lang=activeLanguage(),layout=data.categoryState?.[lang] || {};
+  const paths=collectionUI.paths();
+  if (categoryLearningStatus(layout,path,paths) !== "inactive") { resetCategory(path,true); return; }
+  data.categoryState={...data.categoryState,[lang]:setCategoryLearning(layout,path,paths,true,actionTime(data))};
+  save();render();toast("Kategorie zum Lernen aktiviert.");
+}
+function resetCategory(path, deactivate = false) {
   const expected=storage.data, lang=activeLanguage();
   const matching=include=>expected.cards.filter(c=>c.lang===lang && (c.category===path || include && c.category.startsWith(path+"::")));
   const dialog=cardDialog(`<form><div class="section-heading"><h2>Kategorie zurücksetzen</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><p><b>${esc(categoryLabel(path))}</b> · ${languageName()}</p><label class="check-label"><input type="checkbox" name="children" checked>Unterkategorien einbeziehen</label><p data-reset-count aria-live="polite"></p><p>Karten bleiben erhalten und beginnen wieder als „Neu“. Bisherige Statistiken bleiben erhalten. Eine betroffene offene Lernrunde wird verworfen.</p><p class="form-error" role="alert"></p><div class="button-group"><button class="primary" data-reset-confirm>Auf Neu zurücksetzen</button></div></form>`);
+  if (deactivate) {
+    dialog.querySelector("h2").textContent="Aus dem Lernprogramm entfernen?";
+    const check=dialog.querySelector('input[name="children"]');check.checked=true;check.disabled=true;
+    dialog.querySelector("[data-reset-confirm]").textContent="Entfernen und auf Neu setzen";
+    dialog.querySelector(".form-error").before(Object.assign(document.createElement("p"),{textContent:"Diese Kategorie und ihre Unterkategorien werden deaktiviert. Sie erscheinen erst nach erneuter Aktivierung wieder in der täglichen Portion."}));
+  }
   const form=dialog.querySelector("form");
-  const update=()=>{ const count=matching(form.elements.children.checked).length; dialog.querySelector("[data-reset-count]").textContent=`${count} Karten betroffen`; dialog.querySelector("[data-reset-confirm]").disabled=!count; };
+  const update=()=>{ const count=matching(form.elements.children.checked).length; dialog.querySelector("[data-reset-count]").textContent=`${count} Karten betroffen`; dialog.querySelector("[data-reset-confirm]").disabled=!count && !deactivate; };
   form.elements.children.onchange=update; update();
-  form.onsubmit=e=>{e.preventDefault();const ids=matching(form.elements.children.checked).map(c=>c.id);if(ids.length)performReset(dialog,expected,"learning",ids);};
+  form.onsubmit=e=>{e.preventDefault();const ids=matching(form.elements.children.checked).map(c=>c.id);if(ids.length) {
+    const categoryState=deactivate ? {...expected.categoryState,[lang]:setCategoryLearning(expected.categoryState?.[lang] || {},path,collectionUI.paths(),false,actionTime(expected))} : expected.categoryState;
+    performReset(dialog,expected,"learning",ids,categoryState);
+  } else if (deactivate) {
+    data.categoryState={...data.categoryState,[lang]:setCategoryLearning(data.categoryState?.[lang] || {},path,collectionUI.paths(),false,actionTime(data))};save();dialog.close();render();
+  }};
 }
 function resetStatisticsDialog() {
   const expected=storage.data;
@@ -383,18 +407,26 @@ function resetAllDialog() {
     form.onsubmit=e=>{e.preventDefault();if(!button.disabled)performReset(confirm,expected,"learning",null);};
   };
 }
-function start(category = null, filter = "all") {
+function start(category = null, filter = "all", extraNew = false) {
   if (filter === "difficult") return difficultPractice.start(category);
   speaker.cancel();
   $("#notice").textContent = "";
+  if (category && !activeCards().some(c=>(c.category===category || c.category.startsWith(category+"::")) && isLearningCategory(data,activeLanguage(),c.category))) { toast("Bitte diese Kategorie zuerst mit der Glühbirne zum Lernen aktivieren."); return; }
   const retries = retryIds();
   if (savedRound()?.session.ids.length) {
     view = "home"; render(); toast("Bitte die begonnene Runde fortsetzen oder verwerfen."); return;
   }
-  const available = eligible().filter(c => !category || c.category === category || c.category.startsWith(category + "::"));
+  const availablePlan=dailyPlan(data,activeLanguage(),Date.now(),{extraNew:true});
+  const available = (extraNew ? availablePlan.fresh : availablePlan.cards).filter(c => !category || c.category === category || c.category.startsWith(category + "::"));
   const currentProgress = directionProgress(data);
   const filtered = available.filter(c => filter === "favorites" ? c.favorite : matchesLearningFilter(currentProgress[studyKey(c.id,c.direction)], filter, retries.has(c.id)));
-  const cards = roundCards(filtered, currentProgress, directionRetries(data), data.settings.limit);
+  const preview = !category && !extraNew && filter === "all" && view === "home" ? homeRoundPreview : [];
+  const availableByKey = new Map(filtered.map(c=>[studyKey(c.id,c.direction),c]));
+  const cards = preview.length && preview.every(c=>availableByKey.has(studyKey(c.id,c.direction)))
+    ? preview.map(c=>availableByKey.get(studyKey(c.id,c.direction)))
+    : !category && !extraNew && filter === "all" ? dailyRoundCards(dailyPlan(data,activeLanguage()),currentProgress,directionRetries(data),data.settings.limit)
+    : roundCards(filtered, currentProgress, directionRetries(data), data.settings.limit);
+  homeRoundPreview = [];
   if (!cards.length) { toast("Hier sind gerade keine Karten fällig oder neue Karten freigegeben."); return; }
   session = newSession(
     cards.map((c) => c.id),
@@ -493,6 +525,9 @@ function bind() {
   });
   document.querySelectorAll("[data-edit-card]").forEach(b=>b.onclick=()=>addCard(b.dataset.editCard));
   document.querySelectorAll("[data-practice-card]").forEach(b=>b.onclick=()=>practiceCards([{id:b.dataset.practiceCard,direction:b.dataset.practiceDirection}]));
+  document.querySelectorAll("[data-extra-new]").forEach(b=>b.onclick=()=>start(null,"all",true));
+  document.querySelectorAll("[data-activate-categories]").forEach(b=>b.onclick=()=>{view="cards";render();});
+  document.querySelectorAll("[data-reset-difficult]").forEach(b=>b.onclick=resetDifficultCards);
   document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=difficultPractice.start);
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionUI.setFilter("difficult"); view="cards"; render(); });
   if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=true; persistRound(); render(); $(".question-pinyin .pinyin")?.focus({preventScroll:true}); };
@@ -677,10 +712,19 @@ function cardDialog(content) {
     .forEach((b) => (b.onclick = () => dialog.close()));
   return dialog;
 }
+function resetDifficultCards() {
+  const cardIds=[...new Set(difficultCards(data,activeLanguage()).map(x=>x.card.id))];
+  if (!cardIds.length) return;
+  data.resetActions.push({id:crypto.randomUUID(),type:"difficulty",cardIds,at:actionTime(data)});
+  save();
+  render();
+  toast("Schwierig-Einstufung zurückgesetzt. Lernstand und Statistiken bleiben erhalten.");
+}
 function toggleFavorite(id) {
   data.cards=data.cards.map(c=>c.id===id ? {...c,favorite:!c.favorite} : c);
   save();
   render();
+  return data.cards.find(c=>c.id===id)?.favorite === true;
 }
 function cardMenu(id) {
   const card = data.cards.find((c) => c.id === id);

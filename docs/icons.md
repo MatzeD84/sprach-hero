@@ -35,3 +35,7 @@ Category disclosure: angel-right-thin (collapsed) and
 angel-down-thin (expanded), with a 44 by 44 pixel touch target.
 
 Favorites use star-lined and star-filled from iconmonstr.
+
+Difficult cards module heading: https://iconmonstr.com/cargo-1-svg/ (lightning bolt, explicit user choice).
+
+Learning category activation: https://iconmonstr.com/light-bulb-7-svg/ (light bulb with lightning bolt).

@@ -1,4 +1,4 @@
-import { normalizeResetActions } from "./resets.js?v=38916ff527d1c20b";
+import { normalizeResetActions } from "./resets.js?v=2e2a7d28459a7435";
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
 const limits = [5, 10, 15, 20, 30, 50];
@@ -122,7 +122,7 @@ export function normalizeState(input) {
     const state = input.categoryState?.[lang];
     if (!state) continue;
     if (
-      ![state.paths, state.order || []].every(
+      ![state.paths, state.order || [], state.activePaths ?? []].every(
         (a) => Array.isArray(a) && a.length <= 10000 && a.every(validPath),
       ) ||
       !validTime(state.updatedAt || 0)
@@ -131,6 +131,7 @@ export function normalizeState(input) {
     categoryState[lang] = {
       paths: [...new Set(state.paths)],
       order: [...new Set(state.order || [])],
+      activePaths: [...new Set(state.activePaths || [])],
       sort: state.sort === "manual" ? "manual" : "alpha",
       updatedAt: state.updatedAt || 0,
     };

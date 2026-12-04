@@ -1,0 +1,1 @@
+ALTER TABLE sync_heads ADD COLUMN data_generation CHAR(36) CHARACTER SET ascii NOT NULL DEFAULT '';

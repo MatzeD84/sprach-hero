@@ -5,7 +5,7 @@ import { normalizeState } from "./public/state.js";
 import { dailyPlan, difficultCards, reviewAccuracy, cardMatches, similarCards } from "./public/insights.js";
 import { DAY } from "./public/learning.js";
 const now = new Date(2026,11,1,12).getTime();
-const base = () => normalizeState(defaults());
+const base = () => { const s=normalizeState(defaults()); for(const lang of ["zh","en"]) s.categoryState[lang]={paths:[],activePaths:[...new Set(s.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],sort:"alpha",updatedAt:0}; return s; };
 const event = (id,cardId,rating,at=now) => ({id,cardId,rating,at,scheduleVersion:2});
 
 test("due reviews precede new cards and remain available beyond the daily goal",()=>{
@@ -80,4 +80,29 @@ test("duplicate hints are language-scoped and permit homonyms via explicit user 
   assert.equal(similarCards(cards,{lang:"zh",word:"你好！",meaning:"Guten Tag"}).length,1);
   assert.equal(similarCards(cards,{id:"1",lang:"zh",word:"你好",meaning:"Hallo"}).length,0);
   assert.equal(similarCards(cards,{lang:"en",word:"Good day",meaning:"Hallo"}).length,1);
+});
+
+test('daily portion only uses activated categories and limits fresh cards to the remaining goal',()=>{
+  const s=base();
+  const template=s.cards.find(c=>c.lang==='zh');
+  s.cards=Array.from({length:20},(_,i)=>({...template,id:'active-'+i,category:i<18 ? 'Aktiv' : 'Gesperrt'}));
+  s.categoryState.zh.activePaths=['Aktiv'];
+  s.settings.newLimit=5;
+  s.events=s.cards.slice(0,15).map((c,i)=>event('due-'+i,c.id,'good',now-2*DAY));
+  const first=dailyPlan(s,'zh',now);
+  assert.equal(first.due.length,15);
+  assert.equal(first.plannedNew.length,3);
+  assert.ok(first.cards.every(c=>c.category==='Aktiv'));
+  s.events.push(...s.cards.slice(0,15).map((c,i)=>event('done-'+i,c.id,'good',now)));
+  assert.equal(dailyPlan(s,'zh',now).due.length,0);
+  s.events.push(...s.cards.slice(15,18).map((c,i)=>event('new-'+i,c.id,'good',now)));
+  s.cards.push(...Array.from({length:8},(_,i)=>({...s.cards[0],id:'extra-'+i})));
+  const next=dailyPlan(s,'zh',now);
+  assert.equal(next.introduced,3);
+  assert.equal(next.plannedNew.length,2);
+  s.events.push(...s.cards.slice(-2).map((c,i)=>event('goal-'+i,c.id,'good',now)));
+  assert.equal(dailyPlan(s,'zh',now).plannedNew.length,0);
+  assert.equal(dailyPlan(s,'zh',now,{extraNew:true}).plannedNew.length,6);
+  s.categoryState.zh.activePaths=[];
+  assert.equal(dailyPlan(s,'zh',now).cards.length,0);
 });

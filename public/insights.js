@@ -1,5 +1,6 @@
-import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=37d3e4bc82b93ccb";
-import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=38916ff527d1c20b";
+import { isLearningCategory } from './category-learning.js?v=0a90e5ffe4af9d19';
+import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=8db3bfb2042e4773";
+import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=2e2a7d28459a7435";
 import { dayKey, schedule, DAY } from "./learning.js?v=e9a0d133e9e74a2b";
 
 export const searchText = value => String(value || "").normalize("NFKD")
@@ -19,7 +20,7 @@ export function similarCards(cards, candidate) {
 export function liveEvents(state, now = Date.now()) {
   return learningEvents(state,now);
 }
-export function dailyPlan(state, lang, now = Date.now(), { early = false } = {}) {
+export function dailyPlan(state, lang, now = Date.now(), { early = false, extraNew = false } = {}) {
   const events = liveEvents(state, now), p = directionProgress(state, now);
   const first = new Map(), last = new Map(), chosenToday = dayDirections(state, now);
   for (const e of events) {
@@ -27,7 +28,7 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false } = {})
     if (e.rating !== "reset" && !first.has(key)) first.set(key, e.at);
     last.set(key, e.rating);
   }
-  const variants = studyCards(state).filter(c => c.lang === lang);
+  const variants = studyCards(state).filter(c => c.lang === lang && isLearningCategory(state,lang,c.category));
   const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang).map(c => c.id));
   const introduced = [...first].filter(([key, at]) => vocabularyIds.has(JSON.parse(key)[0]) && dayKey(at) === dayKey(now)).length;
   const newLimit = state.settings.newLimit ?? 5;
@@ -41,18 +42,23 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false } = {})
   const distinct = cards => cards.filter(c => !seen.has(c.id) && seen.add(c.id));
   const due = distinct(allDue);
   const fresh = distinct(allFresh);
-  // The daily amount is a recommendation, never a ceiling on new cards.
   const availableNew = fresh;
   const goalReached = newLimit > 0 && introduced >= newLimit;
-  return { due, fresh, availableNew, introduced, newLimit, goalReached, cards: [...due, ...availableNew],
+  const remainingNew = newLimit > 0 ? Math.max(0,newLimit-introduced) : fresh.length;
+  const plannedNew = extraNew ? fresh : fresh.slice(0,remainingNew);
+  return { due, fresh, availableNew, plannedNew, remainingNew, introduced, newLimit, goalReached, activeCategoryCount:(state.categoryState?.[lang]?.activePaths || []).length, cards: [...due, ...plannedNew],
     buried: variants.filter(c=>chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
 }
 export function difficultCards(state, lang, now = Date.now()) {
   const p = directionProgress(state, now);
   const failures = new Map();
+  const difficultyCutoffs = new Map();
+  for (const action of state.resetActions || [])
+    if (action.type === "difficulty" && action.at <= now)
+      for (const id of action.cardIds) difficultyCutoffs.set(id,Math.max(difficultyCutoffs.get(id)||0,action.at));
   const cutoff=resetCutoffs(state);
   for (const e of statisticsEvents(state,now)) {
-    if (e.at <= cutoff.cardAt(e.cardId)) continue;
+    if (e.at <= Math.max(cutoff.cardAt(e.cardId),difficultyCutoffs.get(e.cardId)||0)) continue;
     const key = studyKey(e.cardId, eventDirection(e, state));
     if (e.rating === "reset" || e.rating === "known") failures.delete(key);
     else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(key, (failures.get(key)||0)+1);

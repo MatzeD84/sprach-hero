@@ -11,6 +11,7 @@ import { planBackup } from "./public/backup.js";
 const now=new Date(2026,11,1,12).getTime();
 const base=()=>{
   const state=normalizeState(defaults());
+  state.categoryState=Object.fromEntries(["zh","en"].map(lang=>[lang,{paths:[],activePaths:[...new Set(state.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],sort:"alpha",updatedAt:0}]));
   state.events=[{id:"zh",cardId:"zh-1",rating:"known",at:now-DAY,scheduleVersion:2},{id:"en",cardId:"en-1",rating:"good",at:now-DAY,scheduleVersion:2}];
   return state;
 };
@@ -74,4 +75,27 @@ test("malformed reset actions and ID collisions are rejected before writes",()=>
   assert.throws(()=>normalizeResetActions([reset("learning"),reset("learning")]));
   const a=base(),b=base();a.resetActions=[reset("learning")];b.resetActions=[{...reset("learning"),at:now+1}];
   assert.throws(()=>planBackup(a,b),/Historien/);
+});
+
+test("difficulty reset only clears selected difficulty counts and survives merging and backups",()=>{
+  const state=normalizeState(defaults());
+  state.categoryState=Object.fromEntries(["zh","en"].map(lang=>[lang,{paths:[],activePaths:[...new Set(state.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],sort:"alpha",updatedAt:0}]));
+  const cards=state.cards.filter(c=>c.lang==='zh').slice(0,2);
+  state.settings.direction='target-de';
+  state.events=cards.flatMap(c=>Array.from({length:8},(_,i)=>({id:c.id+i,cardId:c.id,direction:'target-de',rating:'again',scheduleVersion:2,at:now-1000+i})));
+  const before=structuredClone(state);
+  assert.equal(difficultCards(state,'zh',now).length,2);
+  state.resetActions=normalizeResetActions([reset('difficulty',[cards[0].id])]);
+  assert.deepEqual(difficultCards(state,'zh',now).map(x=>x.card.id),[cards[1].id]);
+  assert.deepEqual(learningEvents(state),learningEvents(before));
+  assert.deepEqual(statisticsEvents(state),statisticsEvents(before));
+  const {difficult:afterCount,...afterReport}=learningReport(state,'zh',30,now);
+  const {difficult:beforeCount,...beforeReport}=learningReport(before,'zh',30,now);
+  assert.equal(afterCount,1);assert.equal(beforeCount,2);
+  assert.deepEqual(afterReport,beforeReport);
+  assert.equal(difficultCards(mergeStates(before,state,before).state,'zh',now).length,1);
+  assert.equal(difficultCards(planBackup(state,before).state,'zh',now).length,1);
+  for(let i=0;i<8;i++) state.events.push({id:'after'+i,cardId:cards[0].id,direction:'target-de',rating:'again',scheduleVersion:2,at:now+1+i});
+  assert.equal(difficultCards(state,'zh',now+10).length,2);
+  assert.throws(()=>normalizeResetActions([reset('difficulty')]));
 });

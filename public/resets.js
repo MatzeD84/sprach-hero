@@ -4,8 +4,8 @@ export function normalizeResetActions(input = []) {
   const ids = new Set();
   return input.map(action => {
     if (!action || !validId(action.id) || ids.has(action.id) ||
-      !["learning", "statistics"].includes(action.type) || !Number.isSafeInteger(action.at) || action.at <= 0 ||
-      !(action.cardIds === null || (action.type === "learning" && Array.isArray(action.cardIds) &&
+      !["learning", "statistics", "difficulty"].includes(action.type) || !Number.isSafeInteger(action.at) || action.at <= 0 ||
+      !((action.cardIds === null && action.type !== "difficulty") || (["learning", "difficulty"].includes(action.type) && Array.isArray(action.cardIds) &&
         action.cardIds.length > 0 && action.cardIds.length <= 10000 && action.cardIds.every(validId))))
       throw Error("Ungültige Rücksetzung.");
     ids.add(action.id);
@@ -17,6 +17,7 @@ export function resetCutoffs(state) {
   let learningAt=0, statisticsAt=0;
   const cards = new Map();
   for (const action of state.resetActions || []) {
+    if (action.type === "difficulty") continue;
     if (action.type === "statistics") statisticsAt=Math.max(statisticsAt,action.at);
     else if (action.cardIds === null) {
       learningAt=Math.max(learningAt,action.at); statisticsAt=Math.max(statisticsAt,action.at);

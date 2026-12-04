@@ -1,5 +1,5 @@
-import { directionProgress, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=37d3e4bc82b93ccb";
-import { learningEvents, roundAffectedByReset } from "./resets.js?v=38916ff527d1c20b";
+import { directionProgress, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=8db3bfb2042e4773";
+import { learningEvents, roundAffectedByReset } from "./resets.js?v=2e2a7d28459a7435";
 ﻿export function pendingRetryIds(events) {
   const last = new Map();
   for (const event of [...events].sort(
@@ -13,6 +13,7 @@ import { learningEvents, roundAffectedByReset } from "./resets.js?v=38916ff527d1
 export function newSession(ids, retries = [], category = null, startedAt = Date.now(), directions = null) {
   return {
     ids: [...ids],
+    passRemaining: ids.length,
     ...(directions ? {directions: {...directions}} : {}),
     startedAt,
     initial: ids.length,
@@ -46,23 +47,35 @@ export function roundCards(cards, progress, retries, limit, random = Math.random
   const [pending, reviews, fresh] = groups.map(group => shuffled(group, random));
   return [...pending, ...[...reviews, ...fresh].slice(0, Math.max(0, limit - pending.length))];
 }
-export function rateSession(session, rating, eventId) {
+export function dailyRoundCards(plan, progress, retries, limit, random = Math.random) {
+  let newCount=0;
+  return roundCards([...plan.due,...plan.availableNew],progress,retries,limit,random)
+    .filter(c=>progress[studyKey(c.id,c.direction)] || ++newCount <= plan.remainingNew);
+}
+export function rateSession(session, rating, eventId, random = Math.random) {
   if (!session.ids.length) throw Error("Keine aktive Karte.");
   const before = {
     ids: [...session.ids],
     completed: session.completed,
     retryIds: [...session.retryIds],
+    ...(session.passRemaining !== undefined ? {passRemaining:session.passRemaining} : {}),
   };
-  const ids = [...session.ids];
+  let ids = [...session.ids];
+  let passRemaining = Math.min(session.passRemaining ?? ids.length,ids.length)-1;
   const cardId = ids.shift();
   const retries = new Set(session.retryIds);
   if (rating === "again") {
     retries.add(cardId);
-    ids.splice(Math.min(2, ids.length), 0, cardId);
+    ids.push(cardId);
   } else retries.delete(cardId);
+  if (passRemaining <= 0) {
+    ids=shuffled(ids,random);
+    passRemaining=ids.length;
+  }
   return {
     ...session,
     ids,
+    passRemaining,
     retryIds: [...retries],
     completed: session.completed + (rating === "again" ? 0 : 1),
     history: [...session.history, { before, eventId }],
@@ -75,6 +88,7 @@ export function undoSession(session) {
     session: {
       ...session,
       ...previous.before,
+      passRemaining: previous.before.passRemaining ?? previous.before.ids.length,
       history: session.history.slice(0, -1),
     },
     eventId: previous.eventId,
@@ -90,6 +104,7 @@ export function restoreRound(snapshot, state, lang, now = Date.now()) {
       snapshot.direction !== (state.settings.direction || "target-de")) return null;
   const s = snapshot.session;
   if (!s || !Array.isArray(s.ids) || !Array.isArray(s.retryIds) || !Array.isArray(s.history) ||
+      (s.passRemaining !== undefined && (!Number.isSafeInteger(s.passRemaining) || s.passRemaining < 0 || s.passRemaining > s.ids.length)) ||
       !Number.isSafeInteger(s.initial) || !Number.isSafeInteger(s.completed) ||
       s.initial < 1 || s.initial > 10000 || s.completed < 0 || s.completed > s.initial ||
       s.ids.length > 10000 || s.history.length > 100000) return null;
@@ -118,6 +133,7 @@ export function restoreRound(snapshot, state, lang, now = Date.now()) {
   const history = !changed && historyCurrent ? s.history : [];
   if (!available.length && !history.length) return null;
   return { ...snapshot, session: { ...s, ...(s.directions ? {directions} : {}), ids: available, retryIds: s.retryIds.filter(id=>available.includes(id)),
+    ...(s.passRemaining !== undefined ? {passRemaining:available.filter(id=>s.ids.slice(0,s.passRemaining).includes(id)).length} : {}),
     initial: Math.max(s.completed, s.completed+available.length), history },
     revealed: changed ? false : !!snapshot.revealed, pinyinShown: !!snapshot.pinyinShown };
 }

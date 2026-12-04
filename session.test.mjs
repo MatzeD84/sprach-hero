@@ -8,8 +8,21 @@ import {
   roundCards,
   shuffled,
   roundWasStarted,
+  dailyRoundCards,
 } from "./public/session.js";
 import { studyKey } from './public/directions.js';
+
+test('daily round fills with reviews first and randomly chooses only the remaining new goal',()=>{
+  const due=Array.from({length:15},(_,i)=>({id:'due'+i,direction:'de-target'}));
+  const fresh=Array.from({length:20},(_,i)=>({id:'new'+i,direction:'de-target'}));
+  const progress=Object.fromEntries(due.map(c=>[studyKey(c.id,c.direction),{phase:1}]));
+  const plan={due,availableNew:fresh,remainingNew:5};
+  assert.ok(dailyRoundCards(plan,progress,new Set(),15,()=>0).every(c=>c.id.startsWith('due')));
+  const next=dailyRoundCards({...plan,due:[]},progress,new Set(),15,()=>0);
+  assert.equal(next.length,5);
+  assert.notEqual(next[0].id,fresh[0].id);
+  assert.equal(dailyRoundCards({...plan,due:[],remainingNew:0},progress,new Set(),15).length,0);
+});
 
 test('opening a round or viewing pinyin is not a started round; revealing or grading is',()=>{
   const fresh=newSession(['a','b'],['a']);
@@ -59,10 +72,31 @@ test("known completes a retry and undo restores the pending card", () => {
 test("again returns after other cards without advancing completed count", () => {
   let s = newSession(["a", "b", "c", "d"]);
   s = rateSession(s, "again", "e1");
-  assert.deepEqual(s.ids, ["b", "c", "a", "d"]);
+  assert.deepEqual(s.ids, ["b", "c", "d", "a"]);
   assert.equal(s.completed, 0);
   assert.deepEqual(s.retryIds, ["a"]);
 });
+test('failed cards wait for the full pass and shuffle again at each repeat pass',()=>{
+  let s=newSession(['a','b','c','d']);
+  s=rateSession(s,'again','a1',()=>0);
+  s=rateSession(s,'again','b1',()=>0);
+  assert.deepEqual(s.ids,['c','d','a','b']);
+  s=rateSession(s,'good','c1',()=>0);
+  const before=s;
+  s=rateSession(s,'good','d1',()=>0);
+  assert.deepEqual(s.ids,['b','a']);
+  assert.equal(s.passRemaining,2);
+  assert.deepEqual(undoSession(s).session,before);
+  s=rateSession(s,'again','b2',()=>0);
+  assert.deepEqual(s.ids,['a','b']);
+  s=rateSession(s,'again','a2',()=>0);
+  assert.deepEqual(s.ids,['a','b']);
+  s=rateSession(s,'known','a3',()=>0);
+  s=rateSession(s,'good','b3',()=>0);
+  assert.equal(s.completed,4);
+  assert.deepEqual(s.ids,[]);
+});
+
 test("one failed card repeats indefinitely until at least hard", () => {
   let s = newSession(["a"]);
   for (let i = 0; i < 10; i++) {

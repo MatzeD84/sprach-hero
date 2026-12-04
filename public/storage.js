@@ -1,11 +1,11 @@
-import { applyExcelImport } from "./excel-core.js?v=a4a03c173078ba54";
-import { planBackup } from "./backup.js?v=db40dde6b4da6adc";
-import { roundAffectedByReset } from "./resets.js?v=38916ff527d1c20b";
+import { applyExcelImport } from "./excel-core.js?v=62a848d1b273c97e";
+import { planBackup } from "./backup.js?v=19053a9527685ccf";
+import { roundAffectedByReset } from "./resets.js?v=2e2a7d28459a7435";
 import {
   normalizeState,
   mergeStates,
   equal,
-} from "./state.js?v=c418829770a71609";
+} from "./state.js?v=cc96b4e80be14aed";
 const clone = (value) => structuredClone(value);
 function database() {
   return new Promise((resolve, reject) => {
@@ -184,13 +184,13 @@ export async function openStorage({ legacy, fallback }) {
     adopt(next, true, generation); broadcast(); status("local");
     clearTimeout(timer); timer = setTimeout(()=>sync(),250);
   }
-  async function applyReset(action, expected) {
+  async function applyReset(action, expected, categoryState = expected.categoryState) {
     if (!allowed()) throw Error("Bitte zuerst anmelden.");
     const generation=++saveGeneration;
     const next=await enqueue(()=>transact(latest=>{
       if (latest.conflict) throw Error("Bitte zuerst den Synchronisierungskonflikt lösen.");
       if (!equal(latest.data,expected)) throw Error("Der Lernstand hat sich geändert. Bitte die Rücksetzung erneut prüfen.");
-      const state=normalizeState({...latest.data,resetActions:[...(latest.data.resetActions || []),action]});
+      const state=normalizeState({...latest.data,categoryState,resetActions:[...(latest.data.resetActions || []),action]});
       const rounds={...(latest.rounds || {})};
       for (const lang of ["zh","en"]) if (roundAffectedByReset(rounds[lang]?.session,[action])) rounds[lang]=null;
       return {...latest,data:state,rounds,dirty:true,pristine:false,seq:latest.seq+1};
@@ -256,20 +256,11 @@ export async function openStorage({ legacy, fallback }) {
         seq: latest.seq + 1,
       }));
     }
-    if (stored.conflict) {
-      status("conflict");
-      return;
-    }
     status("syncing");
     for (let attempt = 0; attempt < 4; attempt++) {
       await queue;
       const capturedGeneration = saveGeneration;
       const captured = await transact();
-      if (captured.conflict) {
-        adopt(captured, true, capturedGeneration);
-        status("conflict");
-        return;
-      }
       const pulled = await api("/state");
       if (pulled.response.status === 401) {
         await setGrant({ user: null });
@@ -280,7 +271,22 @@ export async function openStorage({ legacy, fallback }) {
       const remote = {
         state: normalizeState(pulled.result.state),
         revision: pulled.result.revision,
+        generation: pulled.result.generation || "",
       };
+      if (remote.generation !== (captured.generation || "")) {
+        const resetGeneration=++saveGeneration;
+        const fresh=await enqueue(()=>transact(latest=>({...latest,
+          data:remote.state,base:remote.state,revision:remote.revision,generation:remote.generation,
+          rounds:{},dirty:false,pristine:false,conflict:null,lastSync:Date.now(),seq:latest.seq+1,
+        })));
+        adopt(fresh,true,resetGeneration);broadcast();status("saved");
+        try { localStorage.removeItem("sprach-hero-v1"); } catch {}
+        globalThis.location?.reload();
+        return;
+      }
+      if (captured.conflict) {
+        adopt(captured,true,capturedGeneration);status("conflict");return;
+      }
       const merged =
         captured.pristine && !captured.dirty
           ? { state: remote.state, conflicts: [] }
@@ -308,6 +314,7 @@ export async function openStorage({ legacy, fallback }) {
           method: "PUT",
           body: JSON.stringify({
             baseRevision: remote.revision,
+            generation: remote.generation,
             state: merged.state,
           }),
         });
@@ -324,6 +331,7 @@ export async function openStorage({ legacy, fallback }) {
         acknowledged = {
           state: normalizeState(pushed.result.state),
           revision: pushed.result.revision,
+          generation: pushed.result.generation || "",
         };
       }
       if (
@@ -348,6 +356,7 @@ export async function openStorage({ legacy, fallback }) {
             data: after.state,
             base: acknowledged.state,
             revision: acknowledged.revision,
+            generation: acknowledged.generation,
             dirty: !equal(after.state, acknowledged.state),
             pristine: false,
             lastSync: Date.now(),
