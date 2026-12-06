@@ -41,6 +41,14 @@ export function categoryPaths(cards, paths = []) {
   }
   return [...result];
 }
+export function vocabularyCategoryPaths(cards,paths=[]) {
+  const vocabulary=cards.filter(c=>c.kind!=='dialogue');
+  const dialogues=cards.filter(c=>c.kind==='dialogue');
+  const visible=categoryPaths(cards,paths).filter(path=>
+    vocabulary.some(c=>within(c.category,path)) || !dialogues.some(c=>within(c.category,path)));
+  // Keep the ancestors of deliberately empty categories too.
+  return categoryPaths(vocabulary,visible);
+}
 export function categoryTree(
   cards,
   events,
@@ -105,6 +113,25 @@ export function relocate(cards, state, source, destination) {
       activePaths: (state.activePaths || []).map(rewrite),
     },
   };
+}
+export function relocateMany(cards,state,selected,parent='') {
+  const paths=categoryPaths(cards,state.paths),unique=[...new Set(selected)];
+  if(!unique.length)throw Error('Bitte mindestens eine Kategorie auswählen.');
+  if(unique.some(p=>!paths.includes(p)) || (parent && !paths.includes(parent)))
+    throw Error('Die Kategorieauswahl hat sich geändert. Bitte erneut auswählen.');
+  const roots=unique.filter(p=>!unique.some(other=>other!==p && within(p,other)));
+  if(parent && roots.some(p=>within(parent,p)))
+    throw Error('Das Ziel darf nicht in einer ausgewählten Kategorie oder ihrer Unterkategorie liegen.');
+  const moves=roots.map(source=>({source,destination:makeCategoryPath(leafName(source),parent)}));
+  const rewrite=p=>{
+    const move=moves.find(m=>within(p,m.source));
+    return move ? move.destination+p.slice(move.source.length) : p;
+  };
+  const destinations=paths.map(rewrite);
+  if(new Set(destinations).size!==destinations.length)
+    throw Error('Am Ziel würden gleichnamige Kategorien entstehen. Bitte zuerst die betroffenen Kategorien umbenennen.');
+  for(const path of destinations)makeCategoryPath(leafName(path),parentPath(path));
+  return {cards:cards.map(c=>({...c,category:rewrite(c.category)})),state:{...state,paths:destinations,order:(state.order || []).map(rewrite),activePaths:(state.activePaths || []).map(rewrite)}};
 }
 export function removeCategory(cards, state, path, removeCards = false) {
   const fallback =

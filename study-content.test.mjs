@@ -5,6 +5,18 @@ import { examplePinyin } from "./public/example-pinyin.js";
 const card={lang:"zh",word:"明天",meaning:"morgen",pinyin:"míngtiān",example:"明天见。",examplePinyin:"Míngtiān jiàn.",translation:"Bis morgen."};
 const render=options=>renderStudyContent({card,reverse:false,revealed:false,hidePinyin:true,pinyinShown:false,...options});
 
+test('optional image is visible before reveal in both directions and remains on reveal',()=>{
+  const image='data:image/jpeg;base64,/9j/AAAA';
+  for(const reverse of [false,true])for(const revealed of [false,true]) {
+    const html=render({card:{...card,image},reverse,revealed});
+    assert.ok(html.includes(`src="${image}"`));
+    assert.equal((html.match(/class="study-image"/g)||[]).length,1);
+    assert.ok(html.indexOf('study-image')<html.indexOf('question-line'));
+  }
+  assert.ok(!render({}).includes('study-image'));
+  assert.ok(!render({card:{...card,image:'https://example.com/image.jpg'}}).includes('study-image'));
+});
+
 test("Chinese front offers a pinyin hint without revealing the German answer",()=>{
   const html=render({});
   assert.ok(html.includes('id="pinyin-toggle"'));assert.ok(html.includes('aria-expanded="false"'));

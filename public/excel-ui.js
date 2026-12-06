@@ -1,17 +1,18 @@
 import {
   categoryLabel,
+  categoryPaths,
   categoryOptionLabel,
   makeCategoryPath,
-} from "./categories.js?v=bc685f9a25bb337b";
-import { validPath } from "./state.js?v=5729fcd54eb75aea";
-import { readExcel, markedExcel } from "./excel-workbook.js?v=557760c04b4302f5";
+} from "./categories.js?v=e20d0a1fa59cb699";
+import { validPath } from "./state.js?v=ea153bb37ae4a287";
+import { readExcel, markedExcel } from "./excel-workbook.js?v=d88dcf7d30cffc07";
 import {
   identifyRows,
   categoryFor,
   lessonKey,
   createPlanner,
   importCsv,
-} from "./excel-core.js?v=86f14ed755e335ab";
+} from "./excel-core.js?v=98c39b17daf51620";
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -37,6 +38,9 @@ function download(bytes, filename, type) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+export function lessonImportCategory(parent,lesson) {
+  return makeCategoryPath(String(lesson ?? '').replace(/[\r\n]+/g,' ').trim() || 'Ohne Lektion',parent);
+}
 export function createExcelUI(ctx) {
   let book = null,
     file = null,
@@ -54,7 +58,8 @@ export function createExcelUI(ctx) {
     customTargets = new Set(),
     customDrafts = new Map(),
     downloadBook = null,
-    downloadFilename = "";
+    downloadFilename = "",
+    fixedCategory='',fixedLanguage='';
   const defaultConfig = () => ({
     type: "mapped",
     includeGreen: false,
@@ -115,6 +120,10 @@ export function createExcelUI(ctx) {
     return `<label>Name der neuen Kategorie<input data-custom-name="${esc(key)}" value="${esc(draft.name)}" maxlength="80" placeholder="z. B. Essen"></label><label>Übergeordnete Kategorie<select data-custom-parent="${esc(key)}"><option value="">Oberste Ebene</option>${existing.map((p) => `<option value="${esc(p)}" ${draft.parent === p ? "selected" : ""}>${esc(categoryOptionLabel(p))}</option>`).join("")}</select></label>`;
   }
   function mappingUI() {
+    if(fixedCategory)return `<details open class="excel-mapping"><summary>Zielkategorien <span class="excel-selection-count">Automatisch nach Lektion</span></summary><div class="excel-targets">${lessonGroups().map(g=>{
+      try{return `<div class="excel-target"><span class="excel-sheet-tag">Excel-Tab: ${esc(g.sheet)}</span><b>${esc(g.lesson || 'Ohne Lektion')}</b><small>${g.count} Quellzeilen → ${esc(categoryLabel(lessonImportCategory(fixedCategory,g.lesson)))}</small></div>`;}
+      catch(error){return `<p class="form-error">${esc(g.lesson)}: ${esc(error.message)}</p>`;}
+    }).join('')}</div></details>`;
     const groups = lessonGroups();
     const paths = new Set(ctx.state().categoryState?.[lang()]?.paths || []);
     for (const c of ctx.state().cards.filter((c) => c.lang === lang())) {
@@ -131,7 +140,7 @@ export function createExcelUI(ctx) {
           const suggested = categoryFor("mapped", g.sheet, g.lesson),
             target = targets.get(g.key) ?? suggested,
             custom = customTargets.has(g.key);
-          return `<div class="excel-target"><b>${esc(g.sheet)} › ${esc(g.lesson || "Ohne Lektion")}</b><small>${g.count} Quellzeilen</small><label for="excel-target-${i}">Zielkategorie</label><select id="excel-target-${i}" data-target="${esc(g.key)}"><option value="${esc(suggested)}" ${!custom && target === suggested ? "selected" : ""}>Vorschlag: ${esc(categoryLabel(suggested))}</option>${existing
+          return `<div class="excel-target"><span class="excel-sheet-tag">Excel-Tab: ${esc(g.sheet)}</span><b>${esc(g.lesson || "Ohne Lektion")}</b><small>${g.count} Quellzeilen</small><label for="excel-target-${i}">Zielkategorie</label><select id="excel-target-${i}" data-target="${esc(g.key)}"><option value="${esc(suggested)}" ${!custom && target === suggested ? "selected" : ""}>Vorschlag: ${esc(categoryLabel(suggested))}</option>${existing
             .filter((p) => p !== suggested)
             .map(
               (p) =>
@@ -150,6 +159,7 @@ export function createExcelUI(ctx) {
   const checkList = (kind, values, selected) =>
     `<div class="excel-choices"><label class="excel-check"><input type="checkbox" data-all="${kind}" ${selected === null || values.every((v) => selected.includes(v)) ? "checked" : ""}>Alle</label>${values.map((v, i) => `<label class="excel-check"><input type="checkbox" data-choice="${kind}" data-index="${i}" ${selected === null || selected.includes(v) ? "checked" : ""}><span>${esc(v || "(Ohne Lektion)")}${kind === "sheets" ? ` <small>${book.rows.filter((r) => r.sheet === v && r.kind !== "sheet").length} Zeilen</small>` : ""}</span></label>`).join("")}</div>`;
   function render() {
+    if(fixedLanguage && fixedLanguage!==lang()){fixedCategory='';fixedLanguage='';}
     if (book && book.lang !== lang()) {
       book = null;
       file = null;
@@ -179,7 +189,7 @@ export function createExcelUI(ctx) {
           )
           .join("")}</div>`
       : "";
-    return `<div class="page-title"><div><div class="eyebrow">DEINE EXCEL-DATEIEN</div><h1>Excel-Import<span class="green">.</span></h1><p>${lang() === "zh" ? "Chinesisch" : "Englisch"} · Wörter und Sätze direkt in deine Sammlung.</p></div><button class="text-button" id="excel-back">Zur Sammlung</button></div><div class="excel-layout"><section class="settings-card excel-config"><h2>Datei & Auswahl</h2><label class="excel-upload">Excel-Datei auswählen<input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><p class="muted" id="excel-filename">${esc(file?.name || "Nur .xlsx · maximal 20 MB. Die Datei bleibt auf deinem Gerät.")}</p>${sourceInfo}${book ? `<details open><summary>Datenblätter <span class="excel-selection-count">${selectionCount(allSheets(), selectedSheets)}</span></summary>${checkList("sheets", allSheets(), selectedSheets)}</details><details open><summary>Lektionen <span class="excel-selection-count">${selectionCount(lessons(), selectedLessons)}</span></summary>${checkList("lessons", lessons(), selectedLessons)}</details>${mappingUI()}` : '<p class="muted">Nach der Dateiauswahl erscheinen Datenblätter und Lektionen.</p>'}<details class="excel-options"><summary>Importoptionen</summary><label>Limit geprüfter Zeilen<input id="excel-limit" type="number" min="1" max="10000" placeholder="Alle passenden Zeilen" value="${esc(config.limit)}"></label><p class="muted">Das Limit zählt gültige Zeilen inklusive Duplikaten.</p>${[
+    return `<div class="page-title"><div><div class="eyebrow">DEINE EXCEL-DATEIEN</div><h1>Excel-Import<span class="green">.</span></h1><p>${lang() === "zh" ? "Chinesisch" : "Englisch"} · Wörter und Sätze direkt in deine Sammlung.</p></div><button class="text-button" id="excel-back">Zur Sammlung</button></div><div class="excel-layout"><section class="settings-card excel-config"><h2>Datei & Auswahl</h2>${fixedCategory?`<div class="excel-notice"><b>Übergeordnete Kategorie: ${esc(categoryLabel(fixedCategory))}</b><p>Für jede Lektion wird darunter automatisch eine Unterkategorie verwendet oder angelegt.</p></div>`:""}<label class="excel-upload">Excel-Datei auswählen<input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><p class="muted" id="excel-filename">${esc(file?.name || "Nur .xlsx · maximal 20 MB. Die Datei bleibt auf deinem Gerät.")}</p>${sourceInfo}${book ? `<details open><summary>Datenblätter <span class="excel-selection-count">${selectionCount(allSheets(), selectedSheets)}</span></summary>${checkList("sheets", allSheets(), selectedSheets)}</details><details open><summary>Lektionen <span class="excel-selection-count">${selectionCount(lessons(), selectedLessons)}</span></summary>${checkList("lessons", lessons(), selectedLessons)}</details>${mappingUI()}` : '<p class="muted">Nach der Dateiauswahl erscheinen Datenblätter und Lektionen.</p>'}<details class="excel-options"><summary>Importoptionen</summary><label>Limit geprüfter Zeilen<input id="excel-limit" type="number" min="1" max="10000" placeholder="Alle passenden Zeilen" value="${esc(config.limit)}"></label><p class="muted">Das Limit zählt gültige Zeilen inklusive Duplikaten.</p>${[
       ["includeGreen", "Grün markierte Zeilen einschließen"],
       ["skipMissingLesson", "Zeilen ohne Lektion überspringen"],
       ["allowOtherCategories", "Duplikate in anderen Kategorien erlauben"],
@@ -191,7 +201,7 @@ export function createExcelUI(ctx) {
       )
       .join(
         "",
-      )}</details><p class="muted">Kopfzeile: ${lang() === "zh" ? "Chinesisch / 中国, Pinyin, Deutsch, Lektion" : "Englisch, Deutsch, Lektion"}. Grüne Markierungen aus Anki werden ebenfalls erkannt. Die Originaldatei wird nicht überschrieben.</p><div class="excel-actions"><button id="excel-check" class="secondary" ${book ? "" : "disabled"}>Prüfen</button><button id="excel-import" class="primary" ${book ? "" : "disabled"}>Importieren</button><button id="excel-refresh" class="text-button" ${book ? "" : "disabled"}>Sammlung prüfen</button></div></section><section class="settings-card excel-output"><div class="section-heading"><h2>Ergebnis</h2><button id="excel-cancel" class="secondary" hidden>Abbrechen</button></div><p id="excel-status" role="status">${result ? esc(result.message) : "Datei auswählen und zunächst prüfen."}</p><progress id="excel-progress" hidden></progress><div id="excel-summary"></div><div class="button-group excel-downloads"><button class="secondary" id="excel-marked" ${marks.length ? "" : "hidden"}>Markierte Excel herunterladen</button><button class="secondary" id="excel-log" ${result?.run ? "" : "hidden"}>Importprotokoll herunterladen</button></div><div id="excel-details"></div><label class="excel-result-filter" id="excel-filter-label" hidden>Ergebnis filtern<select id="excel-filter"><option value="all">Alle Zeilen</option><option value="candidate">Neue Karten</option><option value="imported">Importiert</option><option value="duplicate">Duplikate</option><option value="green">Grün markiert</option><option value="invalid">Ungültig</option><option value="missing">Ohne Lektion</option><option value="sheet">Datenblätter ohne Kopfzeile</option></select></label><div id="excel-mark-note" class="excel-notice" hidden></div><div id="excel-results" class="excel-results"></div><button id="excel-more" class="text-button" hidden>Weitere Zeilen anzeigen</button></section></div><section class="settings-card"><div class="section-heading"><h2>Importverlauf</h2><button class="text-button" id="excel-history-download" ${history.length ? "" : "disabled"}>Gesamtprotokoll herunterladen</button></div><p class="muted">Protokolle werden mit deinem Lernstand gespeichert und synchronisiert. Prüfläufe verändern nichts.</p><div class="excel-history">${
+      )}</details><p class="muted">Kopfzeile: ${lang() === "zh" ? "Chinesisch / 中国, Pinyin, Deutsch, Lektion" : "Englisch, Deutsch, Lektion"}. Grüne Markierungen aus Anki werden ebenfalls erkannt. Die Originaldatei wird nicht überschrieben.</p><div class="excel-actions"><button id="excel-stop" type="button" class="secondary">Import abbrechen</button><button id="excel-check" class="secondary" ${book ? "" : "disabled"}>Prüfen</button><button id="excel-import" class="primary" ${book ? "" : "disabled"}>Importieren</button><button id="excel-refresh" class="text-button" ${book ? "" : "disabled"}>Sammlung prüfen</button></div></section><section class="settings-card excel-output"><div class="section-heading"><h2>Ergebnis</h2><button id="excel-cancel" class="secondary" hidden>Verarbeitung abbrechen</button></div><p id="excel-status" role="status">${result ? esc(result.message) : "Datei auswählen und zunächst prüfen."}</p><progress id="excel-progress" hidden></progress><div id="excel-summary"></div><div class="button-group excel-downloads"><button class="secondary" id="excel-marked" ${marks.length ? "" : "hidden"}>Markierte Excel herunterladen</button><button class="secondary" id="excel-log" ${result?.run ? "" : "hidden"}>Importprotokoll herunterladen</button></div><div id="excel-details"></div><label class="excel-result-filter" id="excel-filter-label" hidden>Ergebnis filtern<select id="excel-filter"><option value="all">Alle Zeilen</option><option value="candidate">Neue Karten</option><option value="imported">Importiert</option><option value="duplicate">Duplikate</option><option value="green">Grün markiert</option><option value="invalid">Ungültig</option><option value="missing">Ohne Lektion</option><option value="sheet">Datenblätter ohne Kopfzeile</option></select></label><div id="excel-mark-note" class="excel-notice" hidden></div><div id="excel-results" class="excel-results"></div><button id="excel-more" class="text-button" hidden>Weitere Zeilen anzeigen</button></section></div><section class="settings-card"><div class="section-heading"><h2>Importverlauf</h2><button class="text-button" id="excel-history-download" ${history.length ? "" : "disabled"}>Gesamtprotokoll herunterladen</button></div><p class="muted">Protokolle werden mit deinem Lernstand gespeichert und synchronisiert. Prüfläufe verändern nichts.</p><div class="excel-history">${
       history
         .slice()
         .reverse()
@@ -254,6 +264,8 @@ export function createExcelUI(ctx) {
       )
       .forEach((e) => (e.disabled = value));
     document.querySelector("#excel-cancel").hidden = !value;
+    document.querySelector('#excel-stop').disabled=false;
+    document.querySelector('#excel-stop').textContent=value?'Verarbeitung abbrechen':'Import abbrechen';
     document.querySelector("#excel-progress").hidden = !value;
     document
       .querySelectorAll(".excel-downloads button")
@@ -331,13 +343,14 @@ export function createExcelUI(ctx) {
     )
       throw Error("Limit muss zwischen 1 und 10.000 liegen oder leer sein.");
     const selectedTargets = {};
+    requireFixedCategory();
     for (const g of lessonGroups()) {
       if (customTargets.has(g.key)) {
         const d = customDrafts.get(g.key);
         targets.set(g.key, makeCategoryPath(d?.name || "", d?.parent || ""));
       }
       const target = (
-        targets.get(g.key) ?? categoryFor("mapped", g.sheet, g.lesson)
+        fixedCategory ? lessonImportCategory(fixedCategory,g.lesson) : (targets.get(g.key) ?? categoryFor("mapped", g.sheet, g.lesson))
       ).trim();
       if (!validPath(target))
         throw Error(
@@ -403,6 +416,7 @@ export function createExcelUI(ctx) {
     );
     try {
       if (navigator.onLine) await ctx.storage.sync();
+      requireFixedCategory();
       if (kind === "import" && ctx.storage.conflict)
         throw Error(
           "Bitte zuerst den Synchronisationskonflikt in den Einstellungen lösen.",
@@ -433,6 +447,7 @@ export function createExcelUI(ctx) {
       if (kind === "import" && visited.length) {
         status("Import wird auf diesem Gerät gespeichert …");
         document.querySelector("#excel-cancel").disabled = true;
+        document.querySelector('#excel-stop').disabled=true;
         const saved = await ctx.storage.importExcel(visited, opts, {
           id: crypto.randomUUID(),
           at: Date.now(),
@@ -490,6 +505,29 @@ export function createExcelUI(ctx) {
     }
   }
   function bind() {
+    document.querySelector('#excel-stop').onclick=()=>{
+      if(busy){controller?.abort();status('Abbruch angefordert …');return;}
+      if(book && marks.length){downloadBook=book;downloadFilename=file.name;}
+      book=file=null;selectedSheets=selectedLessons=null;targets=new Map();customTargets=new Set();customDrafts=new Map();config=defaultConfig();
+      ctx.back();
+    };
+    function renderSelection() {
+      const root=document.querySelector('.excel-config');
+      const position={x:window.scrollX,y:window.scrollY};
+      const details=[...root.querySelectorAll('details')].map(node=>node.open);
+      const lists=[...root.querySelectorAll('.excel-choices')].map(node=>({top:node.scrollTop,left:node.scrollLeft}));
+      const active=document.activeElement;
+      const focus=active?.id ? `#${CSS.escape(active.id)}` : active?.matches('[data-choice]') ? `[data-choice="${active.dataset.choice}"][data-index="${active.dataset.index}"]` : active?.matches('[data-all]') ? `[data-all="${active.dataset.all}"]` : null;
+      ctx.render();
+      const next=document.querySelector('.excel-config');
+      if(!next)return;
+      next.querySelectorAll('details').forEach((node,i)=>{if(i<details.length)node.open=details[i];});
+      next.querySelectorAll('.excel-choices').forEach((node,i)=>{
+        if(lists[i]){node.scrollTop=lists[i].top;node.scrollLeft=lists[i].left;}
+      });
+      if(focus)next.querySelector(focus)?.focus({preventScroll:true});
+      window.scrollTo({left:position.x,top:position.y,behavior:'instant'});
+    }
     function invalidate() {
       result = null;
       document.querySelector("#excel-summary").replaceChildren();
@@ -526,7 +564,7 @@ export function createExcelUI(ctx) {
             targets.set(key, e.value);
           }
           result = null;
-          ctx.render();
+          renderSelection();
         }),
     );
     document
@@ -553,7 +591,7 @@ export function createExcelUI(ctx) {
           config[e.dataset.option] = e.checked;
           if (e.dataset.option === "skipMissingLesson") {
             result = null;
-            ctx.render();
+            renderSelection();
           } else invalidate();
         }),
     );
@@ -579,7 +617,7 @@ export function createExcelUI(ctx) {
             selectedLessons = null;
           } else selectedLessons = selected;
           result = null;
-          ctx.render();
+          renderSelection();
         }),
     );
     document.querySelector("#excel-check").onclick = () => run("check");
@@ -647,6 +685,12 @@ export function createExcelUI(ctx) {
   return {
     render,
     bind,
+    open(category='') {
+      if(busy)throw Error('Bitte die laufende Verarbeitung zuerst beenden.');
+      if(book && marks.length){downloadBook=book;downloadFilename=file.name;}
+      book=file=null;result=null;selectedSheets=selectedLessons=null;targets=new Map();customTargets=new Set();customDrafts=new Map();config=defaultConfig();
+      fixedCategory=category;fixedLanguage=category?lang():'';
+    },
     get busy() {
       return busy;
     },
@@ -654,4 +698,8 @@ export function createExcelUI(ctx) {
       controller?.abort();
     },
   };
+  function requireFixedCategory(){
+    if(fixedCategory && !categoryPaths(ctx.state().cards.filter(c=>c.lang===lang()),ctx.state().categoryState?.[lang()]?.paths).includes(fixedCategory))
+      throw Error('Die Zielkategorie wurde geändert oder entfernt. Bitte den Import erneut aus der Kategorie öffnen.');
+  }
 }

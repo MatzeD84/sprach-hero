@@ -22,9 +22,10 @@ const splitSpeaker = value => {
   return match ? {role:match[1].trim(),text:match[2].trim()} : null;
 };
 // Sheet + lesson define a scene. Source row order is never shuffled.
-export function groupDialogueRows(rows) {
+export function groupDialogueRows(rows,selectedSheets=null) {
   const groups=new Map(),errors=[];
   for(const row of rows) {
+    if(selectedSheets && !selectedSheets.has(row.sheet))continue;
     if(row.kind==='sheet') {errors.push(`${row.sheet}: ${row.reason}`);continue;}
     if(!row.lesson?.trim()) {errors.push(`${row.sheet}, Zeile ${row.row}: Lektion fehlt.`);continue;}
     const key=JSON.stringify([row.sheet,row.lesson]);

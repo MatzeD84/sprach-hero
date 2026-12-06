@@ -4,6 +4,16 @@ import { defaults } from "./public/data.js";
 import { normalizeState, mergeStates, equal } from "./public/state.js";
 const state = () => normalizeState(defaults());
 
+test('card images survive normalization and sync while unsafe formats are rejected',()=>{
+  const source=defaults();source.cards=[{id:'image-test',lang:'zh',category:'Test',word:'Apple',meaning:'Apfel',pinyin:'',example:'',translation:'',image:'data:image/jpeg;base64,/9j/AAAA'}];
+  const normalized=normalizeState(source);
+  assert.equal(normalized.cards[0].image,source.cards[0].image);
+  assert.equal(mergeStates(normalized,normalized,normalized).state.cards[0].image,source.cards[0].image);
+  for(const image of ['https://example.com/a.png','data:image/svg+xml;base64,AAAA','javascript:alert(1)','data:image/jpeg;base64,'+'A'.repeat(500001)])
+    assert.throws(()=>normalizeState({...source,cards:[{...source.cards[0],image}]}));
+  assert.equal(normalizeState({...source,cards:[{...source.cards[0],image:''}]}).cards[0].image,'');
+});
+
 test("new learning preferences survive normalization and settings conflict merges", () => {
   const base=state(), local=state(), remote=state();
   local.settings={...local.settings,newLimit:0,hidePinyin:true,speechRate:1}; local.settingsAt=1234;

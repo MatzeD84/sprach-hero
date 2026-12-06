@@ -1,4 +1,4 @@
-import { normalizeState, equal } from "./state.js?v=5729fcd54eb75aea";
+import { normalizeState, equal } from "./state.js?v=ea153bb37ae4a287";
 
 export function planBackup(current, input) {
   const local = normalizeState(current), incoming = normalizeState(input);

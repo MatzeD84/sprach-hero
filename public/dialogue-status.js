@@ -1,4 +1,4 @@
-import {escapeDialogue as esc} from './dialogue-practice.js?v=2a64caf803524fa5';
+import {escapeDialogue as esc} from './dialogue-practice.js?v=aa9ac53da2782470';
 
 export function dialogueStatus(progress,intervals,{allowed=true,now=Date.now()}={}) {
   if(progress?.learned)return {phase:'Gelernt',next:'Abgeschlossen',state:'learned'};

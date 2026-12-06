@@ -1,10 +1,10 @@
-import {renderDialogueStatus} from './dialogue-status.js?v=e99636a797ab7681';
-import {isDialogue,dialogueRoles,groupDialogueRows,normalizeDialogue} from './dialogue-data.js?v=63559ac652ede5bd';
-import {createDialoguePractice,escapeDialogue as esc} from './dialogue-practice.js?v=2a64caf803524fa5';
+import {renderDialogueStatus} from './dialogue-status.js?v=92575879bd922a17';
+import {isDialogue,dialogueRoles,groupDialogueRows,normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
+import {createDialoguePractice,escapeDialogue as esc} from './dialogue-practice.js?v=aa9ac53da2782470';
 import {icon,closeIcon} from './icons.js?v=5dfa09f9ff0f44fd';
-import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=bc685f9a25bb337b';
-import {readExcel,markedExcel} from './excel-workbook.js?v=557760c04b4302f5';
-import {identifyRows} from './excel-core.js?v=86f14ed755e335ab';
+import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=e20d0a1fa59cb699';
+import {readExcel,markedExcel} from './excel-workbook.js?v=d88dcf7d30cffc07';
+import {identifyRows} from './excel-core.js?v=98c39b17daf51620';
 import {learningStatus} from './learning.js?v=e9a0d133e9e74a2b';
 
 function download(bytes,name) {
@@ -55,29 +55,75 @@ export function createDialogues(ctx) {
   }
   function importExcel() {
     let book=null,file=null,groups=[],errors=[],downloadBytes=null,downloadName='';
+    let controller=null,phase='idle';
     const d=show(`<form><p>Eine Lektion pro Datenblatt wird zu einem vollständigen Dialog. Die Sprecher stehen vor jedem Satz, z. B. „Verkäufer: …“ oder „店员：…“.</p><label>Excel-Datei<input type="file" name="file" accept=".xlsx" required></label>${categoryFields()}<label class="check-label"><input type="checkbox" name="includeGreen">Bereits grün markierte Dialoge einbeziehen</label><p class="muted">Grün markierte Einzelzeilen werden niemals aus einem Dialog herausgeschnitten: Entweder wird die vollständige Szene importiert oder übersprungen.</p><div data-dialogue-preview></div><p class="form-error" role="alert"></p><p data-import-result role="status"></p><div class="button-group"><button class="primary" type="submit" disabled>Ausgewählte Dialoge importieren</button><button type="button" class="secondary" data-download-dialogue-marks hidden>Markierte Excel herunterladen</button></div></form>`,'Dialoge aus Excel importieren');
     bindCategory(d);
+    const cancelImport=document.createElement('button');cancelImport.type='button';cancelImport.className='secondary';cancelImport.textContent='Import abbrechen';
+    d.querySelector('form .button-group').prepend(cancelImport);
+    function cancel(){if(phase==='saving')return;controller?.abort();d.close();}
+    cancelImport.onclick=cancel;d.querySelector('[data-cancel]').onclick=cancel;
+    d.addEventListener('cancel',e=>{e.preventDefault();cancel();});
+    d.addEventListener('close',()=>controller?.abort());
+    d.addEventListener('pointerdown',e=>{if(phase==='saving')e.stopPropagation();});
+    d.addEventListener('click',e=>{if(phase==='saving')e.stopPropagation();});
+    function busy(value){
+      phase=value;
+      d.querySelectorAll('input,select,button').forEach(el=>el.disabled=value!=='idle');
+      cancelImport.disabled=value==='saving';d.querySelector('[data-cancel]').disabled=value==='saving';
+      if(value==='idle'){
+        d.querySelector('[type=submit]').disabled=!groups.length;
+        checkSheets.disabled=!sheetList.querySelector('input:checked');
+      }
+    }
+    const sheetSelection=document.createElement('fieldset');
+    sheetSelection.hidden=true;
+    sheetSelection.innerHTML='<legend>Dialog-Tabellenblätter auswählen</legend><p class="muted">Wähle nur die Tabellenblätter mit Dialogen. Vokabeln und Beispielsätze bleiben ausgeschlossen.</p><div data-dialogue-sheets></div><button type="button" class="secondary" data-check-dialogue-sheets disabled>Ausgewählte Tabellenblätter prüfen</button>';
+    d.querySelector('[data-dialogue-preview]').before(sheetSelection);
+    const sheetList=sheetSelection.querySelector('[data-dialogue-sheets]');
+    const checkSheets=sheetSelection.querySelector('[data-check-dialogue-sheets]');
+    sheetList.onchange=()=>{
+      groups=[];errors=[];
+      d.querySelector('[data-dialogue-preview]').innerHTML='';
+      d.querySelector('[type=submit]').disabled=true;
+      checkSheets.disabled=!sheetList.querySelector('input:checked');
+    };
+    checkSheets.onclick=()=>{
+      if(!book)return;
+      const selected=new Set([...sheetList.querySelectorAll('input:checked')].map(input=>input.value));
+      const grouped=groupDialogueRows(book.rows,selected);groups=grouped.dialogues;errors=grouped.errors;
+      d.querySelector('[data-dialogue-preview]').innerHTML=`<h3>Prüflauf: ${groups.length} Dialoge erkannt</h3>${groups.map((g,i)=>`<article class="dialogue-import-preview"><label class="check-label"><input type="checkbox" data-dialogue-group="${i}" checked><span>${esc(g.lesson)} <small>· ${esc(g.sheet)} · ${g.dialogue.turns.length} Beiträge${g.green?' · bereits markiert':''}</small></span></label><details><summary>Gespräch prüfen</summary>${g.dialogue.turns.map(t=>`<p><b>${esc(t.role)}:</b> ${esc(t.text)}<br><span class="pinyin">${esc(t.pinyin)}</span><br><span class="muted">${esc(t.translation)}</span></p>`).join('')}</details></article>`).join('')}${errors.length?`<div class="form-error">${errors.map(esc).join('<br>')}</div>`:''}`;
+      d.querySelector('[type=submit]').disabled=!groups.length;
+    };
     d.querySelector('[name=file]').onchange=async e=>{
+      controller?.abort();controller=new AbortController();const signal=controller.signal;
       file=e.target.files[0];book=null;groups=[];errors=[];downloadBytes=null;d.querySelector('[data-download-dialogue-marks]').hidden=true;d.querySelector('.form-error').textContent='';d.querySelector('[data-import-result]').textContent='';
       d.querySelector('[type=submit]').disabled=true;
+      sheetSelection.hidden=true;sheetList.innerHTML='';checkSheets.disabled=true;d.querySelector('[data-dialogue-preview]').innerHTML='';
+      busy('reading');
       try {
         if(!file || !/\.xlsx$/i.test(file.name))throw Error('Bitte eine Excel-Datei (.xlsx) auswählen.');
-        book=await readExcel(await file.arrayBuffer(),{lang:ctx.language()});
-        const grouped=groupDialogueRows(book.rows);groups=grouped.dialogues;errors=grouped.errors;
-        d.querySelector('[data-dialogue-preview]').innerHTML=`<h3>Prüflauf: ${groups.length} Dialoge erkannt</h3>${groups.map((g,i)=>`<article class="dialogue-import-preview"><label class="check-label"><input type="checkbox" data-dialogue-group="${i}" checked><span>${esc(g.lesson)} <small>· ${esc(g.sheet)} · ${g.dialogue.turns.length} Beiträge${g.green?' · bereits markiert':''}</small></span></label><details><summary>Gespräch prüfen</summary>${g.dialogue.turns.map(t=>`<p><b>${esc(t.role)}:</b> ${esc(t.text)}<br><span class="pinyin">${esc(t.pinyin)}</span><br><span class="muted">${esc(t.translation)}</span></p>`).join('')}</details></article>`).join('')}${errors.length?`<div class="form-error">${errors.map(esc).join('<br>')}</div>`:''}`;
-        d.querySelector('[type=submit]').disabled=!groups.length;
-      }catch(error){d.querySelector('.form-error').textContent=error.message;}
+        book=await readExcel(await file.arrayBuffer(),{lang:ctx.language(),signal});
+        signal.throwIfAborted();
+        const names=[...new Set([...book.sheets.map(sheet=>sheet.name),...book.rows.map(row=>row.sheet)])];
+        sheetList.innerHTML=names.map(name=>`<label class="check-label"><input type="checkbox" value="${esc(name)}"><span>${esc(name)}</span></label>`).join('');
+        sheetSelection.hidden=false;
+      }catch(error){if(d.isConnected)d.querySelector('.form-error').textContent=error.name==='AbortError'?'Import abgebrochen.':error.message;}
+      finally{if(d.isConnected)busy('idle');}
     };
     d.querySelector('[data-download-dialogue-marks]').onclick=()=>{if(downloadBytes)download(downloadBytes,downloadName);};
     d.querySelector('form').onsubmit=async e=>{
-      e.preventDefault();if(!book)return;
+      e.preventDefault();if(!book || phase!=='idle')return;
+      controller=new AbortController();const signal=controller.signal;
       const button=d.querySelector('[type=submit]');button.disabled=true;d.querySelector('.form-error').textContent='';
       try {
         const includeGreen=e.target.elements.includeGreen.checked,category=categoryValue(d);
         const chosen=[...d.querySelectorAll('[data-dialogue-group]:checked')].map(b=>groups[Number(b.dataset.dialogueGroup)]).filter(g=>includeGreen || !g.green);
         if(!chosen.length)throw Error('Bitte mindestens einen noch nicht markierten Dialog auswählen.');
         const rows=chosen.map(g=>({kind:'dialogue',dialogue:g.dialogue,sheet:g.sheet,row:g.rows[0].row,lesson:g.lesson,word:g.lesson,meaning:g.lesson,pinyin:'',example:'',translation:'',green:false,sourceRows:g.rows}));
-        await identifyRows(rows,ctx.language(),'mapped',{targets:Object.fromEntries(rows.map(r=>[JSON.stringify([r.sheet,r.lesson]),category]))});
+        busy('preparing');
+        await identifyRows(rows,ctx.language(),'mapped',{signal,targets:Object.fromEntries(rows.map(r=>[JSON.stringify([r.sheet,r.lesson]),category]))});
+        signal.throwIfAborted();
+        busy('saving');d.querySelector('[data-import-result]').textContent='Dialoge werden gespeichert …';
         const result=await ctx.importRows(rows,{lang:ctx.language(),type:'mapped',allowOtherCategories:true,includeGreen:true,skipMissingLesson:true},{id:crypto.randomUUID(),at:Date.now(),filename:file.name});
         const accepted=new Set(result.run.entries.map(entry=>entry.cardId));
         const marks=rows.filter(row=>accepted.has(row.cardId)).flatMap(row=>row.sourceRows.map(source=>({sheet:source.sheet,row:source.row})));
@@ -86,10 +132,12 @@ export function createDialogues(ctx) {
           try {downloadBytes=markedExcel(book,marks);downloadName=file.name.replace(/\.xlsx$/i,'-Dialoge-importiert.xlsx');d.querySelector('[data-download-dialogue-marks]').hidden=false;}
           catch {markWarning=' Der Import ist gespeichert; eine markierte Excel-Kopie konnte für diese Datei nicht erstellt werden.';}
         }
-        d.querySelector('[data-import-result]').textContent=`${result.run.summary.imported} Dialoge importiert · ${result.run.summary.duplicates} Duplikate übersprungen. Die Originaldatei bleibt unverändert.${markWarning}`;
-        // Clear the pending selection after success; only the marked download remains.
-        book=null;groups=[];e.target.elements.file.value='';d.querySelector('[data-dialogue-preview]').innerHTML='';ctx.render();
-      }catch(error){d.querySelector('.form-error').textContent=error.message;button.disabled=false;}
+        const {imported,duplicates}=result.run.summary;
+        const message=`${imported} ${imported===1?'Dialog importiert':'Dialoge importiert'}.${duplicates?` ${duplicates} ${duplicates===1?'Duplikat':'Duplikate'} übersprungen.`:''}${markWarning}`;
+        const bytes=downloadBytes,name=downloadName;
+        book=null;groups=[];d.close();ctx.render();
+        ctx.notify(message,bytes?{label:'Markierte Excel herunterladen',run:()=>download(bytes,name)}:null);
+      }catch(error){if(d.isConnected){d.querySelector('.form-error').textContent=error.name==='AbortError'?'Import abgebrochen.':error.message;d.querySelector('[data-import-result]').textContent='';busy('idle');}}
     };
   }
   function bind() {

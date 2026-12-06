@@ -46,9 +46,11 @@ test('vocabulary stages use configured day intervals without direction labels or
 import {
   categoryTree,
   relocate,
+  relocateMany,
   reorder,
   removeCategory,
   categoryPaths,
+  vocabularyCategoryPaths,
   categoryLabel,
   makeCategoryPath,
 } from "./public/categories.js";
@@ -57,6 +59,49 @@ test("category forms compose names and parents without exposing internal separat
   assert.equal(categoryLabel("Alltag::Essen"), "Alltag › Essen");
   assert.throws(() => makeCategoryPath("Alltag::Essen"));
   assert.throws(() => makeCategoryPath("a".repeat(81)));
+});
+test('vocabulary categories hide dialogue-only branches, retain mixed branches and empty categories',()=>{
+ const cards=[{id:'d',kind:'dialogue',category:'Dialoge::Milchtee'},{id:'v',category:'Vokabeln::Essen'},{id:'mixed-d',kind:'dialogue',category:'Gemeinsam::Dialog'},{id:'mixed-v',category:'Gemeinsam::Wörter'}];
+ const explicit=['Dialoge','Dialoge::Milchtee','Vokabeln','Leer','Gemeinsam','Gemeinsam::Leer'];
+ const visible=vocabularyCategoryPaths(cards,explicit);
+ assert.ok(!visible.includes('Dialoge'));assert.ok(!visible.includes('Dialoge::Milchtee'));
+ assert.ok(!visible.includes('Gemeinsam::Dialog'));assert.ok(visible.includes('Gemeinsam'));
+ assert.ok(visible.includes('Leer'));assert.ok(visible.includes('Gemeinsam::Leer'));
+ assert.ok(visible.includes('Vokabeln::Essen'));
+ assert.ok(vocabularyCategoryPaths([...cards,{id:'ordinary',category:'Dialoge'}],explicit).includes('Dialoge'));
+});
+test('vocabulary collection renders and counts only its relevant categories without deleting shared data',()=>{
+ const cards=[{id:'v',lang:'zh',category:'Wörter',word:'苹果',meaning:'Apfel'},{id:'d',kind:'dialogue',lang:'zh',category:'Dialoge',word:'Dialog',meaning:'Dialog'}];
+ const layout={paths:['Wörter','Dialoge','Leer']},original=structuredClone(layout);
+ const ui=createCollection({cards:[cards[0]],allCards:cards,events:[],state:layout,search:'',progress:{},languageName:()=> 'Chinesisch'});
+ const html=ui.render();
+ assert.ok(!html.includes('data-category="Dialoge"'));assert.ok(html.includes('data-category="Leer"'));
+ assert.ok(html.includes('2 Kategorien'));assert.deepEqual(layout,original);
+});
+
+test('bulk move preserves cards, descendants, activation and order and leaves input unchanged',()=>{
+  const cards=[{id:'one',category:'A::Child',favorite:true,image:'image'},{id:'two',category:'B'},{id:'three',category:'Other'}];
+  const layout={paths:['A','A::Child','B','Other','Target'],order:['B','A','A::Child','Other','Target'],activePaths:['A::Child','B'],sort:'manual'};
+  const original=structuredClone({cards,layout});
+  const result=relocateMany(cards,layout,['A','A::Child','B','A'],'Target');
+  assert.deepEqual(result.cards.map(c=>c.category),['Target::A::Child','Target::B','Other']);
+  assert.deepEqual(result.cards[0],{...cards[0],category:'Target::A::Child'});
+  assert.deepEqual(result.state.activePaths,['Target::A::Child','Target::B']);
+  assert.deepEqual(result.state.order,['Target::B','Target::A','Target::A::Child','Other','Target']);
+  assert.deepEqual({cards,layout},original);
+  const top=relocateMany(result.cards,result.state,['Target::A','Target::B'],'');
+  assert.deepEqual(top.cards,cards);
+});
+test('bulk move is atomic on collisions, cycles, missing categories and excessive depth',()=>{
+  const cards=[{id:'x',category:'A::Child'}];
+  const layout={paths:['A','A::Child','B','B::A','Target']};
+  const original=structuredClone({cards,layout});
+  for(const [sources,parent] of [[['A'],'A'],[['A'],'A::Child'],[['A'],'B'],[['A','B::A'],'Target'],[['Missing'],'Target'],[['A'],'Missing'],[[],'Target']])
+    assert.throws(()=>relocateMany(cards,layout,sources,parent));
+  assert.deepEqual({cards,layout},original);
+  const deep=Array(29).fill('X').join('::');
+  assert.throws(()=>relocateMany(cards,{paths:[...layout.paths,deep]},['A'],deep));
+  assert.deepEqual(relocateMany(cards,layout,['A'],'').cards,cards);
 });
 const cards = [
   { id: "a", category: "Reisen" },

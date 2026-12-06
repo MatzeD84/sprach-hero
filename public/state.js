@@ -1,4 +1,4 @@
-import {normalizeDialogue} from './dialogue-data.js?v=63559ac652ede5bd';
+import {normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
 import { normalizeResetActions } from "./resets.js?v=58d961bedc218c22";
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
 const languages = ["zh", "en"];
@@ -62,6 +62,10 @@ export function normalizeState(input) {
     if (typeof examplePinyin !== "string" || examplePinyin.length > 500)
       throw Error("Ungültiges Pinyin des Beispielsatzes.");
     result.examplePinyin = examplePinyin;
+    if(c.image !== undefined) {
+      if(!validCardImage(c.image))throw Error('Ungültiges Kartenbild.');
+      result.image=c.image;
+    }
     if (c.favorite !== undefined && typeof c.favorite !== 'boolean')
       throw Error('Ungültige Favoriten-Markierung.');
     result.favorite = c.favorite === true;
@@ -281,3 +285,4 @@ export function mergeStates(
     conflicts: [...new Set(conflicts)],
   };
 }
+import {validCardImage} from './card-image.js?v=770d84d18c7a59bf';

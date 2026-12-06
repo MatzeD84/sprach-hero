@@ -123,9 +123,11 @@ async function readLocked(conn, userId) {
   );
   if (!head) throw Error("Lernkonto fehlt.");
   const [cards] = await conn.execute(
-    "SELECT c.*,k.path AS category FROM cards c JOIN categories k ON k.user_id=c.user_id AND k.id=c.category_id WHERE c.user_id=? AND c.deleted_at IS NULL ORDER BY c.position,c.id",
+    "SELECT c.*,k.path AS category FROM cards c JOIN categories k ON k.user_id=c.user_id AND k.id=c.category_id WHERE c.user_id=? AND c.deleted_at IS NULL",
     [userId],
   );
+  // Sorting wide image rows in MySQL can exceed its filesort buffer.
+  cards.sort((a,b)=>a.position-b.position || (a.id<b.id?-1:a.id>b.id?1:0));
   const [events] = await conn.execute(
     "SELECT id,card_id AS cardId,rating,reviewed_at AS at,schedule_version AS scheduleVersion,direction FROM review_events WHERE user_id=? AND deleted_at IS NULL ORDER BY reviewed_at,id",
     [userId],
@@ -144,11 +146,13 @@ async function readLocked(conn, userId) {
   );
   const categoryState = {};
   const [imports] = await conn.execute(
-    "SELECT payload FROM import_runs WHERE user_id=? ORDER BY imported_at,id",
+    "SELECT payload,imported_at,id FROM import_runs WHERE user_id=?",
     [userId],
   );
+  imports.sort((a,b)=>a.imported_at-b.imported_at || (a.id<b.id?-1:a.id>b.id?1:0));
   const [studyViews] = await conn.execute("SELECT v.id,v.card_id AS cardId,v.direction,v.viewed_at AS at FROM study_views v JOIN cards c ON c.user_id=v.user_id AND c.id=v.card_id WHERE v.user_id=? AND c.deleted_at IS NULL ORDER BY v.viewed_at,v.id", [userId]);
-  const [resetRows] = await conn.execute("SELECT payload FROM reset_actions WHERE user_id=? ORDER BY reset_at,id", [userId]);
+  const [resetRows] = await conn.execute("SELECT payload,reset_at,id FROM reset_actions WHERE user_id=?", [userId]);
+  resetRows.sort((a,b)=>a.reset_at-b.reset_at || (a.id<b.id?-1:a.id>b.id?1:0));
   for (const layout of layouts)
     categoryState[layout.language] = {
       paths: categories
@@ -173,6 +177,7 @@ async function readLocked(conn, userId) {
         pinyin: c.pinyin,
         example: c.example,
         examplePinyin: c.example_pinyin,
+        ...(typeof c.image==='string' ? {image:c.image} : {}),
         favorite: !!c.favorite,
         translation: c.translation,
         ...(c.card_kind==='dialogue' ? {kind:'dialogue',dialogue:json(c.dialogue_data),learningActive:!!c.dialogue_active} : {}),
@@ -249,7 +254,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
   for (const [position, c] of state.cards.entries()) {
     if (equal(oldCards.get(c.id), { ...c, position })) continue;
     await conn.execute(
-      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,favorite,translation,position,card_kind,dialogue_data,dialogue_active,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),card_kind=VALUES(card_kind),dialogue_data=VALUES(dialogue_data),dialogue_active=VALUES(dialogue_active),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,image,favorite,translation,position,card_kind,dialogue_data,dialogue_active,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),image=VALUES(image),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),card_kind=VALUES(card_kind),dialogue_data=VALUES(dialogue_data),dialogue_active=VALUES(dialogue_active),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
       [
         userId,
         c.id,
@@ -260,6 +265,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
         c.pinyin,
         c.example,
         c.examplePinyin,
+        c.image ?? null,
         c.favorite ? 1 : 0,
         c.translation,
         position,
@@ -395,6 +401,7 @@ export async function putState(pool, userId, input, baseRevision, generation = '
         card.favorite = previousCards.get(card.id).favorite;
     for (const card of state.cards) {
       const previous=previousCards.get(card.id);
+      if(rawCards.get(card.id).image === undefined && previous?.image)card.image=previous.image;
       if(rawCards.get(card.id).kind === undefined && previous?.kind === 'dialogue') {
         card.kind='dialogue';card.dialogue=previous.dialogue;
       }

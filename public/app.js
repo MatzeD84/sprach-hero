@@ -1,24 +1,24 @@
-import {renderDialogueDashboard} from './dialogue-dashboard.js?v=10de0222fdde6886';
-import {createDialogues} from './dialogues.js?v=6ddbb6f2e808f294';
+import {renderDialogueDashboard} from './dialogue-dashboard.js?v=23a937d608b97e62';
+import {createDialogues} from './dialogues.js?v=df0dad5bd8b390b4';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=0a90e5ffe4af9d19';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=03b7db4274b0961a';
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=cdcb9d78df45ba4e';
 import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=81a4ca61d0df8d12";
-import { renderStudyContent } from "./study-content.js?v=cd35d4950caf7c25";
-import { renderDashboardHero } from "./dashboard-hero.js?v=afb46c8536160291";
+import { renderStudyContent } from "./study-content.js?v=5361af4fe20da3a6";
+import { renderDashboardHero } from "./dashboard-hero.js?v=b4f1237b506c3382";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=3fcf55fdb39d1fd5";
+import { planBackup } from "./backup.js?v=f1d523293e22ad68";
 import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=054c3cf9dc8ccc91";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=bc685f9a25bb337b";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=e20d0a1fa59cb699";
 import {
   renderLearningReport,
   bindLearningReport,
 } from "./reports.js?v=2a6dc1bc010b9bd8";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=5dfa09f9ff0f44fd";
-import { createExcelUI } from "./excel-ui.js?v=b5fdac9e763a920b";
+import { createExcelUI } from "./excel-ui.js?v=2430cdcf36ff2b8b";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=abd4b0d134b47080";
+import { openStorage } from "./storage.js?v=938bc8ed5d4df859";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
@@ -30,7 +30,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=5663804049eba942";
-import { createCollection } from "./collection.js?v=08c71d4f90e9f799";
+import { createCollection } from "./collection.js?v=085b9c63dc6cbaa7";
 import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
@@ -93,6 +93,7 @@ const vocabularyCards=()=>activeCards().filter(c=>c.kind!=="dialogue");
 const favoritePractice=createFavoritePractice({toggleFavorite,cards:vocabularyCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const difficultPractice=createQuickPractice({title:"Schwierige Karten",cards:(category)=>difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card),direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const collectionUI = createCollection({
+  importCategory:path=>openExcel(path),
   get learningState() { return data; },
   get allCards() { return activeCards(); },
   resetCategory,
@@ -135,6 +136,7 @@ const collectionUI = createCollection({
   },
 });
 const dialoguesUI=createDialogues({
+  notify:toast,
   cards:()=>activeCards(),card:id=>data.cards.find(c=>c.id===id && c.kind==='dialogue'),
   paths:()=>collectionUI.paths(),language:activeLanguage,intervals:()=>data.settings.intervals,
   progress:(id,direction)=>direction ? directionProgress(data)[studyKey(id,direction)] : vocabularyProgress(data)[id],
@@ -197,9 +199,17 @@ function save() {
       toast("Lokales Speichern fehlgeschlagen. Bitte eine Sicherung herunterladen.");
     }).finally(() => pendingWrites--);
 }
-function toast(message) {
-  $("#notice").textContent = message;
-  setTimeout(() => ($("#notice").textContent = ""), 4500);
+let noticeTimer;
+function toast(message,action=null) {
+  clearTimeout(noticeTimer);
+  const notice=$("#notice");
+  notice.textContent = message;
+  if(action) {
+    const button=document.createElement('button');button.type='button';button.className='text-button';button.textContent=action.label;
+    button.onclick=action.run;notice.append(button);
+    const close=document.createElement('button');close.type='button';close.className='text-button';close.textContent='Schließen';
+    close.onclick=()=>notice.replaceChildren();notice.append(close);
+  } else noticeTimer=setTimeout(() => notice.replaceChildren(), 4500);
 }
 const activeEvents = () => learningEvents(data);
 const retryIds = () => { const retries=directionRetries(data); return new Set(dailyPlan(data,activeLanguage()).cards.filter(c=>retries.has(studyKey(c.id,c.direction))).map(c=>c.id)); };
@@ -273,6 +283,9 @@ const excelUI = createExcelUI({
     render();
   },
 });
+function openExcel(category='') {
+  excelUI.open(category);view='excel';render();window.scrollTo(0,0);
+}
 function accessState() {
   return storage.unlocked
     ? "open"
@@ -719,11 +732,7 @@ function bind() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
   if ($("#excel-open"))
-    $("#excel-open").onclick = () => {
-      view = "excel";
-      render();
-      window.scrollTo(0, 0);
-    };
+    $("#excel-open").onclick = () => openExcel();
   if ($("#import-open")) $("#import-open").onclick = () => $("#import").click();
   if ($("#import")) $("#import").onchange = importData;
   if ($("#add")) $("#add").onclick = () => addCard();
@@ -889,6 +898,22 @@ function addCard(existingId = null) {
   const dialog = document.createElement("dialog");
   dialog.innerHTML = `<form id="card-form"><div class="section-heading"><h2>${existing ? "Karte bearbeiten" : "Ein neues Wort"}</h2><button type="button" id="cancel-card" class="round-button" aria-label="Schließen">${closeIcon}</button></div><p class="muted">${languageName()}</p><input type="hidden" name="lang" value="${activeLanguage()}"><label>Wort / Schriftzeichen<input name="word" required maxlength="2000"></label><label>Deutsche Bedeutung<input name="meaning" required maxlength="2000"></label><label>Pinyin (optional)<input name="pinyin" maxlength="2000"></label><label>Kategorie<select name="category" required>${categoryOptions.map((path) => `<option value="${esc(path)}">${esc(categoryOptionLabel(path))}</option>`).join("")}</select></label><label>Beispielsatz (optional)<input name="example" maxlength="500"></label>${activeLanguage() === "zh" ? '<label>Pinyin des Beispielsatzes (optional)<input name="examplePinyin" maxlength="500"></label>' : ""}<label>Übersetzung des Beispiels (optional)<input name="translation" maxlength="500"></label><div id="duplicate-warning" role="status" hidden></div><button class="primary">Wort speichern</button></form>`;
   document.body.append(dialog);
+  const imageField=document.createElement('div');imageField.className='card-image-field';
+  imageField.innerHTML='<label>Bild (optional)<input type="file" accept="image/jpeg,image/png,image/webp" data-card-image></label><p class="muted">Auf der Vorderseite in beiden Lernrichtungen sichtbar.</p><img class="card-image-preview" alt="Bildvorschau" hidden><button type="button" class="text-button" data-remove-image hidden>Bild entfernen</button><p class="form-error" data-image-error role="alert"></p>';
+  dialog.querySelector('#duplicate-warning').before(imageField);
+  let cardImage=existing?.image || '',imageLoading=false;
+  const imageInput=imageField.querySelector('input'),imagePreview=imageField.querySelector('img'),removeImage=imageField.querySelector('button');
+  function paintImage(){imagePreview.hidden=!cardImage;removeImage.hidden=!cardImage;if(cardImage)imagePreview.src=cardImage;else imagePreview.removeAttribute('src');}
+  paintImage();
+  imageInput.onchange=async()=>{
+    const file=imageInput.files[0];if(!file)return;
+    imageLoading=true;imageField.querySelector('[data-image-error]').textContent='';
+    dialog.querySelector('[type=submit],button.primary').disabled=true;
+    try {cardImage=await readCardImage(file);paintImage();}
+    catch(error){imageField.querySelector('[data-image-error]').textContent=error.message;}
+    finally{imageLoading=false;dialog.querySelector('[type=submit],button.primary').disabled=false;imageInput.value='';}
+  };
+  removeImage.onclick=()=>{cardImage='';imageInput.value='';paintImage();};
   if (existing)
     dialog.querySelectorAll("[name]").forEach((field) => {
       if (typeof existing[field.name] === "string")
@@ -913,7 +938,9 @@ function addCard(existingId = null) {
   checkDuplicates();
   $("#card-form").onsubmit = (e) => {
     e.preventDefault();
+    if(imageLoading)return;
     const values = Object.fromEntries(new FormData(e.target));
+    values.image=cardImage;
     for (const k in values) values[k] = values[k].trim();
     if (checkDuplicates() && !e.target.elements.allowDuplicate.checked) { e.target.elements.allowDuplicate.focus(); return; }
     delete values.allowDuplicate;
@@ -1027,3 +1054,4 @@ render();
 storage.sync();
 document.addEventListener("input", e => { const form = e.target.closest("form"); if (form) form.dataset.unsaved = "true"; });
 setupPWA({ notify: toast, flush: () => storage.flush(), canUpdate: () => !session && !document.querySelector("dialog[open]") && !document.querySelector("form[data-unsaved=\"true\"]") && ![...document.querySelectorAll("input[type=file]")].some(input => input.files.length) });
+import {readCardImage} from './card-image.js?v=770d84d18c7a59bf';

@@ -14,8 +14,33 @@ import {
 import { normalizeState, mergeStates } from "./public/state.js";
 import { defaults } from "./public/data.js";
 import { excelFixture } from "./tests/excel-fixture.mjs";
+import {createExcelUI,lessonImportCategory} from './public/excel-ui.js';
 globalThis.DOMParser = DOMParser;
 globalThis.XMLSerializer = XMLSerializer;
+test('category import groups lessons beneath the selected parent regardless of source sheet',async()=>{
+ assert.equal(lessonImportCategory('Vokabeln',' Duolingo '),'Vokabeln::Duolingo');
+ assert.equal(lessonImportCategory('Vokabeln::Kurs','HelloChinese'),'Vokabeln::Kurs::HelloChinese');
+ assert.equal(lessonImportCategory('Vokabeln',''),'Vokabeln::Ohne Lektion');
+ assert.throws(()=>lessonImportCategory('Vokabeln','A::B'));
+ assert.throws(()=>lessonImportCategory('Vokabeln','A'.repeat(81)));
+ const rows=[{sheet:'Blatt 1',row:2,word:'apple',meaning:'Apfel',pinyin:'',lesson:'Duolingo'},{sheet:'Blatt 2',row:2,word:'room',meaning:'Zimmer',pinyin:'',lesson:'Duolingo'},{sheet:'Blatt 1',row:3,word:'run',meaning:'rennen',pinyin:'',lesson:'HelloChinese'}];
+ const targets=Object.fromEntries(rows.map(row=>[lessonKey(row.sheet,row.lesson),lessonImportCategory('Vokabeln',row.lesson)]));
+ await identifyRows(rows,'en','mapped',{targets});
+ const state=defaults();state.cards=[];
+ const result=applyExcelImport(state,rows,{lang:'en',type:'mapped',targets},{id:'category-lesson-test',at:1,filename:'synthetic.xlsx'});
+ assert.deepEqual(result.state.cards.map(c=>c.category),['Vokabeln::Duolingo','Vokabeln::Duolingo','Vokabeln::HelloChinese']);
+});
+test('category import exposes its fixed destination and clears it for general imports or another language',()=>{
+ const previous=globalThis.window;globalThis.window={addEventListener(){}};
+ try {
+  let language='zh';const state=defaults();
+  const ui=createExcelUI({language:()=>language,state:()=>state});
+  ui.open('Vokabeln::Essen');
+  assert.ok(ui.render().includes('Übergeordnete Kategorie: Vokabeln › Essen'));
+  ui.open();assert.ok(!ui.render().includes('Übergeordnete Kategorie: Vokabeln › Essen'));
+  ui.open('Vokabeln::Essen');language='en';assert.ok(!ui.render().includes('Übergeordnete Kategorie: Vokabeln › Essen'));
+ } finally {globalThis.window=previous;}
+});
 test("unified import defaults to sheet and lesson without type prefixes", async () => {
   const b = await fixture();
   await identifyRows(b.rows, "zh", "mapped");
@@ -276,6 +301,14 @@ test("file parsing can be canceled before processing", async () => {
   await assert.rejects(readExcel(excelFixture(), { signal: c.signal }), {
     name: "AbortError",
   });
+});
+test('row preparation responds to cancellation during asynchronous identification',async()=>{
+  const controller=new AbortController();
+  const rows=Array.from({length:200},(_,i)=>({sheet:'Test',row:i+2,lesson:'Test',word:'word-'+i,meaning:'Wort-'+i}));
+  const pending=identifyRows(rows,'en','mapped',{signal:controller.signal});
+  controller.abort();
+  await assert.rejects(pending,{name:'AbortError'});
+  assert.ok(rows.some(row=>!row.cardId));
 });
 test("long sentences fit the single card type and CSV cannot inject formulas", async () => {
   const b = await fixture(),

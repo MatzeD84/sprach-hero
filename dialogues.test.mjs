@@ -17,6 +17,21 @@ const dialogue={turns:[{role:'Verkäufer',text:'你要喝什么？',pinyin:'Nǐ 
 const card={id:'dialog-test',kind:'dialogue',lang:'zh',category:'Dialoge',word:'Milchtee bestellen',meaning:'Du bestellst einen Milchtee.',pinyin:'',example:'',examplePinyin:'',translation:'',dialogue};
 const base=()=>normalizeState({...defaults(),cards:[card]});
 
+test('dialogue sheet selection excludes valid example scenes and errors from unselected sheets',()=>{
+  const scene=sheet=>[
+    {sheet,row:2,lesson:'Szene',word:'A: Hello',meaning:'A: Hallo'},
+    {sheet,row:3,lesson:'Szene',word:'B: Thanks',meaning:'B: Danke'},
+  ];
+  const rows=[...scene('Dialoge'),...scene('Beispielsätze'),{kind:'sheet',sheet:'Vokabeln',reason:'Kopfzeile fehlt'}];
+  const selected=groupDialogueRows(rows,new Set(['Dialoge']));
+  assert.deepEqual(selected.dialogues.map(g=>g.sheet),['Dialoge']);
+  assert.deepEqual(selected.errors,[]);
+  assert.deepEqual(selected.dialogues[0].rows.map(r=>r.row),[2,3]);
+  assert.deepEqual(groupDialogueRows(rows,new Set()),{dialogues:[],errors:[]});
+  assert.equal(groupDialogueRows(rows,new Set(['Vokabeln'])).errors.length,1);
+  assert.deepEqual(groupDialogueRows(rows,new Set(['Beispielsätze'])).dialogues.map(g=>g.sheet),['Beispielsätze']);
+});
+
 test('dialogue reset also removes its old due-review accuracy contribution while keeping other cards',()=>{
   const state=base();state.cards.push({...structuredClone(card),id:'control'});
   state.events=[

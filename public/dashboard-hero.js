@@ -7,7 +7,7 @@ export function roundCategoryText(cards) {
 const escapeText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function vocabularyArt(language) {
   const chinese = language !== "en";
-  return `<div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${chinese ? "文" : "Aa"}<span>${chinese ? "Chinesisch" : "Englisch"}</span></div><div class="art-card front">${chinese ? "你好<span>nǐ hǎo</span>" : "hello<span>Hallo</span>"}</div><span class="spark one">✳</span><span class="spark two">✦</span></div>`;
+  return `<div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card back">${chinese ? "文" : "Aa"}<span>Vokabeln</span></div><div class="art-card front">${chinese ? "词汇<span>cí huì</span>" : "words<span>Vokabeln</span>"}</div><span class="spark one">✳</span><span class="spark two">✦</span></div>`;
 }
 
 export function renderDashboardHero({ language, plan, round, roundSize, roundCards = [], roundMix = null }) {

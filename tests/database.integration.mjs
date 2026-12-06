@@ -93,6 +93,7 @@ try {
   const initial = await getState(pool, first.id);
   assert.equal(initial.state.cards.length, 12);
   let state = structuredClone(initial.state);
+  state.cards.find(c=>c.id==='zh-1').image='data:image/jpeg;base64,/9j/AAAA';
   state.cards.find((c) => c.id === "zh-1").word = "你好🍵";
   state.cards.find((c) => c.id === "zh-1").pinyin = "nǐ hǎo";
   state.cards.find((c) => c.id === "en-1").meaning = "Test ' OR 1=1 --";
@@ -122,6 +123,7 @@ try {
   });
   assert.equal(update.response.status, 200);
   const loaded = await getState(pool, first.id);
+  assert.equal(loaded.state.cards.find(c=>c.id==='zh-1').image,'data:image/jpeg;base64,/9j/AAAA');
   assert.ok(equal(update.data.state, loaded.state));
   assert.equal(loaded.state.events[0].scheduleVersion, 2);
   assert.equal(loaded.state.cards.find((c) => c.id === "zh-1").word, "你好🍵");

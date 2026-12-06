@@ -1,6 +1,6 @@
 import { icon, closeIcon, audioIcon } from './icons.js?v=5dfa09f9ff0f44fd';
 import { shuffled } from './session.js?v=5663804049eba942';
-import { renderStudyContent } from './study-content.js?v=cd35d4950caf7c25';
+import { renderStudyContent } from './study-content.js?v=5361af4fe20da3a6';
 
 export function newQuickTest(cards, direction, random = Math.random, {favoritesOnly = true} = {}) {
   const unique = new Map();
