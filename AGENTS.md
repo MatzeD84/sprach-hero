@@ -37,3 +37,7 @@ Ab sofort ausschließlich Icons von https://iconmonstr.com/ verwenden. Wenn mehr
 ## Mandarin-Lernpräferenz (06.12.2026)
 
 Grundsätzlich vereinfachte chinesische Schriftzeichen verwenden. Bei Wortwahl, Bedeutung, üblichen Formulierungen und Aussprachehinweisen Taiwan-Mandarin bevorzugen, da der Nutzer Mandarin insbesondere für Aufenthalte in Taiwan lernt. Taiwanische Varianten nicht pauschal als Fehler behandeln oder durch festlandchinesische Varianten ersetzen. Die Präferenz für Taiwan-Mandarin bedeutet ausdrücklich keinen Wechsel zu traditionellen Schriftzeichen. Bei Übersetzungsprüfungen regionale Unterschiede kenntlich machen; bestehende Lerndaten nur auf ausdrücklichen Änderungsauftrag anpassen.
+
+## Lokale und produktive Lerndaten (06.12.2026)
+
+Auf ausdrücklichen Nutzerwunsch beide Lernstände möglichst identisch halten. Nach autorisierten Änderungen an echten Lerndaten den Abgleich über `node scripts/sync-learning-data.mjs` zuerst prüfen und anschließend mit `--apply` ausführen. Der Abgleich sichert beide Stände privat unter `data/learning-sync/`, verwendet eine gemeinsame Basis und stoppt bei Konflikten; produktiven Lernfortschritt niemals blind überschreiben. Testdaten nicht nach Production übertragen. Daten, Sicherungen und Zugangsdaten bleiben unveröffentlicht. Dieser Datenabgleich ersetzt keine Freigabe für Code-Pushes oder Deployments. Offene Runden und Browser-/Anmeldedaten bleiben gerätelokal.

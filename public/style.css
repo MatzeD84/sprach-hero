@@ -2968,7 +2968,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
 @media (max-width: 760px) {
   .category-row {
     grid-template-columns: minmax(0, 1fr) 132px;
-    gap: 0 6px;
+    gap: 10px 12px;
     padding: 10px 12px 12px;
     min-height: 88px;
   }
@@ -2977,7 +2977,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
   .category-actions .category-icon { width: 44px; height: 44px; }
   .category-toggle { font-size: .95rem; padding-left: 2px; gap: 5px; }
   .category-name { padding-left: calc(var(--depth) * 12px); }
-  .drag-handle { width: 20px; }
+  .category-row .drag-handle { display: none; }
   .category-counts {
     display: flex;
     flex-wrap: wrap;
@@ -2985,7 +2985,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
     gap: 6px;
     grid-column: 1 / -1;
     grid-row: 2;
-    padding-left: calc(27px + var(--depth) * 12px);
+    padding-left: calc(44px + var(--depth) * 12px);
   }
   .category-counts > span {
     padding: 3px 8px;
