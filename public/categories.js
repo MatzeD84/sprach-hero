@@ -1,4 +1,4 @@
-import { pendingRetryIds } from "./session.js?v=5663804049eba942";
+import { pendingRetryIds } from "./session.js?v=96ee3870289e5b31";
 export const categoryLabel = (path) => path.split("::").join(" › ");
 export const categoryOptionLabel = (path) =>
   "\u00a0\u00a0".repeat(Math.min(5, path.split("::").length - 1)) +
@@ -42,10 +42,10 @@ export function categoryPaths(cards, paths = []) {
   return [...result];
 }
 export function vocabularyCategoryPaths(cards,paths=[]) {
-  const vocabulary=cards.filter(c=>c.kind!=='dialogue');
-  const dialogues=cards.filter(c=>c.kind==='dialogue');
+  const vocabulary=cards.filter(c=>!['dialogue','grammar'].includes(c.kind));
+  const dialogues=cards.filter(c=>['dialogue','grammar'].includes(c.kind));
   const visible=categoryPaths(cards,paths).filter(path=>
-    vocabulary.some(c=>within(c.category,path)) || !dialogues.some(c=>within(c.category,path)));
+    vocabulary.some(c=>within(c.category,path)) || !dialogues.some(c=>within(c.category,path)) && path!=='Grammatik' && !path.startsWith('Grammatik::'));
   // Keep the ancestors of deliberately empty categories too.
   return categoryPaths(vocabulary,visible);
 }

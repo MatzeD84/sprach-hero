@@ -1,3 +1,4 @@
+import {normalizeLearningAreas} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
 import { normalizeResetActions } from "./resets.js?v=58d961bedc218c22";
 import { normalizeImportRuns } from "./import-history.js?v=3387f24037ec3c42"; // Shared validation and conflict-safe snapshot merge. No browser or database dependencies.
@@ -69,7 +70,11 @@ export function normalizeState(input) {
     if (c.favorite !== undefined && typeof c.favorite !== 'boolean')
       throw Error('Ungültige Favoriten-Markierung.');
     result.favorite = c.favorite === true;
-    if(c.kind !== undefined && !['vocabulary','dialogue'].includes(c.kind))throw Error('Ungültige Kartenart.');
+    if(c.kind !== undefined && !['vocabulary','dialogue','grammar'].includes(c.kind))throw Error('Ungültige Kartenart.');
+    if(c.kind==='grammar') {
+      if(c.lang!=='zh' || typeof c.grammarTopic!=='string' || !/^[a-z0-9-]{1,80}$/.test(c.grammarTopic))throw Error('Ungültiges Grammatikthema.');
+      result.kind='grammar';result.grammarTopic=c.grammarTopic;
+    }
     if(c.kind==='dialogue') {
       if(c.word.length>150 || c.meaning.length>250)throw Error('Dialogtitel oder Situation zu lang.');
       result.kind='dialogue';result.dialogue=normalizeDialogue(c.dialogue);
@@ -123,6 +128,9 @@ export function normalizeState(input) {
   )
     throw Error("Ungültige Rücknahmen.");
   const settings = input.settings;
+  const grammarTopics=settings?.grammarTopics??{};
+  if(!grammarTopics||typeof grammarTopics!=='object'||Array.isArray(grammarTopics)||Object.keys(grammarTopics).length>1000)throw Error('Ungültige Grammatikthemen.');
+  for(const [id,topic]of Object.entries(grammarTopics))if(!/^[a-z0-9-]{1,80}$/.test(id)||!topic||typeof topic.title!=='string'||!topic.title.trim()||topic.title.length>80||topic.title.includes('::')||typeof topic.hidden!=='boolean')throw Error('Ungültiges Grammatikthema.');
   if (
     !settings ||
     !limits.includes(settings.limit) ||
@@ -157,6 +165,8 @@ export function normalizeState(input) {
     resetActions: normalizeResetActions(input.resetActions),
     studyViews,
     settings: {
+      ...(settings.learningAreas!==undefined?{learningAreas:normalizeLearningAreas(settings.learningAreas,settings)}:{}),
+      grammarTopics:Object.fromEntries(Object.entries(grammarTopics).map(([id,t])=>[id,{title:t.title.trim(),hidden:t.hidden}])),
       language: languages.includes(settings.language)
         ? settings.language
         : "zh",

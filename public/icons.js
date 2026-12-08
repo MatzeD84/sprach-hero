@@ -29,6 +29,7 @@ const shapes = {
   "down": "<path d=\"M11 21.883l-6.235-7.527-.765.644 7.521 9 7.479-9-.764-.645-6.236 7.529v-21.884h-1v21.883z\"/>",
   "right": "<path d=\"m10.211 7.155c-.141-.108-.3-.157-.456-.157-.389 0-.755.306-.755.749v8.501c0 .445.367.75.755.75.157 0 .316-.05.457-.159 1.554-1.203 4.199-3.252 5.498-4.258.184-.142.29-.36.29-.592 0-.23-.107-.449-.291-.591zm.289 7.563v-5.446l3.522 2.719z\" fill-rule=\"nonzero\"/>"
 };
+shapes.grammar = shapes.activate;
 export const icon = name => `<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" aria-hidden="true" focusable="false">${shapes[name] || shapes.more}</svg>`;
 export const closeIcon = icon('close');
 export const audioIcon = (enabled = true) => icon(enabled ? 'sound' : 'muted');

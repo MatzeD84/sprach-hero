@@ -34,3 +34,5 @@ await run([
 await run(["compose","exec","-T","app","node","/app/tests/resets.integration.mjs"]);
 await run(["compose","exec","-T","app","node","/app/tests/directions.integration.mjs"]);
 await run(["compose","exec","-T","app","node","/app/tests/card-images.integration.mjs"]);
+
+await run(["compose","exec","-T","app","node","/app/tests/grammar.integration.mjs"]);

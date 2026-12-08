@@ -41,3 +41,5 @@ Difficult cards module heading: https://iconmonstr.com/cargo-1-svg/ (lightning b
 Learning category activation: https://iconmonstr.com/light-bulb-7-svg/ (light bulb with lightning bolt).
 
 Dialogues: https://iconmonstr.com/speech-bubble-27-svg/ (two connected speech bubbles).
+
+Grammatiknavigation: Wiederverwendung des bereits dokumentierten iconmonstr-Aktivierungsicons (Gl?hbirne); zentrale Zuordnung `grammar` in `public/icons.js`.

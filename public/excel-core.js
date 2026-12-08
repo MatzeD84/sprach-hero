@@ -1,4 +1,4 @@
-import { normalizeState, validPath } from "./state.js?v=ea153bb37ae4a287";
+import { normalizeState, validPath } from "./state.js?v=289d15567c1985c7";
 import { summaryKeys } from "./import-history.js?v=3387f24037ec3c42";
 export const emptySummary = () =>
   Object.fromEntries(summaryKeys.map((k) => [k, 0]));
@@ -29,7 +29,7 @@ const identity = (s, lang) =>
   (lang === "en" ? text(s).toLocaleLowerCase("en") : text(s))
     .normalize("NFC")
     .replace(/\s+/g, " ");
-const importIdentity=(row,lang)=>row.kind==='dialogue' ? `dialogue:${JSON.stringify([identity(row.word,lang),row.dialogue?.turns])}` : identity(row.word,lang);
+const importIdentity=(row,lang)=>row.kind==='grammar' ? `grammar:${row.grammarTopic}:${identity(row.word,lang)}` : row.kind==='dialogue' ? `dialogue:${JSON.stringify([identity(row.word,lang),row.dialogue?.turns])}` : identity(row.word,lang);
 export async function identifyRows(
   rows,
   lang,

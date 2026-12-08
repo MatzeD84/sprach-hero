@@ -38,6 +38,12 @@ Ab sofort ausschließlich Icons von https://iconmonstr.com/ verwenden. Wenn mehr
 
 Grundsätzlich vereinfachte chinesische Schriftzeichen verwenden. Bei Wortwahl, Bedeutung, üblichen Formulierungen und Aussprachehinweisen Taiwan-Mandarin bevorzugen, da der Nutzer Mandarin insbesondere für Aufenthalte in Taiwan lernt. Taiwanische Varianten nicht pauschal als Fehler behandeln oder durch festlandchinesische Varianten ersetzen. Die Präferenz für Taiwan-Mandarin bedeutet ausdrücklich keinen Wechsel zu traditionellen Schriftzeichen. Bei Übersetzungsprüfungen regionale Unterschiede kenntlich machen; bestehende Lerndaten nur auf ausdrücklichen Änderungsauftrag anpassen.
 
+## Grammatik-Inhalte (08.12.2026)
+
+Vorgemerkt, ausdrücklich noch nicht umsetzen (08.12.2026): Grammatikthemen eventuell mit den Schwierigkeitsstufen „Grundlagen“, „Aufbau“ und „Vertiefung“ kennzeichnen und in der Sammlung danach filtern. HSK höchstens ergänzend, nicht als primäre Einstufung. Schwierigkeit des Themas von der Komplexität einzelner Beispielsätze unterscheiden; bestehende Lernphasen bleiben unabhängig. Umsetzung erst nach erneutem Auftrag.
+
+Grammatikthemen konkret benennen und klein abgrenzen. Jede Lektion enthält eine kurze Regel, ein Satzmuster, mehrere Beispiele von leicht bis anspruchsvoller und relevante Sonderfälle oder typische Verwechslungen. Lernkarten bleiben vollständige Übersetzungen ohne Lücken. Geeignete Beispielsätze auch als lernbare Grammatikkarten anbieten. Taiwan-Mandarin und praktische Taiwan-Bausteine berücksichtigen; regionale Hinweise mit 🇹🇼 kennzeichnen, dabei vereinfachte Schriftzeichen beibehalten. Grammatik bleibt von Vokabeln und Dialogen sowie deren allgemeiner Statistik getrennt.
+
 ## Lokale und produktive Lerndaten (06.12.2026)
 
 Auf ausdrücklichen Nutzerwunsch beide Lernstände möglichst identisch halten. Nach autorisierten Änderungen an echten Lerndaten den Abgleich über `node scripts/sync-learning-data.mjs` zuerst prüfen und anschließend mit `--apply` ausführen. Der Abgleich sichert beide Stände privat unter `data/learning-sync/`, verwendet eine gemeinsame Basis und stoppt bei Konflikten; produktiven Lernfortschritt niemals blind überschreiben. Testdaten nicht nach Production übertragen. Daten, Sicherungen und Zugangsdaten bleiben unveröffentlicht. Dieser Datenabgleich ersetzt keine Freigabe für Code-Pushes oder Deployments. Offene Runden und Browser-/Anmeldedaten bleiben gerätelokal.

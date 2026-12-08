@@ -1,10 +1,10 @@
-import {renderDialogueStatus} from './dialogue-status.js?v=92575879bd922a17';
+import {renderDialogueStatus} from './dialogue-status.js?v=eaefb4b93ff06f13';
 import {isDialogue,dialogueRoles,groupDialogueRows,normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
-import {createDialoguePractice,escapeDialogue as esc} from './dialogue-practice.js?v=aa9ac53da2782470';
-import {icon,closeIcon} from './icons.js?v=5dfa09f9ff0f44fd';
-import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=e20d0a1fa59cb699';
-import {readExcel,markedExcel} from './excel-workbook.js?v=d88dcf7d30cffc07';
-import {identifyRows} from './excel-core.js?v=98c39b17daf51620';
+import {createDialoguePractice,escapeDialogue as esc} from './dialogue-practice.js?v=932cefacd4499d3a';
+import {icon,closeIcon} from './icons.js?v=769731e7ce533883';
+import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=2e1343bfa84ed627';
+import {readExcel,markedExcel} from './excel-workbook.js?v=6cd92b70e4c7e0c8';
+import {identifyRows} from './excel-core.js?v=5573c54fe33bd9a3';
 import {learningStatus} from './learning.js?v=e9a0d133e9e74a2b';
 
 function download(bytes,name) {

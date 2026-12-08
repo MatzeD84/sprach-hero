@@ -1,6 +1,6 @@
-import {dialogueDirection,directionProgress,directionRetries,studyKey} from './directions.js?v=81a4ca61d0df8d12';
-import {icon} from './icons.js?v=5dfa09f9ff0f44fd';
-import {escapeDialogue as esc} from './dialogue-practice.js?v=aa9ac53da2782470';
+import {dialogueDirection,directionProgress,directionRetries,studyKey} from './directions.js?v=6af60eca95de7773';
+import {icon} from './icons.js?v=769731e7ce533883';
+import {escapeDialogue as esc} from './dialogue-practice.js?v=932cefacd4499d3a';
 
 export function dialoguePlan(state,language,now=Date.now()) {
   const progress=directionProgress(state,now),retries=directionRetries(state,now);

@@ -181,6 +181,7 @@ async function readLocked(conn, userId) {
         favorite: !!c.favorite,
         translation: c.translation,
         ...(c.card_kind==='dialogue' ? {kind:'dialogue',dialogue:json(c.dialogue_data),learningActive:!!c.dialogue_active} : {}),
+        ...(c.card_kind==='grammar' ? {kind:'grammar',grammarTopic:c.grammar_topic} : {}),
       })),
       events: events.map(({direction, ...e}) => ({ ...e, at: Number(e.at), ...(direction ? {direction} : {}) })),
       retractedEvents: retractions.map((r) => r.event_id),
@@ -254,7 +255,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
   for (const [position, c] of state.cards.entries()) {
     if (equal(oldCards.get(c.id), { ...c, position })) continue;
     await conn.execute(
-      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,image,favorite,translation,position,card_kind,dialogue_data,dialogue_active,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),image=VALUES(image),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),card_kind=VALUES(card_kind),dialogue_data=VALUES(dialogue_data),dialogue_active=VALUES(dialogue_active),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,image,favorite,translation,position,card_kind,dialogue_data,dialogue_active,grammar_topic,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),image=VALUES(image),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),card_kind=VALUES(card_kind),dialogue_data=VALUES(dialogue_data),dialogue_active=VALUES(dialogue_active),grammar_topic=VALUES(grammar_topic),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
       [
         userId,
         c.id,
@@ -272,6 +273,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
         c.kind || 'vocabulary',
         c.kind==='dialogue' ? JSON.stringify(c.dialogue) : null,
         c.kind==='dialogue' && c.learningActive ? 1 : 0,
+        c.kind==='grammar' ? c.grammarTopic : null,
         revision,
       ],
     );
@@ -395,6 +397,8 @@ export async function putState(pool, userId, input, baseRevision, generation = '
         state.categoryState[lang].activePaths=current.state.categoryState[lang]?.activePaths || [];
     // Older clients do not know this field and must not silently clear stars.
     const previousCards = new Map(current.state.cards.map(c=>[c.id,c]));
+    if(input.settings?.grammarTopics===undefined)state.settings.grammarTopics=current.state.settings.grammarTopics;
+    if(input.settings?.learningAreas===undefined&&current.state.settings.learningAreas)state.settings.learningAreas=current.state.settings.learningAreas;
     const rawCards = new Map(input.cards.map(c=>[c.id,c]));
     for (const card of state.cards)
       if (rawCards.get(card.id).favorite === undefined && previousCards.has(card.id))
@@ -402,6 +406,9 @@ export async function putState(pool, userId, input, baseRevision, generation = '
     for (const card of state.cards) {
       const previous=previousCards.get(card.id);
       if(rawCards.get(card.id).image === undefined && previous?.image)card.image=previous.image;
+      if(rawCards.get(card.id).kind === undefined && previous?.kind === 'grammar') {
+        card.kind='grammar';card.grammarTopic=previous.grammarTopic;
+      }
       if(rawCards.get(card.id).kind === undefined && previous?.kind === 'dialogue') {
         card.kind='dialogue';card.dialogue=previous.dialogue;
       }

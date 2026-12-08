@@ -1,5 +1,6 @@
+import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import { isLearningCategory } from './category-learning.js?v=0a90e5ffe4af9d19';
-import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=81a4ca61d0df8d12";
+import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=6af60eca95de7773";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
 import { dayKey, schedule, DAY } from "./learning.js?v=e9a0d133e9e74a2b";
 
@@ -28,8 +29,8 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
     if (e.rating !== "reset" && !first.has(key)) first.set(key, e.at);
     last.set(key, e.rating);
   }
-  const variants = studyCards(state).filter(c => c.lang === lang && c.kind !== "dialogue" && isLearningCategory(state,lang,c.category));
-  const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang && c.kind !== "dialogue").map(c => c.id));
+  const variants = studyCards(state).filter(c => c.lang === lang && !["dialogue","grammar"].includes(c.kind) && isLearningCategory(state,lang,c.category));
+  const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang && !["dialogue","grammar"].includes(c.kind)).map(c => c.id));
   const introduced = [...first].filter(([key, at]) => vocabularyIds.has(JSON.parse(key)[0]) && dayKey(at) === dayKey(now)).length;
   const newLimit = state.settings.newLimit ?? 5;
   const allowed = variants.filter(c => !chosenToday.has(c.id) || chosenToday.get(c.id) === c.direction);
@@ -63,7 +64,7 @@ export function difficultCards(state, lang, now = Date.now()) {
     if (e.rating === "reset" || e.rating === "known") failures.delete(key);
     else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(key, (failures.get(key)||0)+1);
   }
-  return studyCards(state).filter(c => c.lang === lang && c.kind !== "dialogue" && !p[studyKey(c.id,c.direction)]?.learned && (failures.get(studyKey(c.id,c.direction))||0)>=8)
+  return studyCards(state).filter(c => c.lang === lang && !["dialogue","grammar"].includes(c.kind) && !p[studyKey(c.id,c.direction)]?.learned && (failures.get(studyKey(c.id,c.direction))||0)>=8)
     .map(card => ({ card, again: failures.get(studyKey(card.id,card.direction)) }))
     .sort((a,b) => b.again-a.again || a.card.word.localeCompare(b.card.word, "de"));
 }
@@ -88,7 +89,7 @@ export function reviewAccuracy(state, lang, days = 30, now = Date.now()) {
       }
       seenDay.add(key);
     }
-    progress[id] = schedule(before, e.rating, state.settings.intervals, e.at, e.scheduleVersion || 1);
+    progress[id] = schedule(before, e.rating, areaSettings(state,learningArea(state.cards.find(c=>c.id===e.cardId))).intervals, e.at, e.scheduleVersion || 1);
   }
   return { total, good, rate: total ? Math.round(100*good/total) : null };
 }

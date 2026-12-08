@@ -1,9 +1,9 @@
 import {categoryLearningStatus} from './category-learning.js?v=0a90e5ffe4af9d19';
-import { directionProgress, selectedDirections, studyKey } from "./directions.js?v=81a4ca61d0df8d12";
-import { cardMatches, difficultCards, searchText } from "./insights.js?v=054c3cf9dc8ccc91";
+import { directionProgress, selectedDirections, studyKey } from "./directions.js?v=6af60eca95de7773";
+import { cardMatches, difficultCards, searchText } from "./insights.js?v=c4d82308310837f5";
 import { matchesLearningFilter } from "./learning.js?v=e9a0d133e9e74a2b";
-import { pendingRetryIds } from "./session.js?v=5663804049eba942";
-import { closeIcon, icon } from "./icons.js?v=5dfa09f9ff0f44fd";
+import { pendingRetryIds } from "./session.js?v=96ee3870289e5b31";
+import { closeIcon, icon } from "./icons.js?v=769731e7ce533883";
 import {
   categoryLabel,
   categoryOptionLabel,
@@ -18,7 +18,7 @@ import {
   relocateMany,
   removeCategory,
   reorder,
-} from "./categories.js?v=e20d0a1fa59cb699";
+} from "./categories.js?v=2e1343bfa84ed627";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,

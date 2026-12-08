@@ -1,3 +1,4 @@
+import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import { dayKey, progressFrom } from './learning.js?v=e9a0d133e9e74a2b';
 import { activeHistory, learningEvents, resetCutoffs } from './resets.js?v=58d961bedc218c22';
 
@@ -5,16 +6,16 @@ export const DIRECTIONS = ['target-de', 'de-target'];
 export const legacyDirection = state => state.settings.legacyDirection === 'de-target' ? 'de-target' :
   state.settings.legacyDirection === 'target-de' ? 'target-de' : state.settings.direction === 'de-target' ? 'de-target' : 'target-de';
 export const eventDirection = (event, state) => event.direction || legacyDirection(state);
-export const selectedDirections = state => state.settings.direction === 'both' ? ['de-target', 'target-de'] :
-  [state.settings.direction === 'de-target' ? 'de-target' : 'target-de'];
-export const cardDirections = state => selectedDirections(state);
+export const selectedDirections = (state,area='vocabulary') => areaSettings(state,area).direction === 'both' ? ['de-target', 'target-de'] :
+  [areaSettings(state,area).direction === 'de-target' ? 'de-target' : 'target-de'];
+export const cardDirections = (state,card) => selectedDirections(state,learningArea(card));
 export const studyKey = (id, direction) => JSON.stringify([id, direction]);
 export function studyCards(state) {
   return state.cards.flatMap(card => cardDirections(state,card).map(direction => ({...card, direction})));
 }
 export function directionProgress(state, now = Infinity) {
-  return progressFrom(learningEvents(state, now).map(event => ({...event,
-    cardId: studyKey(event.cardId, eventDirection(event, state))})), state.settings.intervals);
+  const cards=new Map(state.cards.map(c=>[c.id,c])),events=learningEvents(state,now);
+  return Object.assign({},...['vocabulary','grammar','dialogue'].map(area=>progressFrom(events.filter(e=>learningArea(cards.get(e.cardId))===area).map(event=>({...event,cardId:studyKey(event.cardId,eventDirection(event,state))})),areaSettings(state,area).intervals)));
 }
 export function directionRetries(state, now = Infinity) {
   const last = new Map();
@@ -67,7 +68,7 @@ export function vocabularyProgress(state, now = Date.now()) {
 
 // Whole scenes use the same direction preference, independent phases and day lock as vocabulary.
 export function dialogueDirection(state,id,now=Date.now()) {
-  const chosen=dayDirections(state,now).get(id),directions=selectedDirections(state);
+  const chosen=dayDirections(state,now).get(id),directions=selectedDirections(state,learningArea(state.cards.find(c=>c.id===id)));
   if(chosen)return directions.includes(chosen)?chosen:null;
   const p=directionProgress(state,now),value=d=>p[studyKey(id,d)];
   const due=directions.filter(d=>value(d) && !value(d).learned && value(d).due<=now)

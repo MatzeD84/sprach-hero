@@ -1,6 +1,7 @@
-import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=81a4ca61d0df8d12";
+import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
+import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=6af60eca95de7773";
 import { statisticsEvents, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { reviewAccuracy, difficultCards } from "./insights.js?v=054c3cf9dc8ccc91";
+import { reviewAccuracy, difficultCards } from "./insights.js?v=c4d82308310837f5";
 import { dayKey } from "./learning.js?v=e9a0d133e9e74a2b";
 
 function calendarDay(time, offset = 0) {
@@ -12,7 +13,7 @@ function calendarDay(time, offset = 0) {
 
 export function learningReport(state, lang, days = 30, now = Date.now()) {
   days = [7, 30, 90].includes(days) ? days : 30;
-  const cards = studyCards(state).filter((c) => c.lang === lang);
+  const cards = studyCards(state).filter((c) => c.lang === lang && c.kind !== 'grammar');
   const ids = new Set(cards.map((c) => c.id));
   const events=statisticsEvents(state,now).filter(e=>ids.has(e.cardId));
   const progress = directionProgress(state,now);
@@ -20,6 +21,9 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   const chosenToday = dayDirections(state,now);
   const start = calendarDay(now, 1 - days).getTime();
   const recent = events.filter((e) => e.rating !== "reset" && e.at >= start);
+  const cardById=new Map(state.cards.map(c=>[c.id,c]));
+  const byKind={vocabulary:0,dialogue:0};
+  for(const event of recent){const card=cardById.get(event.cardId),kind=card?.kind||'vocabulary';byKind[kind]++;}
   const byDay = new Map();
   for (const e of events.filter((e) => e.rating !== "reset"))
     byDay.set(dayKey(e.at), (byDay.get(dayKey(e.at)) || 0) + 1);
@@ -44,12 +48,12 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   }
   const ratings = { again: 0, hard: 0, good: 0, known: 0 };
   for (const e of recent) ratings[e.rating]++;
-  const recall = reviewAccuracy(state,lang,days,now);
+  const recall = reviewAccuracy({...state,cards:state.cards.filter(c=>c.kind!=='grammar')},lang,days,now);
   const stages = [
     { label: "Neu", count: 0 },
     { label: "Am Anfang", count: 0 },
     ...state.settings.intervals.map((d, i) => ({
-      label: `Phase ${i + 1} · ${d} ${d === 1 ? "Tag" : "Tage"}`,
+      label: areaSettings(state,'dialogue').intervals.join(',')!==state.settings.intervals.join(',') ? `Phase ${i+1}` : `Phase ${i + 1} · ${d} ${d === 1 ? "Tag" : "Tage"}`,
       count: 0,
     })),
     { label: "Gelernt", count: 0 },
@@ -98,6 +102,7 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
     overdue,
     streak,
     answers: recent.length,
+    byKind,
     uniqueCards: new Set(recent.map((e) => e.cardId)).size,
     activeDays: activity.filter((d) => d.count).length,
     learned: stages.at(-1).count,
@@ -149,7 +154,7 @@ export function renderLearningReport(state, lang, days = 30, now = Date.now()) {
   const donut = r.answers ? `conic-gradient(${stops.join(",")})` : "#e7ebe3";
   const maxStage = Math.max(1, ...r.stages.map((s) => s.count));
   return `<section class="learning-report" aria-labelledby="report-title"><div class="report-heading"><div><div class="eyebrow">DEIN LERNWEG</div><h2 id="report-title">Dein Lernreport</h2><p>${lang === "zh" ? "Chinesisch" : "Englisch"} · Rückblick, Fortschritt und Ausblick</p></div><div class="report-ranges" role="group" aria-label="Zeitraum des Lernreports">${[7, 30, 90].map((n) => `<button type="button" data-report-days="${n}" aria-pressed="${n === r.days}">${n} Tage</button>`).join("")}</div></div>
-  <div class="report-kpis"><div><b>${number(r.answers)}</b><span>Bewertungen im Zeitraum</span></div><div><b>${number(r.uniqueCards)}</b><span>Verschiedene Karten</span></div><div><b>${r.activeDays}<small> / ${r.days}</small></b><span>Aktive Lerntage</span></div><div><b>${r.streak}<small> ${r.streak === 1 ? "Tag" : "Tage"}</small></b><span>Aktuelle Lernserie</span></div></div>
+  <div class="report-kind-breakdown" aria-label="Bewertungen nach Lernbereich"><span>Vokabeln <b>${r.byKind.vocabulary}</b></span><span>Dialoge <b>${r.byKind.dialogue}</b></span></div><div class="report-kpis"><div><b>${number(r.answers)}</b><span>Bewertungen im Zeitraum</span></div><div><b>${number(r.uniqueCards)}</b><span>Verschiedene Karten</span></div><div><b>${r.activeDays}<small> / ${r.days}</small></b><span>Aktive Lerntage</span></div><div><b>${r.streak}<small> ${r.streak === 1 ? "Tag" : "Tage"}</small></b><span>Aktuelle Lernserie</span></div></div>
   ${!r.answers ? '<p class="report-empty">In diesem Zeitraum noch keine Bewertungen. Deine nächsten Antworten erscheinen hier automatisch.</p>' : ""}
   <div class="report-grid"><article class="report-card"><div class="report-card-heading"><h3>Dein Lernrhythmus</h3><span>Letzte ${r.days} Tage</span></div><p class="report-caption">Bewertungen pro ${r.days === 90 ? "Woche (letzte Woche ggf. kürzer)" : "Tag"} · einschließlich „Weiß ich“</p>${barChart(r.bars, "activity")}</article>
   <article class="report-card"><div class="report-card-heading"><h3>So bewertest du</h3><span>Letzte ${r.days} Tage</span></div><div class="report-rating"><div class="report-donut" role="img" aria-label="${esc(labels.map((l, i) => `${l}: ${counts[i]}`).join(", "))}" style="background:${donut}"><div><b>${r.recallRate === null ? "–" : r.recallRate + "%"}</b><span>Wiederholung sicher</span></div></div><ul class="report-legend">${labels.map((l, i) => `<li><i style="background:${colors[i]}" aria-hidden="true"></i><span>${l}</span><b>${number(counts[i])}</b></li>`).join("")}</ul></div><p class="report-caption">${r.recallCount} auswertbare Wiederholungen: erste Antwort je Karte und Tag, wenn sie seit einem früheren Tag fällig ist. Nur „Gewusst“ zählt als sicher. Neue Karten, direkte Einstufung als gelernt und erneute Versuche am selben Tag zählen nicht.</p></article>
