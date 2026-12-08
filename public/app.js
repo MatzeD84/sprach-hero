@@ -1,7 +1,7 @@
 import {renderDialogueDashboard} from './dialogue-dashboard.js?v=23a937d608b97e62';
 import {createDialogues} from './dialogues.js?v=df0dad5bd8b390b4';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=0a90e5ffe4af9d19';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=cdcb9d78df45ba4e';
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=a64f4f93ebff4aec';
 import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=81a4ca61d0df8d12";
 import { renderStudyContent } from "./study-content.js?v=5361af4fe20da3a6";
 import { renderDashboardHero } from "./dashboard-hero.js?v=b4f1237b506c3382";
@@ -255,7 +255,7 @@ function resumeRound() {
 }
 function difficultOverview() {
   const items = [...new Map(difficultCards(data, activeLanguage()).map(x=>[x.card.id,x])).values()];
-  return `<section class="settings-card difficult-overview" aria-labelledby="difficult-title"><h2 id="difficult-title">${icon("difficult")} Schwierige Karten <small>(${items.length})</small></h2><p class="muted">Mindestens achtmal „Nochmal“ in den letzten 30 Tagen, noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu. Der Schnelltest verändert weder Lernstand noch Statistiken.</p>${items.length ? `<div class="difficult-actions"><button class="primary difficult-practice" data-practice-difficult>${icon("learn")}<span>Gezielt üben</span></button><button class="subtle-button" data-reset-difficult title="Nur die Einstufung als schwierig zurücksetzen">Zurücksetzen</button></div>` : '<p>Noch keine schwierigen Karten in diesem Zeitraum.</p>'}</section>`;
+  return `<section class="settings-card difficult-overview quick-practice-card" aria-labelledby="difficult-title"><div class="practice-emblem" aria-hidden="true">${icon("difficult")}</div><div class="practice-copy"><span class="practice-eyebrow">Mit jeder Runde sicherer</span><h2 id="difficult-title">Schwierige Karten <small class="practice-count">${items.length}</small></h2><p class="practice-description">Ein neuer Anlauf für Wörter, die noch etwas Übung brauchen.</p>${items.length ? `<div class="difficult-actions"><button class="primary difficult-practice" data-practice-difficult>${icon("learn")}<span>Gezielt üben</span></button><button class="subtle-button" data-reset-difficult title="Nur die Einstufung als schwierig zurücksetzen">Zurücksetzen</button></div>` : '<p class="practice-empty">Hier ist gerade alles im grünen Bereich.<span>Noch keine schwierigen Karten in den letzten 30 Tagen.</span></p>'}<details class="practice-criteria"><summary>Wann erscheint eine Karte hier?</summary><p>Mindestens achtmal „Nochmal“ in den letzten 30 Tagen und noch nicht gelernt. Eine Reaktivierung beginnt die Zählung neu.</p></details><p class="practice-footnote">Schnelltest · Ohne Einfluss auf Lernstand und Statistik</p></div></section>`;
 }
 
 function nav() {

@@ -24,7 +24,7 @@ export function answerQuickTest(test, correct, random = Math.random) {
 }
 export function renderFavoritesModule(cards) {
   const count=cards.filter(c=>c.favorite).length;
-  return `<section class="settings-card favorites-overview"><h2>${icon('starFilled')} Favoriten <small>(${count})</small></h2><p class="muted">Deine markierten Wörter im Schnelltest. Ohne Einfluss auf Lernphasen, Tagesziel und Statistiken.</p>${count ? `<button class="primary difficult-practice" data-practice-favorites>${icon('learn')}<span>Favoriten üben</span></button>` : '<p class="muted">Markiere Karten mit dem Stern, um sie hier zu üben.</p>'}</section>`;
+  return `<section class="settings-card favorites-overview quick-practice-card"><div class="practice-emblem" aria-hidden="true">${icon('starFilled')}</div><div class="practice-copy"><span class="practice-eyebrow">Deine persönliche Auswahl</span><h2>Favoriten <small class="practice-count">${count}</small></h2><p class="practice-description">Deine Lieblingswörter. Jederzeit eine kleine Übung wert.</p>${count ? `<button class="primary difficult-practice" data-practice-favorites>${icon('learn')}<span>Favoriten üben</span></button>` : '<p class="practice-empty">Noch Platz für deine Lieblingswörter.<span>Markiere eine Karte mit dem Stern und sammle sie hier.</span></p>'}<p class="practice-footnote">Schnelltest · Ohne Einfluss auf Lernphasen, Tagesziel und Statistik</p></div></section>`;
 }
 export function createFavoritePractice(ctx) {
   return createQuickPractice({...ctx,favoritesOnly:true,title:'Favoriten'});
