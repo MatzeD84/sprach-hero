@@ -1,3 +1,4 @@
+import {learningCategoryOrder} from '../public/category-learning.js';
 import mysql from "mysql2/promise";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
@@ -160,6 +161,7 @@ async function readLocked(conn, userId) {
         .map((c) => c.path),
       order: json(layout.order_paths),
       activePaths: json(layout.active_paths) || [],
+      ...(layout.learning_order?{learningOrder:json(layout.learning_order)}:{}),
       sort: layout.sort_mode,
       updatedAt: Number(layout.client_updated_at),
     };
@@ -366,13 +368,14 @@ async function writeLocked(conn, userId, state, previous, revision) {
       continue;
     }
     await conn.execute(
-      "INSERT INTO category_layouts(user_id,language,sort_mode,order_paths,active_paths,client_updated_at,deleted_at) VALUES(?,?,?,?,?,?,NULL) ON DUPLICATE KEY UPDATE sort_mode=VALUES(sort_mode),order_paths=VALUES(order_paths),active_paths=VALUES(active_paths),client_updated_at=VALUES(client_updated_at),deleted_at=NULL",
+      "INSERT INTO category_layouts(user_id,language,sort_mode,order_paths,active_paths,learning_order,client_updated_at,deleted_at) VALUES(?,?,?,?,?,?,?,NULL) ON DUPLICATE KEY UPDATE sort_mode=VALUES(sort_mode),order_paths=VALUES(order_paths),active_paths=VALUES(active_paths),learning_order=VALUES(learning_order),client_updated_at=VALUES(client_updated_at),deleted_at=NULL",
       [
         userId,
         lang,
         layout.sort,
         JSON.stringify(layout.order),
         JSON.stringify(layout.activePaths),
+        JSON.stringify(layout.learningOrder),
         layout.updatedAt,
       ],
     );
@@ -397,6 +400,8 @@ export async function putState(pool, userId, input, baseRevision, generation = '
         state.categoryState[lang].activePaths=current.state.categoryState[lang]?.activePaths || [];
     // Older clients do not know this field and must not silently clear stars.
     const previousCards = new Map(current.state.cards.map(c=>[c.id,c]));
+    for(const lang of ['zh','en'])if(state.categoryState[lang]&&input.categoryState?.[lang]?.learningOrder===undefined)
+      state.categoryState[lang].learningOrder=learningCategoryOrder({...state.categoryState[lang],learningOrder:current.state.categoryState[lang]?.learningOrder});
     if(input.settings?.grammarTopics===undefined)state.settings.grammarTopics=current.state.settings.grammarTopics;
     if(input.settings?.learningAreas===undefined&&current.state.settings.learningAreas)state.settings.learningAreas=current.state.settings.learningAreas;
     const rawCards = new Map(input.cards.map(c=>[c.id,c]));

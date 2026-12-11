@@ -37,6 +37,10 @@ export function shuffled(items, random = Math.random) {
   return result;
 }
 
+export function shuffledNewCards(cards,random=Math.random){
+  const groups=new Map();for(const card of cards){if(!groups.has(card.category))groups.set(card.category,[]);groups.get(card.category).push(card);}
+  return [...groups.values()].flatMap(group=>shuffled(group,random));
+}
 // Randomize only when creating a round. Stored sessions retain this exact order.
 export function roundCards(cards, progress, retries, limit, random = Math.random) {
   const groups = [[], [], []];
@@ -44,13 +48,19 @@ export function roundCards(cards, progress, retries, limit, random = Math.random
     const key = studyKey(card.id, card.direction);
     groups[retries.has(key) ? 0 : progress[key] ? 1 : 2].push(card);
   }
-  const [pending, reviews, fresh] = groups.map(group => shuffled(group, random));
+  const [pending, reviews] = groups.slice(0,2).map(group => shuffledNewCards(group, random));
+  const fresh=shuffledNewCards(groups[2],random);
   return [...pending, ...[...reviews, ...fresh].slice(0, Math.max(0, limit - pending.length))];
 }
 export function dailyRoundCards(plan, progress, retries, limit, random = Math.random) {
   let newCount=0;
   return roundCards([...plan.due,...plan.availableNew],progress,retries,limit,random)
     .filter(c=>progress[studyKey(c.id,c.direction)] || ++newCount <= plan.remainingNew);
+}
+// The daily plan already applies language, activation and same-day direction locks.
+// A deliberately started Rocket-Round may exceed the advisory daily new-card goal.
+export function rocketRoundCards(plan, progress, random = Math.random) {
+  return shuffledNewCards(plan.availableNew.filter(c=>!progress[studyKey(c.id,c.direction)]),random).slice(0,5);
 }
 export function rateSession(session, rating, eventId, random = Math.random) {
   if (!session.ids.length) throw Error("Keine aktive Karte.");

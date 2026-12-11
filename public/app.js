@@ -1,40 +1,41 @@
 import {areaSettings,renderAreaSettings,readAreaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=5979c6dfaf5ac202';
-import {createGrammarLibrary} from './grammar-library.js?v=e7636d773f6df691';
-import {createGrammar} from './grammar.js?v=f56fd53c001ced9f';
+import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=88849c515f7b66de';
+import {createGrammarLibrary} from './grammar-library.js?v=67c33f946d9af9dd';
+import {createGrammar} from './grammar.js?v=8a3cf887cf422fff';
 import {renderDialogueDashboard} from './dialogue-dashboard.js?v=db9d0ac8341d597c';
-import {createDialogues} from './dialogues.js?v=e0bf2d4efbde3869';
-import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=0a90e5ffe4af9d19';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=993bafb1c627d047';
+import {createDialogues} from './dialogues.js?v=daf51d1fbdd997d0';
+import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=fbdb1508690b51fd';
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=6422d6ce920b8806';
 import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=6af60eca95de7773";
 import { renderStudyContent } from "./study-content.js?v=5361af4fe20da3a6";
-import { renderDashboardHero } from "./dashboard-hero.js?v=b4f1237b506c3382";
+import { renderDashboardHero } from "./dashboard-hero.js?v=bc46a6364b387810";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=0c65c1d2f85b4285";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=c4d82308310837f5";
+import { planBackup } from "./backup.js?v=5f5966cbf3b23818";
+import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=592ef0e95c2a935b";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=2e1343bfa84ed627";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=1b16afb13ca6fabd";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=e1b7a3ee07d0b443";
+} from "./reports.js?v=8fc56a3270716b0d";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=769731e7ce533883";
-import { createExcelUI } from "./excel-ui.js?v=d7db9875013094ab";
+import { createExcelUI } from "./excel-ui.js?v=3f82532824057112";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=3303c735f78c8008";
+import { openStorage } from "./storage.js?v=05b46cd4d533bbbb";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
   dailyRoundCards,
+  rocketRoundCards,
   roundWasStarted,
   roundCards,
   rateSession,
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=96ee3870289e5b31";
-import { createCollection } from "./collection.js?v=d8fca91a5f47e622";
+} from "./session.js?v=5c6584274804ff38";
+import { createCollection } from "./collection.js?v=05409a3e3cc48a88";
 import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
@@ -391,7 +392,7 @@ function home(count) {
   ${renderDialogueDashboard(data,activeLanguage())}${renderGrammarDashboard(data,activeLanguage())}${renderFavoritesModule(vocabularyCards())}${difficultOverview()}${renderGrammarStatistics(data,activeLanguage())}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
 function collection() {
-  return `<nav class="collection-mode-tabs" aria-label="Sammlungsbereich"><button data-collection-mode="vocabulary" aria-pressed="${collectionMode==='vocabulary'}">${icon('cards')} Vokabeln</button><button data-collection-mode="dialogues" aria-pressed="${collectionMode==='dialogues'}">${icon('dialogue')} Dialoge</button><button data-collection-mode="grammar" aria-pressed="${collectionMode==='grammar'}">${icon('grammar')} Grammatik</button></nav>${collectionMode==='grammar' ? grammarLibrary.render() : collectionMode==='dialogues' ? dialoguesUI.render() : collectionUI.render()}`;
+  return `<div class="collection-area collection-area-${collectionMode}"><nav class="collection-mode-tabs" aria-label="Sammlungsbereich"><button data-collection-mode="vocabulary" aria-pressed="${collectionMode==='vocabulary'}">${icon('cards')} Vokabeln</button><button data-collection-mode="dialogues" aria-pressed="${collectionMode==='dialogues'}">${icon('dialogue')} Dialoge</button><button data-collection-mode="grammar" aria-pressed="${collectionMode==='grammar'}">${icon('grammar')} Grammatik</button></nav>${collectionMode==='grammar' ? grammarLibrary.render() : collectionMode==='dialogues' ? dialoguesUI.render() : collectionUI.render()}</div>`;
 }
 function connectionSettings() {
   return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><p id="sync-detail" class="muted" aria-live="polite"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="primary sync-action" id="sync-now" data-sync>Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
@@ -531,7 +532,7 @@ function resetAllDialog() {
     form.onsubmit=e=>{e.preventDefault();if(!button.disabled)performReset(confirm,expected,"learning",null);};
   };
 }
-function start(category = null, filter = "all", extraNew = false) {
+function start(category = null, filter = "all", extraNew = false, rocket = false) {
   if (filter === "difficult") return difficultPractice.start(category);
   speaker.cancel();
   $("#notice").textContent = "";
@@ -546,7 +547,7 @@ function start(category = null, filter = "all", extraNew = false) {
   const filtered = available.filter(c => filter === "favorites" ? c.favorite : matchesLearningFilter(currentProgress[studyKey(c.id,c.direction)], filter, retries.has(c.id)));
   const preview = !category && !extraNew && filter === "all" && view === "home" ? homeRoundPreview : [];
   const availableByKey = new Map(filtered.map(c=>[studyKey(c.id,c.direction),c]));
-  const cards = preview.length && preview.every(c=>availableByKey.has(studyKey(c.id,c.direction)))
+  const cards = rocket ? rocketRoundCards(availablePlan,currentProgress) : preview.length && preview.every(c=>availableByKey.has(studyKey(c.id,c.direction)))
     ? preview.map(c=>availableByKey.get(studyKey(c.id,c.direction)))
     : !category && !extraNew && filter === "all" ? dailyRoundCards(dailyPlan(data,activeLanguage()),currentProgress,directionRetries(data),data.settings.limit)
     : roundCards(filtered, currentProgress, directionRetries(data), data.settings.limit);
@@ -657,6 +658,7 @@ function bind() {
   });
   document.querySelectorAll("[data-edit-card]").forEach(b=>b.onclick=()=>addCard(b.dataset.editCard));
   document.querySelectorAll("[data-practice-card]").forEach(b=>b.onclick=()=>practiceCards([{id:b.dataset.practiceCard,direction:b.dataset.practiceDirection}]));
+  document.querySelectorAll("[data-rocket-round]").forEach(b=>b.onclick=()=>start(null,"all",true,true));
   document.querySelectorAll("[data-extra-new]").forEach(b=>b.onclick=()=>start(null,"all",true));
   document.querySelectorAll("[data-reset-difficult]").forEach(b=>b.onclick=resetDifficultCards);
   document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=difficultPractice.start);

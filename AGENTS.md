@@ -30,6 +30,12 @@ Die Anwendung verwendet jetzt MySQL im Docker-Volume und IndexedDB als Offline-C
 
 Kategoriepfade intern unverändert speichern, in der UI mit „›“ darstellen. Neue Kategorien über Name plus übergeordnete Kategorie anlegen; keine manuelle Eingabe technischer Trennzeichen verlangen.
 
+## Farbzuordnung der Lernbereiche (11.12.2026)
+
+Farbflächen statt bunter Schrift: Bereichsfarben vor allem für Hintergründe, Rahmen und gefüllte Buttons verwenden. Texte, Überschriften, inaktive Tabs und ihre Icons bleiben in den üblichen dunklen beziehungsweise neutralen Textfarben; auf kräftig gefüllten Flächen helle Schrift für guten Kontrast.
+
+Vokabeln und „Deine tägliche Portion“ verwenden grüne Farbkombinationen. Dialoge und „Deine Dialogzeit“ verwenden rote Farbkombinationen. Grammatik und „Deine Grammatikzeit“ verwenden lila Farbkombinationen. Bereichsbezogene Aktionen, aktive Tabs, Akzente und Lernstandsanzeigen konsistent daran ausrichten. Semantische Bewertungsfarben (Nochmal, Unsicher, Gewusst, Weiß ich), Warnungen und Aktivierungszustände behalten ihre eigene Bedeutung.
+
 ## Icon-Auswahl
 
 Ab sofort ausschließlich Icons von https://iconmonstr.com/ verwenden. Wenn mehrere passende Motive verfügbar sind, die schönere, ausdrucksstärkere Variante bevorzugen statt automatisch die schlichteste zu wählen. Erkennbarkeit der Funktion, konsistente optische Stärke und mobile Lesbarkeit bleiben wichtig. Icons zentral in public/icons.js einbinden, lokal/offline verfügbar halten und ihre Quellen in docs/icons.md dokumentieren. Das eigene Hero-Logo bleibt erhalten.
@@ -40,10 +46,18 @@ Grundsätzlich vereinfachte chinesische Schriftzeichen verwenden. Bei Wortwahl, 
 
 ## Grammatik-Inhalte (08.12.2026)
 
+Ausnahmen zur Pinyin-Darstellung (11.12.2026): Dekorative Themensymbole (`grammar-topic-symbol`) zeigen nur Schriftzeichen ohne Pinyin. In Satzmustern (`grammar-pattern`) steht Pinyin ohne Klammern in einer eigenen Zeile direkt unter den jeweiligen Schriftzeichen. In Titeln und Erklärtexten bleibt Pinyin direkt dahinter in Klammern.
+
+Verbindlich ergänzt am 10.12.2026: Im gesamten Grammatikbereich chinesische Schriftzeichen immer zusammen mit Pinyin anzeigen, auch in Titeln, Regelerklärungen, Satzmustern, Sonderfällen und Taiwan-Hinweisen. In diesen Texten Pinyin direkt hinter die Schriftzeichen in Klammern setzen, nicht darunter, z. B. 有 (yǒu). Dies gilt ebenso für eigene Grammatiksätze; Pinyin bei fehlender Eingabe ergänzen. Deutsche Aufgaben vor dem Aufdecken bleiben ohne vorweggenommene chinesische Antwort.
+
 Vorgemerkt, ausdrücklich noch nicht umsetzen (08.12.2026): Grammatikthemen eventuell mit den Schwierigkeitsstufen „Grundlagen“, „Aufbau“ und „Vertiefung“ kennzeichnen und in der Sammlung danach filtern. HSK höchstens ergänzend, nicht als primäre Einstufung. Schwierigkeit des Themas von der Komplexität einzelner Beispielsätze unterscheiden; bestehende Lernphasen bleiben unabhängig. Umsetzung erst nach erneutem Auftrag.
 
 Grammatikthemen konkret benennen und klein abgrenzen. Jede Lektion enthält eine kurze Regel, ein Satzmuster, mehrere Beispiele von leicht bis anspruchsvoller und relevante Sonderfälle oder typische Verwechslungen. Lernkarten bleiben vollständige Übersetzungen ohne Lücken. Geeignete Beispielsätze auch als lernbare Grammatikkarten anbieten. Taiwan-Mandarin und praktische Taiwan-Bausteine berücksichtigen; regionale Hinweise mit 🇹🇼 kennzeichnen, dabei vereinfachte Schriftzeichen beibehalten. Grammatik bleibt von Vokabeln und Dialogen sowie deren allgemeiner Statistik getrennt.
 
-## Lokale und produktive Lerndaten (06.12.2026)
+## Lokale und produktive Lerndaten (aktualisiert 10.12.2026)
 
-Auf ausdrücklichen Nutzerwunsch beide Lernstände möglichst identisch halten. Nach autorisierten Änderungen an echten Lerndaten den Abgleich über `node scripts/sync-learning-data.mjs` zuerst prüfen und anschließend mit `--apply` ausführen. Der Abgleich sichert beide Stände privat unter `data/learning-sync/`, verwendet eine gemeinsame Basis und stoppt bei Konflikten; produktiven Lernfortschritt niemals blind überschreiben. Testdaten nicht nach Production übertragen. Daten, Sicherungen und Zugangsdaten bleiben unveröffentlicht. Dieser Datenabgleich ersetzt keine Freigabe für Code-Pushes oder Deployments. Offene Runden und Browser-/Anmeldedaten bleiben gerätelokal.
+Production-Lernstände und Statistiken haben Vorrang und dürfen durch lokale Änderungen oder Code-Deploys nicht verändert werden. Kein automatischer Abgleich lokaler Lerndaten nach Production, auch nicht im Anschluss an lokale Inhaltsänderungen. Die frühere Vorgabe, beide Lernstände möglichst identisch zu halten, ist damit ersetzt. Ein Code-Deploy ist keine Freigabe für Datenübertragungen, Datenbank-Wiederherstellungen, Resets oder Seed-Daten auf Production.
+
+Vorab-Hinweispflicht (10.12.2026): Könnte ein Feature, eine Anpassung, Migration oder ein Deployment diese Trennung verletzen oder Production-Lernstände beziehungsweise Statistiken verändern, den Nutzer vor der betreffenden Aktion konkret darauf hinweisen und seine Entscheidung abwarten. Das gilt ausdrücklich auch bei Unsicherheit, ob Daten direkt oder durch geänderte Berechnung beeinflusst werden. Unsicherheit nicht als Freigabe behandeln; eine allgemeine Deployment-Anweisung ersetzt diese vorherige Klärung nicht.
+
+Nur bei einem gesonderten ausdrücklichen Auftrag zum Datenabgleich `node scripts/sync-learning-data.mjs` zunächst im Prüflauf verwenden. Vor `--apply` sicherstellen, dass der konkrete Auftrag die geplanten Datenänderungen umfasst; Production-Lernphasen, Bewertungen und Statistiken niemals ohne ausdrückliche Freigabe verändern. Der Abgleich sichert beide Stände privat unter `data/learning-sync/`, verwendet eine gemeinsame Basis und stoppt bei Konflikten. Testdaten nicht nach Production übertragen. Daten, Sicherungen und Zugangsdaten bleiben unveröffentlicht. Offene Runden und Browser-/Anmeldedaten bleiben gerätelokal.

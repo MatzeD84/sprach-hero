@@ -1,3 +1,4 @@
+import {learningCategoryOrder} from './category-learning.js?v=fbdb1508690b51fd';
 import {normalizeLearningAreas} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
 import { normalizeResetActions } from "./resets.js?v=58d961bedc218c22";
@@ -142,7 +143,7 @@ export function normalizeState(input) {
     const state = input.categoryState?.[lang];
     if (!state) continue;
     if (
-      ![state.paths, state.order || [], state.activePaths ?? []].every(
+      ![state.paths, state.order || [], state.activePaths ?? [],state.learningOrder??[]].every(
         (a) => Array.isArray(a) && a.length <= 10000 && a.every(validPath),
       ) ||
       !validTime(state.updatedAt || 0)
@@ -152,6 +153,7 @@ export function normalizeState(input) {
       paths: [...new Set(state.paths)],
       order: [...new Set(state.order || [])],
       activePaths: [...new Set(state.activePaths || [])],
+      learningOrder:learningCategoryOrder(state,cards.filter(c=>c.lang===lang).map(c=>c.category)),
       sort: state.sort === "manual" ? "manual" : "alpha",
       updatedAt: state.updatedAt || 0,
     };

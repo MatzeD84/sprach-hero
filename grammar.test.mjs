@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {grammarText,grammarLabel,grammarReading} from './public/grammar-pinyin.js';
 import assert from 'node:assert/strict';
 import {defaults} from './public/data.js';
 import {normalizeState,mergeStates} from './public/state.js';
@@ -12,6 +13,16 @@ import {planBackup} from './public/backup.js';
 import {grammarStatistics,grammarMatches,grammarLibraryTopics} from './public/grammar-library.js';
 import {grammarDashboardPlan,renderGrammarDashboard,renderGrammarStatistics} from './public/grammar-dashboard.js';
 const now=new Date(2026,11,8,12).getTime();
+test('grammar prose annotates every Chinese segment, reuses readings and escapes custom text',()=>{
+ assert.match(grammarText('有 und 没有'),/lang="zh-Latn">\(yǒu\)<\/span>/);
+ assert.equal((grammarText('Besitz mit 的 (de)').match(/>\(de\)<\/span>/g)||[]).length,1);
+ assert.equal(grammarReading('过'),'guo');assert.match(grammarLabel('在这里'),/zài zhè lǐ/);
+ assert.ok(!grammarText('<img src=x onerror=alert(1)>的').includes('<img'));
+ for(const t of grammarTopics)for(const text of [t.title,t.subtitle,t.rule,t.mistake,t.taiwan||'',...t.pattern]){
+   const han=[...text.matchAll(/\p{Script=Han}+/gu)].length;
+   assert.equal((grammarText(text).match(/class="grammar-reading"/g)||[]).length,han,t.id+': '+text);
+ }
+});
 test('expanded curriculum covers all requested patterns with distinct cards and Taiwan notes',()=>{
  const required=['possession-de','location-zai','have-you','ordering-yao','measure-words','wish-xiang','time-position','questions-shenme','questions-nali','questions-ji','questions-price','ongoing-zai','ability-hui','permission-keyi','alternatives-haishi','requests-qing','experience-guo','completed-le','taiwan-drink-order'];
  assert.equal(grammarTopics.length,23);assert.equal(new Set(grammarTopics.map(t=>t.id)).size,23);

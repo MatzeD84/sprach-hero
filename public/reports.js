@@ -1,7 +1,7 @@
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=6af60eca95de7773";
 import { statisticsEvents, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { reviewAccuracy, difficultCards } from "./insights.js?v=c4d82308310837f5";
+import { reviewAccuracy, difficultCards } from "./insights.js?v=592ef0e95c2a935b";
 import { dayKey } from "./learning.js?v=e9a0d133e9e74a2b";
 
 function calendarDay(time, offset = 0) {

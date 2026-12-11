@@ -52,6 +52,15 @@ try {
   assert.equal(current.state.studyViews.length,1);
   console.log('OK Ältere Clients können die Tagessperre nicht löschen');
   assert.equal(current.state.settings.direction,'both');
+  const ordered=structuredClone(current.state),oldEvents=structuredClone(current.state.events),oldProgress=directionProgress(current.state,at);
+  ordered.categoryState.zh={paths:['Course','Course::Chapter 1','Course::Chapter 2'],sort:'manual',order:['Course','Course::Chapter 2','Course::Chapter 1'],activePaths:['Course::Chapter 1','Course::Chapter 2'],updatedAt:at};
+  assert.ok((await putState(pool,user.id,ordered,current.revision)).ok);current=await getState(pool,user.id);
+  assert.deepEqual(current.state.categoryState.zh.learningOrder,['Course::Chapter 2','Course::Chapter 1']);
+  const legacyOrder=structuredClone(current.state);delete legacyOrder.categoryState.zh.learningOrder;legacyOrder.categoryState.zh.sort='alpha';legacyOrder.categoryState.zh.order=[];
+  assert.ok((await putState(pool,user.id,legacyOrder,current.revision)).ok);current=await getState(pool,user.id);
+  assert.deepEqual(current.state.categoryState.zh.learningOrder,['Course::Chapter 2','Course::Chapter 1']);
+  assert.deepEqual(current.state.events,oldEvents);assert.deepEqual(directionProgress(current.state,at),oldProgress);
+  console.log('OK Freigabereihenfolge bleibt im MySQL-Roundtrip und bei alten Clients erhalten; Lernstand bleibt unveraendert');
   console.log('9 Richtungs-/Datenbank-Prüfungen bestanden.');
 } finally {
   if(user) {

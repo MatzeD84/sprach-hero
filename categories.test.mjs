@@ -1,9 +1,27 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import {categoryLearningStatus,setCategoryLearning,isLearningCategory} from './public/category-learning.js';
+import {categoryLearningStatus,setCategoryLearning,isLearningCategory,learningCategoryOrder} from './public/category-learning.js';
 import {normalizeState,mergeStates} from './public/state.js';
 import {defaults} from './public/data.js';
 import {planBackup} from './public/backup.js';
+
+test('legacy activations adopt collection order and later activations append without reordering',()=>{
+ const paths=['Root','Root::Chapter 10','Root::Chapter 2','Root::Chapter 1','Other'];
+ const layout={paths,activePaths:paths.slice(1,4).sort(),sort:'manual',order:['Root','Root::Chapter 2','Root::Chapter 1','Root::Chapter 10','Other']};
+ const original=normalizeState({...defaults(),categoryState:{zh:layout}});
+ assert.deepEqual(original.categoryState.zh.learningOrder,['Root::Chapter 2','Root::Chapter 1','Root::Chapter 10']);
+ const activated=setCategoryLearning(original.categoryState.zh,'Other',paths,true,100);
+ assert.deepEqual(activated.learningOrder,['Root::Chapter 2','Root::Chapter 1','Root::Chapter 10','Other']);
+ assert.deepEqual(learningCategoryOrder({...activated,sort:'alpha',order:[]}),activated.learningOrder);
+ const off=setCategoryLearning(activated,'Root::Chapter 1',paths,false,200),on=setCategoryLearning(off,'Root::Chapter 1',paths,true,300);
+ assert.equal(on.learningOrder.at(-1),'Root::Chapter 1');
+ const moved=relocate([],on,'Root::Chapter 2','Root::Renamed');assert.equal(moved.state.learningOrder[0],'Root::Renamed');
+ assert.ok(!removeCategory([],on,'Other').state.learningOrder.includes('Other'));
+ assert.deepEqual(learningCategoryOrder({paths,activePaths:paths.slice(1,4),sort:'alpha'}),['Root::Chapter 1','Root::Chapter 2','Root::Chapter 10']);
+ const snapshot=normalizeState({...original,categoryState:{zh:activated}});
+ assert.deepEqual(planBackup(original,snapshot).state.categoryState.zh.learningOrder,activated.learningOrder);
+ assert.deepEqual(mergeStates(original,snapshot,original).state.categoryState.zh.learningOrder,activated.learningOrder);
+});
 
 test('category activation is explicit, includes existing children, and survives rename, sync and backup',()=>{
   const paths=['Root','Root::Child','Other'];

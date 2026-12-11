@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {rocketRoundCards,dailyRoundCards,newSession,roundWasStarted,rateSession,roundSnapshot,restoreRound} from './public/session.js';
+import {directionProgress,studyKey} from './public/directions.js';
 import { defaults } from "./public/data.js";
 import { normalizeState } from "./public/state.js";
 import { dailyPlan, difficultCards, reviewAccuracy, cardMatches, similarCards } from "./public/insights.js";
@@ -7,6 +9,54 @@ import { DAY } from "./public/learning.js";
 const now = new Date(2026,11,1,12).getTime();
 const base = () => { const s=normalizeState(defaults()); for(const lang of ["zh","en"]) s.categoryState[lang]={paths:[],activePaths:[...new Set(s.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],sort:"alpha",updatedAt:0}; return s; };
 const event = (id,cardId,rating,at=now) => ({id,cardId,rating,at,scheduleVersion:2});
+
+test('new cards follow activation priority in daily and Rocket rounds while reviews keep priority',()=>{
+ const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.settings.newLimit=0;
+ s.cards=[...Array.from({length:6},(_,i)=>({...template,id:'later-'+i,category:'Chapter 2'})),...Array.from({length:3},(_,i)=>({...template,id:'earlier-'+i,category:'Chapter 1'})),{...template,id:'review',category:'Chapter 2'}];
+ s.categoryState.zh={paths:['Chapter 1','Chapter 2'],sort:'alpha',order:[],activePaths:['Chapter 1','Chapter 2'],learningOrder:['Chapter 1','Chapter 2'],updatedAt:0};
+ s.events=[{...event('due','review','good',now-2*DAY),direction:'de-target'}];const before=structuredClone(s.events);
+ const p=directionProgress(s,now),plan=dailyPlan(s,'zh',now);
+ assert.deepEqual(plan.availableNew.slice(0,3).map(c=>c.category),Array(3).fill('Chapter 1'));
+ const daily=dailyRoundCards(plan,p,new Set(),5,()=>0);assert.equal(daily[0].id,'review');assert.deepEqual(daily.slice(1,4).map(c=>c.category),Array(3).fill('Chapter 1'));assert.equal(daily[4].category,'Chapter 2');
+ const rocket=rocketRoundCards(plan,p,()=>0);assert.deepEqual(rocket.map(c=>c.category),['Chapter 1','Chapter 1','Chapter 1','Chapter 2','Chapter 2']);
+ assert.notDeepEqual(rocket.slice(0,3).map(c=>c.id),plan.availableNew.slice(0,3).map(c=>c.id));assert.deepEqual(s.events,before);
+});
+
+test('due reviews follow activation order across round limits and shuffle within categories',()=>{
+ const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';
+ s.cards=Array.from({length:6},(_,i)=>({...template,id:'review-'+i,category:i<3?'Later':'Earlier'}));
+ s.categoryState.zh={paths:['Earlier','Later'],activePaths:['Later','Earlier'],learningOrder:['Earlier','Later'],order:[],sort:'alpha',updatedAt:0};
+ s.events=s.cards.map((c,i)=>({...event('event-'+i,c.id,'good',now-(i<3?5:2)*DAY),direction:'de-target'}));
+ const before=structuredClone(s),p=directionProgress(s,now),plan=dailyPlan(s,'zh',now);
+ const round=dailyRoundCards(plan,p,new Set(),4,()=>0);
+ assert.deepEqual(round.map(c=>c.category),['Earlier','Earlier','Earlier','Later']);
+ assert.notDeepEqual(round.slice(0,3).map(c=>c.id),plan.due.slice(0,3).map(c=>c.id));
+ const remaining={...plan,due:plan.due.filter(c=>!round.some(r=>r.id===c.id))};
+ assert.deepEqual(dailyRoundCards(remaining,p,new Set(),4,()=>0).map(c=>c.category),['Later','Later']);
+ assert.deepEqual(s,before);
+});
+
+test('Rocket-Round selects at most five eligible new cards, independent of round size and daily goal',()=>{
+ const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='both';s.settings.limit=30;s.settings.newLimit=5;
+ s.cards=Array.from({length:14},(_,i)=>({...template,id:'rocket-'+i,category:i===13?'Hidden':'Ready'}));
+ s.categoryState.zh.activePaths=['Ready'];s.events=s.cards.slice(0,5).map((c,i)=>({...event('r-'+i,c.id,'good'),direction:'de-target'}));
+ const p=directionProgress(s,now),plan=dailyPlan(s,'zh',now),before=structuredClone(s);
+ assert.equal(plan.goalReached,true);assert.equal(plan.plannedNew.length,0);
+ const selected=rocketRoundCards(plan,p,()=>0);assert.equal(selected.length,5);assert.equal(new Set(selected.map(c=>c.id)).size,5);
+ for(const c of selected){assert.equal(c.category,'Ready');assert.equal(p[studyKey(c.id,c.direction)],undefined);assert.ok(!s.events.some(e=>e.cardId===c.id));}
+ assert.deepEqual(s,before);
+ const session=newSession(selected.map(c=>c.id),[],null,now,Object.fromEntries(selected.map(c=>[c.id,c.direction])));
+ assert.equal(roundWasStarted(session,false),false);assert.equal(restoreRound(roundSnapshot(session,'zh',false,false,'both'),s,'zh',now).session.ids.length,5);
+ const retry=rateSession(session,'again','rocket-review',()=>0);assert.equal(retry.ids.length,5);assert.equal(retry.ids.at(-1),selected[0].id);
+});
+
+test('Rocket-Round allows fewer than five and excludes inactive categories and other learning areas',()=>{
+ const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.cards=Array.from({length:3},(_,i)=>({...template,id:'short-'+i,category:'Ready'}));s.events=[];s.categoryState.zh.activePaths=['Ready'];
+ assert.equal(rocketRoundCards(dailyPlan(s,'zh',now),directionProgress(s,now)).length,3);
+ s.cards.push({...template,id:'grammar-hidden',kind:'grammar',grammarTopic:'shi',category:'Ready'},{...template,id:'dialogue-hidden',kind:'dialogue',category:'Ready'});
+ assert.equal(rocketRoundCards(dailyPlan(s,'zh',now),directionProgress(s,now)).length,3);
+ s.categoryState.zh.activePaths=[];assert.equal(rocketRoundCards(dailyPlan(s,'zh',now),directionProgress(s,now)).length,0);
+});
 
 test("due reviews precede new cards and remain available beyond the daily goal",()=>{
   const s=base(); s.settings.limit=5; s.settings.newLimit=5;

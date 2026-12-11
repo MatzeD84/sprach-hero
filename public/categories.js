@@ -1,4 +1,4 @@
-import { pendingRetryIds } from "./session.js?v=96ee3870289e5b31";
+import { pendingRetryIds } from "./session.js?v=5c6584274804ff38";
 export const categoryLabel = (path) => path.split("::").join(" › ");
 export const categoryOptionLabel = (path) =>
   "\u00a0\u00a0".repeat(Math.min(5, path.split("::").length - 1)) +
@@ -111,6 +111,7 @@ export function relocate(cards, state, source, destination) {
       paths: paths.map(rewrite),
       order: (state.order || []).map(rewrite),
       activePaths: (state.activePaths || []).map(rewrite),
+      ...(state.learningOrder?{learningOrder:state.learningOrder.map(rewrite)}:{}),
     },
   };
 }
@@ -131,7 +132,7 @@ export function relocateMany(cards,state,selected,parent='') {
   if(new Set(destinations).size!==destinations.length)
     throw Error('Am Ziel würden gleichnamige Kategorien entstehen. Bitte zuerst die betroffenen Kategorien umbenennen.');
   for(const path of destinations)makeCategoryPath(leafName(path),parentPath(path));
-  return {cards:cards.map(c=>({...c,category:rewrite(c.category)})),state:{...state,paths:destinations,order:(state.order || []).map(rewrite),activePaths:(state.activePaths || []).map(rewrite)}};
+  return {cards:cards.map(c=>({...c,category:rewrite(c.category)})),state:{...state,paths:destinations,order:(state.order || []).map(rewrite),activePaths:(state.activePaths || []).map(rewrite),...(state.learningOrder?{learningOrder:state.learningOrder.map(rewrite)}:{})}};
 }
 export function removeCategory(cards, state, path, removeCards = false) {
   const fallback =
@@ -148,6 +149,7 @@ export function removeCategory(cards, state, path, removeCards = false) {
       paths: categoryPaths(cards, state.paths).filter((p) => !within(p, path)),
       order: (state.order || []).filter((p) => !within(p, path)),
       activePaths: (state.activePaths || []).filter((p) => !within(p, path)),
+      ...(state.learningOrder?{learningOrder:state.learningOrder.filter(p=>!within(p,path))}:{}),
     },
   };
 }

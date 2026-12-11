@@ -1,5 +1,5 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import { isLearningCategory } from './category-learning.js?v=0a90e5ffe4af9d19';
+import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=fbdb1508690b51fd';
 import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=6af60eca95de7773";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
 import { dayKey, schedule, DAY } from "./learning.js?v=e9a0d133e9e74a2b";
@@ -36,9 +36,10 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   const allowed = variants.filter(c => !chosenToday.has(c.id) || chosenToday.get(c.id) === c.direction);
   const retry = c => last.get(studyKey(c.id, c.direction)) === "again";
   const value = c => p[studyKey(c.id, c.direction)];
+  const categoryOrder=learningCategoryOrder(state.categoryState?.[lang]||{},variants.map(c=>c.category)),categoryRank=new Map(categoryOrder.map((p,i)=>[p,i]));
   const allDue = allowed.filter(c => value(c) && !value(c).learned && (early || retry(c) || value(c).due <= now))
-    .sort((a,b) => Number(retry(b))-Number(retry(a)) || value(a).due-value(b).due || a.id.localeCompare(b.id));
-  const allFresh = allowed.filter(c => !value(c));
+    .sort((a,b) => (categoryRank.get(a.category)??Infinity)-(categoryRank.get(b.category)??Infinity) || Number(retry(b))-Number(retry(a)) || value(a).due-value(b).due || a.id.localeCompare(b.id));
+  const allFresh = allowed.filter(c => !value(c)).sort((a,b)=>(categoryRank.get(a.category)??Infinity)-(categoryRank.get(b.category)??Infinity));
   const seen = new Set();
   const distinct = cards => cards.filter(c => !seen.has(c.id) && seen.add(c.id));
   const due = distinct(allDue);

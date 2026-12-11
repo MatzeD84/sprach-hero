@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {roundCategoryText,renderDashboardHero} from './public/dashboard-hero.js';
 
+test('Rocket-Round is visible only with eligible new cards and shows the actual maximum',()=>{
+ const plan={cards:[],due:[],availableNew:[],introduced:0,newLimit:5,buried:0};
+ const render=p=>renderDashboardHero({language:'zh',plan:p,roundSize:30});
+ assert.ok(!render(plan).includes('data-rocket-round'));
+ assert.match(render({...plan,availableNew:[{},{}]}),/Rocket-Round<span class="rocket-count">2 neue/);
+ assert.match(render({...plan,availableNew:Array(8).fill({}),goalReached:true}),/Rocket-Round<span class="rocket-count">5 neue/);
+ assert.match(renderDashboardHero({language:'zh',plan:{...plan,availableNew:[{}]},roundSize:15,round:{session:{ids:['open'],retryIds:[]}}}),/data-resume/);
+});
+
 test('hero describes the selected round categories using readable paths',()=>{
   assert.equal(roundCategoryText([]),'');
   assert.equal(roundCategoryText([{category:'Vokabeln::Duolingo'},{category:'Vokabeln::Duolingo'}]),'Kategorie: Vokabeln › Duolingo');
@@ -12,7 +21,7 @@ test('start and resume show the category beneath their action and escape categor
   const plan={cards:[{}],due:[],availableNew:[],introduced:0,newLimit:5,buried:0};
   for(const round of [null,{session:{ids:['one'],retryIds:[]}}]) {
     const html=renderDashboardHero({language:'zh',plan,round,roundSize:15,roundCards:[{category:'<Alltag>::Essen'}]});
-    assert.match(html,/<\/button><span class="hero-round-category">Kategorie: &lt;Alltag&gt; › Essen<\/span><\/div>/);
+    assert.match(html,/<\/div><span class="hero-round-category">Kategorie: &lt;Alltag&gt; › Essen<\/span><\/div>/);
     assert.ok(!html.includes('<Alltag>'));
   }
   assert.ok(!renderDashboardHero({language:'zh',plan,roundSize:15}).includes('hero-round-category'));
