@@ -23,7 +23,7 @@ test("Chinese front offers a pinyin hint without revealing the German answer",()
   assert.ok(!html.includes(card.pinyin));assert.ok(!html.includes(card.meaning));assert.ok(!html.includes(card.example));
 });
 test("revealed word pinyin replaces its hint button and stays with the Chinese front",()=>{
-  const html=render({pinyinShown:true,revealed:true});
+  const html=render({pinyinShown:false,revealed:true});
   assert.ok(html.indexOf(card.pinyin)<html.indexOf('class="answer"'));
   assert.equal((html.match(/id="pinyin-toggle"/g)||[]).length,0);
   assert.ok(!html.includes('Pinyin verbergen'));

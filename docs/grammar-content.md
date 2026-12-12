@@ -1,8 +1,17 @@
 # Grammatik-Lernpfad
 
-23 konkrete Themen mit insgesamt 69 vollständigen Übersetzungskarten. Die ersten vier Themen und deren Karten-IDs bleiben unverändert. Neue Themen ergänzen Besitz, Ort, Haben, Bestellen, Mengen, Wünsche, Zeitstellung, vier Fragetypen, laufende Handlungen, Fähigkeiten, Erlaubnis, Alternativen, Bitten, Erfahrungen, abgeschlossene Handlungen und Taiwan-Getränkebestellungen.
+Der verbindliche Plan steht in [grammar-curriculum.md](grammar-curriculum.md):
+16 HSK-1-Lektionen mit 43 Unterthemen und 18 HSK-2-Lektionen mit 33 Unterthemen
+sowie ein ergänzendes Taiwan-Praxisthema. Insgesamt werden 800 vollständige
+Übersetzungsbeispiele angeboten. Die ursprünglichen
+69 Kartenkennungen bleiben erhalten; neue Übungen werden angehängt. Fünf ältere
+HSK-1-Sätze wurden im ausdrücklich beauftragten lokalen Inhaltslauf angepasst.
+Gespeicherte Karten und Lernstände werden beim Laden der Anwendung nicht verändert.
 
-Jede neue Lektion enthält Regel, Muster, typische Verwechslungen und drei Beispiele: Einstieg, Anwenden, Kombinieren. Diese Bezeichnungen zeigen die didaktische Reihenfolge, keine automatisch ermittelte Sprachstufe. Die Beispielsätze wurden für den Lernpfad formuliert. Sie übernehmen keine fremden Übungssammlungen. Vereinfachte Schriftzeichen und Taiwan-orientierte Wortwahl bleiben verbindlich. Taiwan-Hinweise sind mit der Flagge markiert; regionale Gewohnheiten werden nicht als allgemeingültige Grammatikregeln dargestellt.
+Alle Themen enthalten Regel, Muster, typische Verwechslungen und mehrere Beispiele.
+Zusätzliche Bausteine und Taiwan-Hinweise ergänzen sie bei Bedarf. Die Beispiele
+wurden eigenständig formuliert; der HSK-Bezug betrifft die Grammatikstruktur,
+nicht die Zusicherung, dass jedes Alltagswort zum Prüfungswortschatz gehört.
 
 ## Fachliche Referenzen
 
@@ -12,3 +21,13 @@ Jede neue Lektion enthält Regel, Muster, typische Verwechslungen und drei Beisp
 - [Learn Taiwanese Mandarin: How to Order Bubble Tea](https://lear-taiwanese-mandarin.webnode.tw/l/a1-how-to-order-bubble-tea2/): praktische Bestellbausteine.
 
 Zuckerstufen sind betriebsabhängig. Keine garantierten Prozentangaben oder Behauptung, dass 无糖 das vollständige Fehlen von Zucker in allen Zutaten bedeutet.
+
+Alle 77 definierten Themen bieten jeweils fünf leichte und fünf anspruchsvollere,
+alltagstaugliche Übungen innerhalb ihrer Stufe: 445 für HSK 1, 345 für HSK 2 und
+zehn für die ergänzende Taiwan-Praxis. Die 309 bisherigen Kartenkennungen bleiben erhalten. Fünf ältere HSK-1-Sätze
+wurden gezielt auf HSK-1-Bausteine eingegrenzt. 441 neue Übungen wurden angehängt. Die Gruppierung
+verändert keine Lernphase und benötigt kein zusätzliches Datenbankfeld.
+
+Sechs breite Themen enthalten zusätzlich je fünf „Weitere Anwendungen“ und damit
+15 Karten. Zwei eigene Vergleichsthemen mit je zehn Karten ergänzen Modalverben
+und die drei de-Partikeln. Die bisherigen 750 Karten bleiben unverändert.

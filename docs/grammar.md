@@ -1,8 +1,9 @@
 # Grammatikraum – erste Version
 
-Eigener Hauptnavigationspunkt für Mandarin. Vier aufeinander aufbauende Themen
-mit Regel, Satzbaumuster, drei Beispielen samt Pinyin und deutscher Übersetzung,
-einem konkreten Hinweis und je drei vollständigen Übersetzungskarten.
+Der aktuelle fachliche Aufbau steht in [grammar-curriculum.md](grammar-curriculum.md).
+16 HSK-1- und 18 HSK-2-Lektionen bündeln konkrete Unterthemen. Weitere vorhandene Themen und
+Taiwan-Praxis bleiben separat erhalten. Jede Regel bietet Satzbaumuster,
+Beispiele samt Pinyin und deutscher Übersetzung sowie typische Verwechslungen.
 Keine Lückenkarten oder automatische Antwortprüfung.
 
 Der Hauptbereich Grammatik ist ein reiner Erklärungsraum. Ein Themenbutton führt
@@ -14,7 +15,7 @@ Aufklappen, Gesamt/Neu/Fällig, Lernrakete, Bearbeiten und Drei-Punkte-Menü.
 Suchfeld und Lernstatusfilter bleiben erhalten. Beispielkarten werden im Menü
 idempotent ergänzt. Vorhandene Karten und Lernstände bleiben dabei erhalten.
 Eigene vollständige chinesische/deutsche Satzpaare lassen sich hinzufügen,
-bearbeiten und nach Bestätigung löschen. Pinyin ist optional. Beim Hinzufügen
+bearbeiten und nach Bestätigung löschen. Fehlendes Pinyin wird ergänzt. Beim Hinzufügen
 kann auch ein eigenes Thema angelegt werden; dieses erhält eine stabile Kennung.
 Themen der Erklärungsseiten sind unabhängig von der Anzahl ihrer Übungskarten.
 Kein automatischer Import beim Start oder durch ein Deployment.

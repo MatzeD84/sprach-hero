@@ -1,13 +1,13 @@
 import {areaSettings,renderAreaSettings,readAreaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=88849c515f7b66de';
-import {createGrammarLibrary} from './grammar-library.js?v=67c33f946d9af9dd';
-import {createGrammar} from './grammar.js?v=8a3cf887cf422fff';
+import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=b0fdf4d6b61cb4c5';
+import {createGrammarLibrary} from './grammar-library.js?v=da7b73ffd764c366';
+import {createGrammar} from './grammar.js?v=a89f454f98788ab3';
 import {renderDialogueDashboard} from './dialogue-dashboard.js?v=db9d0ac8341d597c';
 import {createDialogues} from './dialogues.js?v=daf51d1fbdd997d0';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=fbdb1508690b51fd';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=6422d6ce920b8806';
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=c7cee383f02b2192';
 import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=6af60eca95de7773";
-import { renderStudyContent } from "./study-content.js?v=5361af4fe20da3a6";
+import { renderStudyContent } from "./study-content.js?v=48f6967ef8a140b6";
 import { renderDashboardHero } from "./dashboard-hero.js?v=bc46a6364b387810";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
@@ -203,7 +203,7 @@ const grammarLibrary=createGrammarLibrary({
 });
 const grammarUI=createGrammar({
   state:()=>data,language:activeLanguage,directions:()=>selectedDirections(data,'grammar'),sound:soundEnabled,speaker,render,notify:toast,
-  openLibrary(id){grammarLibrary.open(id);view='cards';collectionMode='grammar';render();window.scrollTo(0,0);},
+  openLibrary(id){grammarLibrary.open(id);view='cards';collectionMode='grammar';render();if(!id)window.scrollTo(0,0);},
   async ensureCards(cards) {
     const missing=cards.filter(c=>!data.cards.some(old=>old.id===c.id));
     if(!missing.length)return;

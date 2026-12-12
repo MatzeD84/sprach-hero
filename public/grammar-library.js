@@ -1,10 +1,11 @@
+import {curriculumSections} from './grammar-curriculum.js?v=1d59cd1122d8f4f3';
 import {grammarText,grammarReading,grammarLabel} from './grammar-pinyin.js?v=a78893fa47a106bb';
 import {grammarTopicProgress} from './grammar-progress.js?v=3ccc1a591f35144b';
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {grammarTopics,grammarTopic,grammarTopicName,topicCards} from './grammar-data.js?v=15b037778b52461c';
+import {grammarTopics,grammarTopic,grammarTopicName,topicCards,grammarExerciseDifficulty,grammarExerciseLabel} from './grammar-data.js?v=fa792181421321d2';
 import {directionProgress,vocabularyProgress,selectedDirections,studyKey} from './directions.js?v=6af60eca95de7773';
 import {statisticsEvents} from './resets.js?v=58d961bedc218c22';
-import {grammarPlan} from './grammar.js?v=8a3cf887cf422fff';
+import {grammarPlan} from './grammar.js?v=a89f454f98788ab3';
 import {icon,closeIcon} from './icons.js?v=769731e7ce533883';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function grammarStatistics(state,now=Date.now()){
@@ -25,15 +26,15 @@ export function grammarMatches(card,state,{query='',status='all'}={}){
   return status==='all'||status==='new'&&!progress||status==='learned'&&progress?.learned||status==='learning'&&progress&&!progress.learned||status==='due'&&grammarPlan(state,card.grammarTopic).some(c=>c.id===card.id&&directionProgress(state)[studyKey(c.id,c.direction)]);
 }
 export function createGrammarLibrary(ctx){
-  let query='',status='all',focusTopic=null;
-  const open=id=>{focusTopic=id||null;query='';status='all';};
+  let query='',status='all',focusTopic=null,scrollTopic=null;
+  const open=id=>{focusTopic=id||null;scrollTopic=id||null;query='';status='all';};
   function groups(){
     const state=ctx.state(),topics=grammarLibraryTopics(state,{includeHidden:true}).filter(t=>!state.settings.grammarTopics?.[t.id]?.hidden||focusTopic===t.id),progress=directionProgress(state);
-    return topics.map(t=>{const all=state.cards.filter(c=>c.kind==='grammar'&&c.grammarTopic===t.id&&c.lang===ctx.language()),cards=all.filter(c=>grammarMatches(c,state,{query,status})),ready=grammarPlan(state,t.id).length;
+    return curriculumSections(topics).map(lesson=>{const rows=lesson.topics.map(t=>{const all=state.cards.filter(c=>c.kind==='grammar'&&c.grammarTopic===t.id&&c.lang===ctx.language()),cards=all.filter(c=>grammarMatches(c,state,{query,status})),ready=grammarPlan(state,t.id).length;
       if((query||status!=='all')&&!cards.length)return '';
       const topicProgress=grammarTopicProgress(state,t.id);const fresh=all.filter(c=>!vocabularyProgress(state)[c.id]).length,due=grammarPlan(state,t.id).filter(c=>progress[studyKey(c.id,c.direction)]).length;
-      return `<div class="category-branch grammar-library-group" data-grammar-group="${esc(t.id)}"><div class="category-row grammar-category-row" style="--depth:0"><div class="category-name"><button class="category-expand" data-grammar-toggle="${esc(t.id)}" aria-expanded="${focusTopic===t.id}" aria-controls="grammar-group-${esc(t.id)}" aria-label="${esc(grammarLabel(t.title))} auf- oder zuklappen">${icon(focusTopic===t.id?'collapse':'expand')}</button><button class="category-toggle" data-grammar-toggle="${esc(t.id)}"><span class="category-title">${grammarText(t.title)}</span><small class="grammar-topic-progress">${topicProgress.fresh} neu · ${topicProgress.learning} in Übung · ${topicProgress.learned} gelernt</small></button></div><div class="category-counts"><span class="category-total">${all.length}</span><span class="category-new ${!fresh?'is-zero':''}">${fresh}</span><span class="category-due ${!due?'is-zero':''}">${due}</span></div><div class="category-actions"><button class="category-icon category-learn" data-grammar-practice="${esc(t.id)}" ${!ready?'disabled':''} aria-label="${esc(grammarLabel(t.title))} lernen" title="Lernen">${icon('learn')}</button><button class="category-icon desktop-action" data-grammar-topic-edit="${esc(t.id)}" aria-label="Thema bearbeiten" title="Bearbeiten">${icon('edit')}</button><button class="category-icon more-action" data-grammar-menu="${esc(t.id)}" aria-label="Aktionen: ${esc(grammarLabel(t.title))}">${icon('more')}</button></div></div><div class="grammar-group-body" id="grammar-group-${esc(t.id)}" ${focusTopic===t.id?'':'hidden'}>${!all.length?'<p class="muted grammar-library-empty">Hier ist noch Platz für deine Übungssätze. Füge eigene Sätze oder die Beispielkarten zum Thema hinzu.</p>':`<div class="grammar-library-card-list">${cards.map(c=>`<article class="grammar-library-row"><div><small>${grammarText(t.title)}</small><b lang="zh">${esc(c.word)}</b><span class="pinyin" lang="zh-Latn">${esc(c.pinyin||grammarReading(c.word))}</span></div><p>${grammarText(c.meaning)}</p><div class="grammar-library-stages">${selectedDirections(state,'grammar').map(d=>{const p=progress[studyKey(c.id,d)];return `<span class="stage-badge">${d==='de-target'?'DE → ZH':'ZH → DE'} · ${!p?'Neu':p.learned?'Gelernt':p.phase?`${areaSettings(state,'grammar').intervals[p.phase-1]} ${areaSettings(state,'grammar').intervals[p.phase-1]===1?'Tag':'Tage'}`:'Wiederholung'}</span>`;}).join('')}</div><div class="grammar-row-actions"><button class="category-icon" data-grammar-edit="${esc(c.id)}" aria-label="Satz bearbeiten">${icon('edit')}</button><button class="category-icon danger" data-grammar-delete="${esc(c.id)}" aria-label="Satz löschen">${icon('delete')}</button></div></article>`).join('')}</div>`}</div></div>`;
-    }).join('')||'<p class="grammar-library-empty">Keine passenden Grammatikkarten gefunden.</p>';
+      return `<div class="category-branch grammar-library-group" data-grammar-group="${esc(t.id)}"><div class="category-row grammar-category-row" style="--depth:0"><div class="category-name"><button class="category-expand" data-grammar-toggle="${esc(t.id)}" aria-expanded="${focusTopic===t.id}" aria-controls="grammar-group-${esc(t.id)}" aria-label="${esc(grammarLabel(t.title))} auf- oder zuklappen">${icon(focusTopic===t.id?'collapse':'expand')}</button><button class="category-toggle" data-grammar-toggle="${esc(t.id)}"><span class="category-title">${grammarText(t.title)}</span><small class="grammar-topic-progress">${topicProgress.fresh} neu · ${topicProgress.learning} in Übung · ${topicProgress.learned} gelernt</small></button></div><div class="category-counts"><span class="category-total">${all.length}</span><span class="category-new ${!fresh?'is-zero':''}">${fresh}</span><span class="category-due ${!due?'is-zero':''}">${due}</span></div><div class="category-actions"><button class="category-icon category-learn" data-grammar-practice="${esc(t.id)}" ${!ready?'disabled':''} aria-label="${esc(grammarLabel(t.title))} lernen" title="Lernen">${icon('learn')}</button><button class="category-icon desktop-action" data-grammar-topic-edit="${esc(t.id)}" aria-label="Thema bearbeiten" title="Bearbeiten">${icon('edit')}</button><button class="category-icon more-action" data-grammar-menu="${esc(t.id)}" aria-label="Aktionen: ${esc(grammarLabel(t.title))}">${icon('more')}</button></div></div><div class="grammar-group-body" id="grammar-group-${esc(t.id)}" ${focusTopic===t.id?'':'hidden'}>${!all.length?'<p class="muted grammar-library-empty">Hier ist noch Platz für deine Übungssätze. Füge eigene Sätze oder die Beispielkarten zum Thema hinzu.</p>':`<div class="grammar-library-card-list">${cards.sort((a,b)=>({easy:0,harder:1,transfer:2}[grammarExerciseDifficulty(a)]??3)-({easy:0,harder:1,transfer:2}[grammarExerciseDifficulty(b)]??3)).map(c=>`<article class="grammar-library-row"><div>${grammarExerciseDifficulty(c)?`<span class="grammar-exercise-level">${grammarExerciseLabel(grammarExerciseDifficulty(c))}</span>`:''}<small>${grammarText(t.title)}</small><b lang="zh">${esc(c.word)}</b><span class="pinyin" lang="zh-Latn">${esc(c.pinyin||grammarReading(c.word))}</span></div><p>${grammarText(c.meaning)}</p><div class="grammar-library-stages">${selectedDirections(state,'grammar').map(d=>{const p=progress[studyKey(c.id,d)];return `<span class="stage-badge">${d==='de-target'?'DE → ZH':'ZH → DE'} · ${!p?'Neu':p.learned?'Gelernt':p.phase?`${areaSettings(state,'grammar').intervals[p.phase-1]} ${areaSettings(state,'grammar').intervals[p.phase-1]===1?'Tag':'Tage'}`:'Wiederholung'}</span>`;}).join('')}</div><div class="grammar-row-actions"><button class="category-icon" data-grammar-edit="${esc(c.id)}" aria-label="Satz bearbeiten">${icon('edit')}</button><button class="category-icon danger" data-grammar-delete="${esc(c.id)}" aria-label="Satz löschen">${icon('delete')}</button></div></article>`).join('')}</div>`}</div></div>`;
+    }).join('');return rows?`<section class="grammar-library-lesson"><h2>${lesson.number?`${esc(lesson.level)} · ${String(lesson.number).padStart(2,'0')} · `:''}${grammarText(lesson.title)}</h2>${rows}</section>`:'';}).join('')||'<p class="grammar-library-empty">Keine passenden Grammatikkarten gefunden.</p>';
   }
   function render(){
     if(ctx.language()!=='zh')return '<section class="settings-card"><h1>Grammatik-Sammlung</h1><p>Die erste Version ist für Chinesisch verfügbar.</p></section>';
@@ -43,6 +44,15 @@ export function createGrammarLibrary(ctx){
     const search=document.querySelector('#grammar-library-search');if(search)search.oninput=()=>{query=search.value;refreshGroups();};
     const filter=document.querySelector('#grammar-library-status');if(filter)filter.onchange=()=>{status=filter.value;refreshGroups();};
     bindActions();
+    if(scrollTopic){
+      const id=scrollTopic;scrollTopic=null;
+      const group=[...document.querySelectorAll('[data-grammar-group]')].find(el=>el.dataset.grammarGroup===id);
+      if(group)window.requestAnimationFrame(()=>{
+        if(!group.isConnected||focusTopic!==id)return;
+        group.querySelector('.category-toggle')?.focus({preventScroll:true});
+        group.scrollIntoView({block:'start',behavior:'instant'});
+      });
+    }
   }
   function refreshGroups(){document.querySelector('#grammar-library-groups').innerHTML=groups();bindActions();}
   function bindActions(){

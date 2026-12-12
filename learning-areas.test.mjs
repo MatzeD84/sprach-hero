@@ -34,9 +34,9 @@ test('independent intervals schedule each area and survive normalization',()=>{
 });
 
 test('topic overview distinguishes untouched, started and fully learned cards',()=>{
- const s=fixture(),cards=s.cards.filter(c=>c.kind==='grammar'),topic=cards[0].grammarTopic;
- assert.deepEqual(grammarTopicProgress(s,topic,now),{fresh:3,learning:0,learned:0,total:3});
+ const s=fixture(),topic=s.cards.find(c=>c.kind==='grammar').grammarTopic,cards=s.cards.filter(c=>c.kind==='grammar'&&c.grammarTopic===topic);
+ assert.deepEqual(grammarTopicProgress(s,topic,now),{fresh:cards.length,learning:0,learned:0,total:cards.length});
  s.events=[{id:'started',cardId:cards[0].id,rating:'good',direction:'de-target',scheduleVersion:2,at:now-1000},{id:'learned',cardId:cards[1].id,rating:'known',direction:'de-target',scheduleVersion:2,at:now-1000}];
- const p=grammarTopicProgress(s,topic,now);assert.equal(p.fresh,1);assert.equal(p.learning+p.learned,2);
+ const p=grammarTopicProgress(s,topic,now);assert.equal(p.fresh,cards.length-2);assert.equal(p.learning+p.learned,2);
  s.settings.learningAreas.grammar.direction='both';assert.equal(grammarTopicProgress(s,topic,now).learned,0);
 });

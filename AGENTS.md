@@ -42,6 +42,8 @@ Ab sofort ausschließlich Icons von https://iconmonstr.com/ verwenden. Wenn mehr
 
 ## Mandarin-Lernpräferenz (06.12.2026)
 
+Vokabel-Beispielsätze (12.12.2026): Beispiele ausdrücklich sehr einfach und anfängerfreundlich halten: kurze Alltagssätze, möglichst ein Satzgedanke, geläufige Zusatzwörter und einfache Muster wie „Ich möchte …“, „Das ist …“, „Ich habe …“. Keine unnötigen Nebensätze, Satzketten, Fachwörter oder zusätzlichen komplexen Grammatikstrukturen. Die Zielvokabel muss in ihrer passenden Bedeutung vorkommen; schwierige Zielwörter durch einen einfachen restlichen Satz erklären. Chinesisch, geprüftes Pinyin und deutsche Übersetzung zusammen ergänzen. Bereits vollständige Satzkarten benötigen keinen zusätzlichen Beispielsatz.
+
 Grundsätzlich vereinfachte chinesische Schriftzeichen verwenden. Bei Wortwahl, Bedeutung, üblichen Formulierungen und Aussprachehinweisen Taiwan-Mandarin bevorzugen, da der Nutzer Mandarin insbesondere für Aufenthalte in Taiwan lernt. Taiwanische Varianten nicht pauschal als Fehler behandeln oder durch festlandchinesische Varianten ersetzen. Die Präferenz für Taiwan-Mandarin bedeutet ausdrücklich keinen Wechsel zu traditionellen Schriftzeichen. Bei Übersetzungsprüfungen regionale Unterschiede kenntlich machen; bestehende Lerndaten nur auf ausdrücklichen Änderungsauftrag anpassen.
 
 ## Grammatik-Inhalte (08.12.2026)
@@ -61,3 +63,43 @@ Production-Lernstände und Statistiken haben Vorrang und dürfen durch lokale Ä
 Vorab-Hinweispflicht (10.12.2026): Könnte ein Feature, eine Anpassung, Migration oder ein Deployment diese Trennung verletzen oder Production-Lernstände beziehungsweise Statistiken verändern, den Nutzer vor der betreffenden Aktion konkret darauf hinweisen und seine Entscheidung abwarten. Das gilt ausdrücklich auch bei Unsicherheit, ob Daten direkt oder durch geänderte Berechnung beeinflusst werden. Unsicherheit nicht als Freigabe behandeln; eine allgemeine Deployment-Anweisung ersetzt diese vorherige Klärung nicht.
 
 Nur bei einem gesonderten ausdrücklichen Auftrag zum Datenabgleich `node scripts/sync-learning-data.mjs` zunächst im Prüflauf verwenden. Vor `--apply` sicherstellen, dass der konkrete Auftrag die geplanten Datenänderungen umfasst; Production-Lernphasen, Bewertungen und Statistiken niemals ohne ausdrückliche Freigabe verändern. Der Abgleich sichert beide Stände privat unter `data/learning-sync/`, verwendet eine gemeinsame Basis und stoppt bei Konflikten. Testdaten nicht nach Production übertragen. Daten, Sicherungen und Zugangsdaten bleiben unveröffentlicht. Offene Runden und Browser-/Anmeldedaten bleiben gerätelokal.
+
+
+## Grammatik-Lehrplan (12.12.2026)
+
+Grammatik vorrangig am aktuellen offiziellen HSK-Lehrplan ausrichten. Der verbindliche
+redaktionelle Plan steht in docs/grammar-curriculum.md; die Anzeigezuordnung in
+public/grammar-curriculum.js. HSK 1 ist in 16 eigene didaktische Lektionen gebündelt,
+nicht in offizielle Lektionsnummern. HSK 2 ist nach Prüfung der Nutzertabelle in 18 eigene didaktische Lektionen
+gegliedert. Beide Stufen gegen den offiziellen Lehrplan (2025-11 / 2026-07) prüfen. Bestehende Zusatzthemen und eigene Sätze erhalten. Bestehende
+Kartenkennungen und Lernhistorie niemals wegen einer Lehrplan-Neuordnung umschreiben.
+Grammatikbeispiele möglichst einfach halten und nach konkreten Satzmustern zuordnen.
+Ausnahme zur Pinyin-Darstellung: dekorative grammar-topic-symbol ohne Pinyin;
+grammar-pattern mit eigener Pinyin-Zeile unter dem Baustein. Inhaltliche Fließtexte
+und Titel weiterhin mit Pinyin direkt dahinter in Klammern.
+
+
+## Grammatik-Übungsumfang (12.12.2026)
+
+Für jedes definierte Grammatik- und Satzbauthema fünf leichte und fünf schwierigere
+vollständige Übersetzungsübungen anbieten, jeweils innerhalb seiner HSK-Stufe.
+Schwierigere Übungen dürfen länger sein und bekannte Bausteine verbinden; sie sollen
+in echten Alltagssituationen brauchbar bleiben. Keine höheren Grammatikstrukturen
+einbauen, nur um die Schwierigkeit zu erhöhen. Beide Gruppen kenntlich machen.
+Dies gilt auch für zukünftige Themen; praktische Taiwan-Ergänzungen ebenfalls in
+fünf einfache und fünf erweiterte Alltagsübungen gliedern. Diese Übungsgruppen sind
+unabhängig von Lernphasen und den weiterhin nicht beauftragten Themen-Schwierigkeitsfiltern.
+Bestehende Karten-IDs/Sätze erhalten; Gruppen durch Anzeigemetadaten zuordnen.
+
+
+## Gezielte Grammatik-Vertiefung (12.12.2026)
+
+Fünf leichte plus fünf erweiterte Übungen bleiben der Grundbestand pro Thema.
+Breite Themen dürfen bei fachlichem Nutzen auf 15–20 Karten ergänzt werden,
+insbesondere Zählwörter, beide Verwendungen von 了, Ergebnis-/Richtungsergänzungen
+und Vergleiche. Jede Zusatzkarte soll einen neuen Anwendungsfall oder eine typische
+Verwechslung zeigen, keine reine Namens-/Getränkevariation. Zusatzkarten als
+„Weitere Anwendungen“ getrennt vom Grundbestand kennzeichnen und innerhalb der
+jeweiligen HSK-Stufe halten. Gezielte Vergleichsthemen (Modalverben; 的/得/地)
+bevorzugen, statt einzelne Kategorien unnötig groß zu machen. Enge Fragethemen
+behalten normalerweise zehn Karten. Bestehende IDs und Lernphasen erhalten.

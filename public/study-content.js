@@ -6,7 +6,7 @@ const esc = value => String(value || "").replace(/[&<>"']/g,
 
 export function renderStudyContent({ card: c, reverse, revealed, hidePinyin, pinyinShown, audio = () => "" }) {
   const chinese = c.lang === "zh";
-  const showPinyin = reverse || !hidePinyin || pinyinShown;
+  const showPinyin = revealed || reverse || !hidePinyin || pinyinShown;
   const sentencePinyin = revealed ? examplePinyin(c) : '';
   const toggle = chinese && !reverse && hidePinyin && !showPinyin && c.pinyin
     ? `<button class="pinyin-toggle" id="pinyin-toggle" aria-expanded="false">Pinyin anzeigen</button>` : "";
