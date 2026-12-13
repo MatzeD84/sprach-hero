@@ -1,5 +1,5 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import { dayKey, progressFrom } from './learning.js?v=e9a0d133e9e74a2b';
+import { dayKey, progressFrom } from './learning.js?v=ca9d43e3cf6f58bc';
 import { activeHistory, learningEvents, resetCutoffs } from './resets.js?v=58d961bedc218c22';
 
 export const DIRECTIONS = ['target-de', 'de-target'];
@@ -15,7 +15,7 @@ export function studyCards(state) {
 }
 export function directionProgress(state, now = Infinity) {
   const cards=new Map(state.cards.map(c=>[c.id,c])),events=learningEvents(state,now);
-  return Object.assign({},...['vocabulary','grammar','dialogue'].map(area=>progressFrom(events.filter(e=>learningArea(cards.get(e.cardId))===area).map(event=>({...event,cardId:studyKey(event.cardId,eventDirection(event,state))})),areaSettings(state,area).intervals)));
+  return Object.assign({},...['vocabulary','grammar','dialogue'].map(area=>progressFrom(events.filter(e=>learningArea(cards.get(e.cardId))===area).map(event=>({...event,cardId:studyKey(event.cardId,eventDirection(event,state))})),areaSettings(state,area).intervals,{calendarDays:area==='vocabulary'})));
 }
 export function directionRetries(state, now = Infinity) {
   const last = new Map();

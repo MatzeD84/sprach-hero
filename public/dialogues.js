@@ -1,11 +1,11 @@
-import {renderDialogueStatus} from './dialogue-status.js?v=eaefb4b93ff06f13';
+import {renderDialogueStatus} from './dialogue-status.js?v=732cc3c7e46fbf79';
 import {isDialogue,dialogueRoles,groupDialogueRows,normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
-import {createDialoguePractice,escapeDialogue as esc} from './dialogue-practice.js?v=932cefacd4499d3a';
+import {createDialoguePractice,escapeDialogue as esc} from './dialogue-practice.js?v=fbe094d02c0594a6';
 import {icon,closeIcon} from './icons.js?v=769731e7ce533883';
-import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=1b16afb13ca6fabd';
+import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=dc2c3a770c04b4e1';
 import {readExcel,markedExcel} from './excel-workbook.js?v=d43d7a8211ebff70';
 import {identifyRows} from './excel-core.js?v=26f6df0194d6ddf3';
-import {learningStatus} from './learning.js?v=e9a0d133e9e74a2b';
+import {learningStatus} from './learning.js?v=ca9d43e3cf6f58bc';
 
 function download(bytes,name) {
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

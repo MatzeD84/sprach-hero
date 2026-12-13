@@ -1,12 +1,12 @@
 import {curriculumSections,curriculumLesson} from './grammar-curriculum.js?v=1d59cd1122d8f4f3';
 import {grammarText,grammarReading} from './grammar-pinyin.js?v=a78893fa47a106bb';
-import {grammarTopicProgress} from './grammar-progress.js?v=3ccc1a591f35144b';
+import {grammarTopicProgress} from './grammar-progress.js?v=62ba5c64c15514e0';
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {grammarTopics,grammarTopic,grammarTopicName,grammarTags,grammarExerciseLabel} from './grammar-data.js?v=fa792181421321d2';
 import {icon,closeIcon,audioIcon} from './icons.js?v=769731e7ce533883';
-import {directionProgress,directionRetries,dialogueDirection,studyKey,directionAllowed} from './directions.js?v=6af60eca95de7773';
-import {schedule} from './learning.js?v=e9a0d133e9e74a2b';
-import {shuffled} from './session.js?v=5c6584274804ff38';
+import {directionProgress,directionRetries,dialogueDirection,studyKey,directionAllowed} from './directions.js?v=d77b33fbd5080ed1';
+import {schedule} from './learning.js?v=ca9d43e3cf6f58bc';
+import {shuffled} from './session.js?v=671d82cf7d57bf93';
 import {renderStudyContent} from './study-content.js?v=48f6967ef8a140b6';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function renderGrammarExamples(topic){

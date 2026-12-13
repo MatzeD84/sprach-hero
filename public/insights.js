@@ -1,8 +1,8 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=fbdb1508690b51fd';
-import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=6af60eca95de7773";
+import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=d77b33fbd5080ed1";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { dayKey, schedule, DAY } from "./learning.js?v=e9a0d133e9e74a2b";
+import { dayKey, schedule, DAY } from "./learning.js?v=ca9d43e3cf6f58bc";
 
 export const searchText = value => String(value || "").normalize("NFKD")
   .replace(/\p{M}/gu, "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim();

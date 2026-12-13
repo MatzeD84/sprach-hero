@@ -1,26 +1,26 @@
 import {areaSettings,renderAreaSettings,readAreaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=b0fdf4d6b61cb4c5';
-import {createGrammarLibrary} from './grammar-library.js?v=da7b73ffd764c366';
-import {createGrammar} from './grammar.js?v=a89f454f98788ab3';
-import {renderDialogueDashboard} from './dialogue-dashboard.js?v=db9d0ac8341d597c';
-import {createDialogues} from './dialogues.js?v=daf51d1fbdd997d0';
+import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=42d43ecee3c706a3';
+import {createGrammarLibrary} from './grammar-library.js?v=2dfc2e618fd8aa52';
+import {createGrammar} from './grammar.js?v=790285cc2448afeb';
+import {renderDialogueDashboard} from './dialogue-dashboard.js?v=9d57161e5977d9cb';
+import {createDialogues} from './dialogues.js?v=1da430c664347189';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=fbdb1508690b51fd';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=c7cee383f02b2192';
-import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=6af60eca95de7773";
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=dd775680d136930d';
+import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=d77b33fbd5080ed1";
 import { renderStudyContent } from "./study-content.js?v=48f6967ef8a140b6";
 import { renderDashboardHero } from "./dashboard-hero.js?v=bc46a6364b387810";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
 import { planBackup } from "./backup.js?v=5f5966cbf3b23818";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=592ef0e95c2a935b";
+import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=6cb9d9827198656a";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=1b16afb13ca6fabd";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=dc2c3a770c04b4e1";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=8fc56a3270716b0d";
+} from "./reports.js?v=acb10b21ff39040b";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=769731e7ce533883";
-import { createExcelUI } from "./excel-ui.js?v=3f82532824057112";
+import { createExcelUI } from "./excel-ui.js?v=6ab5ee109987f841";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=05b46cd4d533bbbb";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
@@ -34,13 +34,13 @@ import {
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=5c6584274804ff38";
-import { createCollection } from "./collection.js?v=05409a3e3cc48a88";
+} from "./session.js?v=671d82cf7d57bf93";
+import { createCollection } from "./collection.js?v=9ea1467ffa797af7";
 import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
   dayKey,
-} from "./learning.js?v=e9a0d133e9e74a2b";
+} from "./learning.js?v=ca9d43e3cf6f58bc";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -453,7 +453,7 @@ function openLogin() {
   render();
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Vokabeln</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei beiden Richtungen beginnt eine neue Vokabel mit Deutsch. Jede Richtung hat einen eigenen Lernstand. Die Gegenrichtung bleibt am selben Tag ausgeblendet.</span><select name="direction"><option value="target-de" ${data.settings.direction === "target-de" ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${data.settings.direction === "de-target" ? "selected" : ""}>Deutsch → ${languageName()}</option><option value="both" ${data.settings.direction === "both" ? "selected" : ""}>Beide Richtungen</option></select>${data.events.some(event=>!event.direction) ? `<span class="legacy-direction-hint">Bisheriger Lernstand: ${data.settings.legacyDirection === "de-target" ? "Deutsch → " + languageName() : languageName() + " → Deutsch"}. Die Gegenrichtung beginnt neu.</span>` : ""}</label><label>Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Tagesziel: neue Karten <span>Deine empfohlene Tagesmenge je Sprache. Die tägliche Portion plant neue Karten bis zu diesem Ziel ein. Danach kannst du über „Mehr neue Karten lernen“ bewusst weiterlernen. 0 bedeutet kein Tagesziel. Bei beiden Lernrichtungen zählt jede erstmals bewertete Richtung als neue Karte.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der chinesischen Kartenseite zunächst verbergen</label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p>${renderAreaSettings(data)}<button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>${resetSettings()}`}`;
+  return `<div class="page-title"><div><div class="eyebrow">SO WIE ES ZU DIR PASST</div><h1>Einstellungen<span class="green">.</span></h1><p>Nur das Wesentliche. Den Rest übernimmt dein Lernplan.</p></div></div><nav class="settings-tabs" aria-label="Einstellungsbereiche"><button data-settings-section="learning" class="${settingsSection === "learning" ? "active" : ""}" aria-pressed="${settingsSection === "learning"}">Lernen & Daten</button><button data-settings-section="security" class="${settingsSection === "security" ? "active" : ""}" aria-pressed="${settingsSection === "security"}">Sicherheit</button></nav>${settingsSection === "security" ? authUI.settings() : `${connectionSettings()}<form id="settings-form" class="settings-card"><h2>Vokabeln</h2><label>Lernsprache <span>Dashboard, Sammlung und Lernrunden zeigen nur diese Sprache. Deine Fortschritte bleiben je Sprache erhalten.</span><select name="language"><option value="zh" ${activeLanguage() === "zh" ? "selected" : ""}>Chinesisch</option><option value="en" ${activeLanguage() === "en" ? "selected" : ""}>Englisch</option></select></label><label>Lernrichtung <span>Bei beiden Richtungen beginnt eine neue Vokabel mit Deutsch. Jede Richtung hat einen eigenen Lernstand. Die Gegenrichtung bleibt am selben Tag ausgeblendet.</span><select name="direction"><option value="target-de" ${data.settings.direction === "target-de" ? "selected" : ""}>${languageName()} → Deutsch</option><option value="de-target" ${data.settings.direction === "de-target" ? "selected" : ""}>Deutsch → ${languageName()}</option><option value="both" ${data.settings.direction === "both" ? "selected" : ""}>Beide Richtungen</option></select>${data.events.some(event=>!event.direction) ? `<span class="legacy-direction-hint">Bisheriger Lernstand: ${data.settings.legacyDirection === "de-target" ? "Deutsch → " + languageName() : languageName() + " → Deutsch"}. Die Gegenrichtung beginnt neu.</span>` : ""}</label><label>Rundengröße <span>Bis zu dieser Anzahl Karten pro Runde. Nochmal-Karten bleiben in der Runde.</span><select name="limit">${[5, 10, 15, 20, 30, 50].map((n) => `<option ${data.settings.limit === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Tagesziel: neue Karten <span>Deine empfohlene Tagesmenge je Sprache. Die tägliche Portion plant neue Karten bis zu diesem Ziel ein. Danach kannst du über „Mehr neue Karten lernen“ bewusst weiterlernen. 0 bedeutet kein Tagesziel. Bei beiden Lernrichtungen zählt jede erstmals bewertete Richtung als neue Karte.</span><select name="newLimit">${[0,5,10,15,20,30,50].map(n=>`<option value="${n}" ${(data.settings.newLimit ?? 5)===n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="hidePinyin" ${data.settings.hidePinyin ? "checked" : ""}>Pinyin auf der chinesischen Kartenseite zunächst verbergen</label><label>Lernphasen <span>„Gewusst“ bringt dich eine Phase weiter. „Nochmal“: erneut in dieser Runde; „Unsicher“: 10 Minuten und eine Phase zurück.</span><select name="intervals"><option value="1,3,7,21,64,180,300" ${data.settings.intervals.join(",") === "1,3,7,21,64,180,300" ? "selected" : ""}>Entspannt · 1, 3, 7, 21, 64, 180, 300 Tage</option><option value="1,2,5,14,64,180,300" ${data.settings.intervals.join(",") === "1,2,5,14,64,180,300" ? "selected" : ""}>Engmaschig · 1, 2, 5, 14, 64, 180, 300 Tage</option></select></label><p class="muted">Vokabel-Wiederholungen ab einem Tag werden am jeweiligen Kalendertag ab 00:00 Uhr fällig, nach der Zeitzone deines Geräts. Kurze Wiederholungen bleiben minutengenau. Nach der Wiederholung nach 300 Tagen markiert „Gewusst“ die Karte als gelernt. Sie wird dann nicht mehr regulär abgefragt. Änderungen berechnen vorhandene Termine neu.</p>${renderAreaSettings(data)}<button class="primary">Einstellungen speichern</button></form><section class="settings-card"><h2>Dein Lernstand gehört dir</h2><p>Exportiere eine zusätzliche Sicherung deiner Karten und Antworten. Beim Import werden sie mit deinem Lernstand zusammengeführt.</p><div class="button-group"><button class="primary" id="excel-open">Excel importieren</button><button class="secondary" id="export">Sicherung herunterladen</button><button class="secondary" id="import-open">Sicherung wiederherstellen</button><input type="file" id="import" accept="application/json,.json" hidden></div><p class="muted">Änderungen werden offline lokal gespeichert und nach der Anmeldung mit deiner Datenbank abgeglichen.</p></section>${resetSettings()}`}`;
 }
 
 function resetSettings() {

@@ -103,3 +103,23 @@ Verwechslung zeigen, keine reine Namens-/Getränkevariation. Zusatzkarten als
 jeweiligen HSK-Stufe halten. Gezielte Vergleichsthemen (Modalverben; 的/得/地)
 bevorzugen, statt einzelne Kategorien unnötig groß zu machen. Enge Fragethemen
 behalten normalerweise zehn Karten. Bestehende IDs und Lernphasen erhalten.
+
+## Offener Feature-Branch: Tagebuch (13.12.2026)
+
+`feature/diary` enthält den lokal vorbereiteten Tagebuchbereich mit ChatGPT-Abo-Chat
+(Commit `072afc2`). Der Nutzer hat ausdrücklich festgehalten, dass dort noch offene
+TODOs bestehen und wir später weiterarbeiten. Das Feature nicht als abgeschlossen
+oder zur Veröffentlichung freigegeben behandeln. Bekannte offene Punkte sind die
+erneute Anmeldung bei abgelaufenen Tokens und die gesondert zu klärende Freigabe
+für einen gehosteten KI-Zugang; weitere TODOs bei Wiederaufnahme gemeinsam erfassen.
+Bis dahin normale Anpassungen auf `main`; Tagebuch weder mergen noch deployen ohne
+erneuten ausdrücklichen Auftrag. Details des bisherigen Stands: `docs/diary.md`
+auf `feature/diary`. Lokale Tagebuchdaten und private Anmeldedaten bleiben erhalten.
+
+## Kalendertage bei Vokabel-Wiederholungen (13.12.2026)
+
+Reguläre Vokabel-Abstände ab einem Tag sind ab 00:00 Uhr des Ziel-Kalendertags
+in der lokalen Browser-Zeitzone fällig, auch bei bestehenden Bewertungen. Kurze
+Wiederholungen bleiben minutengenau. Dialoge und Grammatik sind davon ausgenommen.
+Keine Bewertungsdaten oder Phasen dafür umschreiben. Die historische Erfolgsquote
+behält ihre bisherige zeitbasierte Auswertungsregel; Details: docs/calendar-learning.md.

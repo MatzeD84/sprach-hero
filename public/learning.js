@@ -9,6 +9,7 @@ export function schedule(
   intervals,
   now = Date.now(),
   scheduleVersion = 2,
+  { calendarDays = false } = {},
 ) {
   if (rating === "reset")
     return {
@@ -39,9 +40,18 @@ export function schedule(
       : rating === "hard"
         ? 600000
         : intervals[phase - 1] * DAY;
+  let due = now + delay;
+  // Calendar scheduling is opt-in for vocabulary only. Short retries retain
+  // their precise elapsed-time delays, including retries in higher phases.
+  if (calendarDays && rating === 'good' && !learned && Number.isInteger(intervals[phase - 1]) && intervals[phase - 1] >= 1) {
+    const date = new Date(now);
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + intervals[phase - 1]);
+    due = +date;
+  }
   return {
     phase,
-    due: learned ? null : now + delay,
+    due: learned ? null : due,
     ...(learned ? { learned: true } : {}),
     updatedAt: now,
     reviews: (previous?.reviews || 0) + 1,
@@ -70,7 +80,7 @@ export function matchesLearningFilter(
   if (filter === "learning") return !!progress && !progress.learned;
   return learningStatus(progress, retry, now) === filter;
 }
-export function progressFrom(events, intervals) {
+export function progressFrom(events, intervals, options = {}) {
   const result = {};
   for (const e of [...events].sort(
     (a, b) => a.at - b.at || a.id.localeCompare(b.id),
@@ -81,6 +91,7 @@ export function progressFrom(events, intervals) {
       intervals,
       e.at,
       e.scheduleVersion || 1,
+      options,
     );
   return result;
 }
