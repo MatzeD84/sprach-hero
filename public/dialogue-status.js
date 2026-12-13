@@ -1,4 +1,5 @@
-import {escapeDialogue as esc} from './dialogue-practice.js?v=fbe094d02c0594a6';
+import {escapeDialogue as esc} from './dialogue-practice.js?v=a0dcec822e077ef3';
+import {isLearningDue} from './learning.js?v=bbaeb754805c88d8';
 
 export function dialogueStatus(progress,intervals,{allowed=true,now=Date.now()}={}) {
   if(progress?.learned)return {phase:'Gelernt',next:'Abgeschlossen',state:'learned'};
@@ -9,8 +10,10 @@ export function dialogueStatus(progress,intervals,{allowed=true,now=Date.now()}=
   if(!progress)return {phase,next:'Noch nicht begonnen',state:'new'};
   const afterTomorrow=new Date(tomorrow);afterTomorrow.setDate(afterTomorrow.getDate()+1);
   const due=progress.due;
-  const next=due<=now?'Heute fällig':due<+tomorrow?`Heute, ${new Date(due).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}`:due<+afterTomorrow?'Morgen':new Date(due).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
-  return {phase,next,state:due<=now?'due':'learning'};
+  if(!Number.isFinite(due))return {phase,next:'Kein Wiederholungstermin',state:'learning'};
+  const ready=isLearningDue(progress,false,now);
+  const next=ready?'Heute fällig':due<+tomorrow?`Heute, ${new Date(due).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}`:due<+afterTomorrow?'Morgen':new Date(due).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+  return {phase,next,state:ready?'due':'learning'};
 }
 
 export function renderDialogueStatus(card,{directions,progress,intervals,allowed,now=Date.now()}) {

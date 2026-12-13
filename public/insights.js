@@ -1,8 +1,8 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=fbdb1508690b51fd';
-import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=d77b33fbd5080ed1";
+import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=d1afd6799637d43a";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { dayKey, schedule, DAY } from "./learning.js?v=ca9d43e3cf6f58bc";
+import { dayKey, schedule, DAY, isLearningDue } from "./learning.js?v=bbaeb754805c88d8";
 
 export const searchText = value => String(value || "").normalize("NFKD")
   .replace(/\p{M}/gu, "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
@@ -37,7 +37,7 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   const retry = c => last.get(studyKey(c.id, c.direction)) === "again";
   const value = c => p[studyKey(c.id, c.direction)];
   const categoryOrder=learningCategoryOrder(state.categoryState?.[lang]||{},variants.map(c=>c.category)),categoryRank=new Map(categoryOrder.map((p,i)=>[p,i]));
-  const allDue = allowed.filter(c => value(c) && !value(c).learned && (early || retry(c) || value(c).due <= now))
+  const allDue = allowed.filter(c => value(c) && !value(c).learned && (early || isLearningDue(value(c),retry(c),now)))
     .sort((a,b) => (categoryRank.get(a.category)??Infinity)-(categoryRank.get(b.category)??Infinity) || Number(retry(b))-Number(retry(a)) || value(a).due-value(b).due || a.id.localeCompare(b.id));
   const allFresh = allowed.filter(c => !value(c)).sort((a,b)=>(categoryRank.get(a.category)??Infinity)-(categoryRank.get(b.category)??Infinity));
   const seen = new Set();
@@ -50,6 +50,19 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   const plannedNew = extraNew ? fresh : fresh.slice(0,remainingNew);
   return { due, fresh, availableNew, plannedNew, remainingNew, introduced, newLimit, goalReached, activeCategoryCount:(state.categoryState?.[lang]?.activePaths || []).length, cards: [...due, ...plannedNew],
     buried: variants.filter(c=>chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
+}
+export function unavailableRoundMessage(state,lang,{category=null,filter='all',now=Date.now()}={}) {
+  const progress=directionProgress(state,now),chosen=dayDirections(state,now);
+  const variants=studyCards(state).filter(c=>c.lang===lang&&!['dialogue','grammar'].includes(c.kind)&&isLearningCategory(state,lang,c.category)&&(!category||c.category===category||c.category.startsWith(category+'::')));
+  if(!variants.length)return 'Aktiviere zuerst eine Kategorie über die Glühbirne zum Lernen.';
+  const plan=dailyPlan(state,lang,now);
+  if(!category&&filter==='all'&&plan.goalReached&&plan.availableNew.length)return 'Dein Tagesziel für neue Karten ist erreicht. Über „Mehr neue Karten lernen“ kannst du bewusst weiterlernen.';
+  const waiting=variants.filter(c=>{
+    const p=progress[studyKey(c.id,c.direction)];
+    return !p?.learned && (filter!=='new'||!p) && (filter!=='due'||!!p) && (filter!=='favorites'||c.favorite) && chosen.has(c.id)&&chosen.get(c.id)!==c.direction;
+  });
+  if(waiting.length)return 'Die andere Lernrichtung der heute geübten Karten wird morgen freigegeben. Aktuell sind hier keine passenden Karten verfügbar.';
+  return filter==='due'?'Hier sind gerade keine Wiederholungen fällig.':'Hier sind gerade keine Wiederholungen fällig und keine neuen Karten verfügbar.';
 }
 export function difficultCards(state, lang, now = Date.now()) {
   const p = directionProgress(state, now);
@@ -84,7 +97,7 @@ export function reviewAccuracy(state, lang, days = 30, now = Date.now()) {
     let before = progress[id];
     if (before && before.updatedAt <= cutoffs.cardAt(e.cardId) && e.at > cutoffs.cardAt(e.cardId)) before=undefined;
     if (e.rating !== "reset") {
-      if (!seenDay.has(key) && before && !before.learned && before.due <= e.at &&
+      if (!seenDay.has(key) && isLearningDue(before,false,e.at) &&
           dayKey(before.updatedAt) !== dayKey(e.at) && ["again","hard","good"].includes(e.rating) && e.at >= +start && e.at > cutoffs.cardStatisticsAt(e.cardId)) {
         total++; if (e.rating === "good") good++;
       }

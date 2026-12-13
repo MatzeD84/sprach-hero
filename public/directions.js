@@ -1,5 +1,5 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import { dayKey, progressFrom } from './learning.js?v=ca9d43e3cf6f58bc';
+import { dayKey, progressFrom, isLearningDue } from './learning.js?v=bbaeb754805c88d8';
 import { activeHistory, learningEvents, resetCutoffs } from './resets.js?v=58d961bedc218c22';
 
 export const DIRECTIONS = ['target-de', 'de-target'];
@@ -71,7 +71,7 @@ export function dialogueDirection(state,id,now=Date.now()) {
   const chosen=dayDirections(state,now).get(id),directions=selectedDirections(state,learningArea(state.cards.find(c=>c.id===id)));
   if(chosen)return directions.includes(chosen)?chosen:null;
   const p=directionProgress(state,now),value=d=>p[studyKey(id,d)];
-  const due=directions.filter(d=>value(d) && !value(d).learned && value(d).due<=now)
+  const due=directions.filter(d=>isLearningDue(value(d),false,now))
     .sort((a,b)=>value(a).due-value(b).due);
   return due[0] || directions.find(d=>!value(d)) || directions.filter(d=>!value(d).learned)
     .sort((a,b)=>value(a).due-value(b).due)[0] || directions[0];

@@ -1,26 +1,27 @@
+import {renderDailyProgress} from './daily-progress.js?v=60651d4ac091e7c8';
 import {areaSettings,renderAreaSettings,readAreaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=42d43ecee3c706a3';
-import {createGrammarLibrary} from './grammar-library.js?v=2dfc2e618fd8aa52';
-import {createGrammar} from './grammar.js?v=790285cc2448afeb';
-import {renderDialogueDashboard} from './dialogue-dashboard.js?v=9d57161e5977d9cb';
-import {createDialogues} from './dialogues.js?v=1da430c664347189';
+import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=63b4ff1e0b4178c3';
+import {createGrammarLibrary} from './grammar-library.js?v=7040f304ec15c5c4';
+import {createGrammar} from './grammar.js?v=ad3c12acd5995a5e';
+import {renderDialogueDashboard} from './dialogue-dashboard.js?v=a8889b3e0c5cff88';
+import {createDialogues} from './dialogues.js?v=9e89d98980df314c';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=fbdb1508690b51fd';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=dd775680d136930d';
-import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=d77b33fbd5080ed1";
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=01e756289e39f3b5';
+import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=d1afd6799637d43a";
 import { renderStudyContent } from "./study-content.js?v=48f6967ef8a140b6";
-import { renderDashboardHero } from "./dashboard-hero.js?v=bc46a6364b387810";
+import { renderDashboardHero } from "./dashboard-hero.js?v=201c0e7c8f069411";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
 import { planBackup } from "./backup.js?v=5f5966cbf3b23818";
-import { dailyPlan, difficultCards, similarCards } from "./insights.js?v=6cb9d9827198656a";
+import { dailyPlan, difficultCards, similarCards, unavailableRoundMessage } from "./insights.js?v=c6d52863b8cf4478";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=dc2c3a770c04b4e1";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=51b6136a030e42df";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=acb10b21ff39040b";
+} from "./reports.js?v=5d01ac1b4913a4f7";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=769731e7ce533883";
-import { createExcelUI } from "./excel-ui.js?v=6ab5ee109987f841";
+import { createExcelUI } from "./excel-ui.js?v=db7c253a82045c8c";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
 import { openStorage } from "./storage.js?v=05b46cd4d533bbbb";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
@@ -34,13 +35,13 @@ import {
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=671d82cf7d57bf93";
-import { createCollection } from "./collection.js?v=9ea1467ffa797af7";
+} from "./session.js?v=95fae56c1e289019";
+import { createCollection } from "./collection.js?v=329a23b7f6df8f31";
 import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
   dayKey,
-} from "./learning.js?v=ca9d43e3cf6f58bc";
+} from "./learning.js?v=bbaeb754805c88d8";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -386,9 +387,8 @@ function home(count) {
   const resume = savedRound();
   homeRoundPreview = resume ? [] : dailyRoundCards(plan,directionProgress(data),directionRetries(data),data.settings.limit);
   const displayedCards = resume ? resume.session.ids.map(id=>data.cards.find(c=>c.id===id)).filter(Boolean) : homeRoundPreview;
-  const p = progress();
   return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit,roundCards:displayedCards,roundMix:displayedCards.reduce((mix,c)=>{const learned=directionProgress(data)[studyKey(c.id,c.direction || resume?.session.directions?.[c.id] || legacyDirection(data))];mix[learned ? "reviews" : "fresh"]++;return mix;},{reviews:0,fresh:0})})}
-  <section class="stats" aria-label="Dein Fortschritt"><div><span class="stat-icon" aria-hidden="true">${icon("clock")}</span><div><b>${plan.introduced}<small>${plan.newLimit ? ` / ${plan.newLimit}` : ""}</small></b><span>${plan.newLimit ? (plan.goalReached ? "Tagesziel erreicht ✓" : "Neue Karten heute · Tagesziel") : "Neue Karten heute"}</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("cards")}</span><div><b>${activeCards().filter(c=>c.kind!=='grammar').length}</b><span>Karten in deiner Sammlung</span></div></div><div><span class="stat-icon" aria-hidden="true">${icon("check")}</span><div><b>${activeCards().filter(c=>c.kind!=='grammar'&&p[c.id]?.learned).length}</b><span>Gelernt</span></div></div></section>
+  ${renderDailyProgress(data,activeLanguage(),plan)}
   ${renderDialogueDashboard(data,activeLanguage())}${renderGrammarDashboard(data,activeLanguage())}${renderFavoritesModule(vocabularyCards())}${difficultOverview()}${renderGrammarStatistics(data,activeLanguage())}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
 function collection() {
@@ -552,7 +552,7 @@ function start(category = null, filter = "all", extraNew = false, rocket = false
     : !category && !extraNew && filter === "all" ? dailyRoundCards(dailyPlan(data,activeLanguage()),currentProgress,directionRetries(data),data.settings.limit)
     : roundCards(filtered, currentProgress, directionRetries(data), data.settings.limit);
   homeRoundPreview = [];
-  if (!cards.length) { toast("Hier sind gerade keine Karten fällig oder neue Karten freigegeben."); return; }
+  if (!cards.length) { toast(unavailableRoundMessage(data,activeLanguage(),{category,filter})); return; }
   session = newSession(
     cards.map((c) => c.id),
     [...retries],

@@ -62,10 +62,13 @@ export function mergeEvents(a, b) {
     ...new Map([...a, ...b].map((event) => [event.id, event])).values(),
   ].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
 }
+export function isLearningDue(progress, retry = false, now = Date.now()) {
+  return !!progress && !progress.learned && Number.isFinite(progress.due) && (retry || progress.due <= now);
+}
 export function learningStatus(progress, retry = false, now = Date.now()) {
   if (!progress) return "new";
   if (progress.learned) return "learned";
-  return retry || (progress.due !== null && progress.due <= now)
+  return isLearningDue(progress, retry, now)
     ? "due"
     : progress.newDirections > 0 ? "new" : "learning";
 }

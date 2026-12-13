@@ -1,12 +1,12 @@
 import {curriculumSections,curriculumLesson} from './grammar-curriculum.js?v=1d59cd1122d8f4f3';
 import {grammarText,grammarReading} from './grammar-pinyin.js?v=a78893fa47a106bb';
-import {grammarTopicProgress} from './grammar-progress.js?v=62ba5c64c15514e0';
+import {grammarTopicProgress} from './grammar-progress.js?v=91930dfee89f3aba';
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {grammarTopics,grammarTopic,grammarTopicName,grammarTags,grammarExerciseLabel} from './grammar-data.js?v=fa792181421321d2';
 import {icon,closeIcon,audioIcon} from './icons.js?v=769731e7ce533883';
-import {directionProgress,directionRetries,dialogueDirection,studyKey,directionAllowed} from './directions.js?v=d77b33fbd5080ed1';
-import {schedule} from './learning.js?v=ca9d43e3cf6f58bc';
-import {shuffled} from './session.js?v=671d82cf7d57bf93';
+import {directionProgress,directionRetries,dialogueDirection,studyKey,directionAllowed} from './directions.js?v=d1afd6799637d43a';
+import {schedule,isLearningDue} from './learning.js?v=bbaeb754805c88d8';
+import {shuffled} from './session.js?v=95fae56c1e289019';
 import {renderStudyContent} from './study-content.js?v=48f6967ef8a140b6';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function renderGrammarExamples(topic){
@@ -19,7 +19,7 @@ export function grammarPlan(state,topicId,now=Date.now()) {
   const progress=directionProgress(state,now),retries=directionRetries(state,now);
   const ready=state.cards.filter(c=>c.kind==='grammar' && (!topicId || c.grammarTopic===topicId)).flatMap(card=>{
     const direction=dialogueDirection(state,card.id,now),p=progress[studyKey(card.id,direction)];
-    return direction && directionAllowed(state,card.id,direction,now) && (!p || !p.learned && (p.due<=now || retries.has(studyKey(card.id,direction)))) ? [{...card,direction}] : [];
+    return direction && directionAllowed(state,card.id,direction,now) && (!p || isLearningDue(p,retries.has(studyKey(card.id,direction)),now)) ? [{...card,direction}] : [];
   }).sort((a,b)=>Number(!progress[studyKey(a.id,a.direction)])-Number(!progress[studyKey(b.id,b.direction)]));
   return ready;
 }

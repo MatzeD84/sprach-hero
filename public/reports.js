@@ -1,8 +1,8 @@
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=d77b33fbd5080ed1";
+import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=d1afd6799637d43a";
 import { statisticsEvents, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { reviewAccuracy, difficultCards } from "./insights.js?v=6cb9d9827198656a";
-import { dayKey } from "./learning.js?v=ca9d43e3cf6f58bc";
+import { reviewAccuracy, difficultCards } from "./insights.js?v=c6d52863b8cf4478";
+import { dayKey } from "./learning.js?v=bbaeb754805c88d8";
 
 function calendarDay(time, offset = 0) {
   const d = new Date(time);
@@ -75,7 +75,7 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   let overdue = 0;
   for (const c of cards) {
     const p = progress[studyKey(c.id,c.direction)];
-    if (!p || p.learned || p.due === null) continue;
+    if (!p || p.learned || !Number.isFinite(p.due)) continue;
     if (p.due < forecast[0].at) overdue++;
     const buriedToday = chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction;
     const index = buriedToday && p.due < calendarDay(now,1).getTime() ? 1 :

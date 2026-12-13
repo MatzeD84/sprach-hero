@@ -1,8 +1,8 @@
 import {categoryLearningStatus} from './category-learning.js?v=fbdb1508690b51fd';
-import { directionProgress, selectedDirections, studyKey } from "./directions.js?v=d77b33fbd5080ed1";
-import { cardMatches, difficultCards, searchText } from "./insights.js?v=6cb9d9827198656a";
-import { matchesLearningFilter } from "./learning.js?v=ca9d43e3cf6f58bc";
-import { pendingRetryIds } from "./session.js?v=671d82cf7d57bf93";
+import { directionProgress, dayDirections, directionRetries, selectedDirections, studyKey } from "./directions.js?v=d1afd6799637d43a";
+import { cardMatches, difficultCards, searchText } from "./insights.js?v=c6d52863b8cf4478";
+import { matchesLearningFilter, isLearningDue } from "./learning.js?v=bbaeb754805c88d8";
+import { pendingRetryIds } from "./session.js?v=95fae56c1e289019";
 import { closeIcon, icon } from "./icons.js?v=769731e7ce533883";
 import {
   categoryLabel,
@@ -18,7 +18,7 @@ import {
   relocateMany,
   removeCategory,
   reorder,
-} from "./categories.js?v=dc2c3a770c04b4e1";
+} from "./categories.js?v=51b6136a030e42df";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -36,13 +36,13 @@ export function categoryVocabulary(cards, path, { includeChildren = true, query 
     .sort((a,b) => a.category.localeCompare(b.category, 'de', {numeric:true}) ||
       a.meaning.localeCompare(b.meaning, 'de', {numeric:true}) || a.id.localeCompare(b.id));
 }
-export function vocabularyStages(values, intervals, now = Date.now()) {
+export function vocabularyStages(values, intervals, now = Date.now(), {allowed=[],retries=[]}={}) {
   const stages = new Map();
-  for (const p of values) {
+  for (const [index,p] of values.entries()) {
     const days = p?.phase > 0 ? intervals[Math.min(p.phase,intervals.length)-1] : null;
     const label = !p ? 'Neu' : p.learned ? 'Gelernt' : !p.phase ? 'Wiederholung' :
       `Lernstufe: ${days} ${days === 1 ? 'Tag' : 'Tage'}`;
-    const status = !p ? 'new' : p.learned ? 'learned' : p.due <= now ? 'due' : 'learning';
+    const status = !p ? 'new' : p.learned ? 'learned' : allowed[index]!==false && isLearningDue(p,retries[index]??p.retry??false,now) ? 'due' : 'learning';
     if (!stages.has(label) || status === 'due') stages.set(label,{label,status});
   }
   return [...stages.values()];
@@ -60,6 +60,7 @@ export function createCollection(ctx) {
     progressSnapshot = {},
     retrySnapshot = new Set();
   let difficultIds = new Set(), directionState = {}, directionList = [];
+  let chosenDirections=new Map(),directionRetrySnapshot=new Set(),snapshotTime=Date.now();
   const matchesFilter = (c, filter = statusFilter) => filter === "favorites" ? !!c.favorite : filter === "difficult" ? difficultIds.has(c.id) : matchesLearningFilter(progressSnapshot[c.id], filter, (progressSnapshot[c.id]?.retry ?? retrySnapshot.has(c.id)));
   const mutationCards=()=>ctx.allCards || ctx.cards;
   const paths = () => categoryPaths(mutationCards(), ctx.state.paths);
@@ -72,8 +73,9 @@ export function createCollection(ctx) {
     ctx.render();
   };
   function wordRow(c) {
+    const now=snapshotTime,state=ctx.learningState;
     const values=directionList.length ? directionList.map(direction=>directionState[studyKey(c.id,direction)]) : [progressSnapshot[c.id]];
-    const stages=vocabularyStages(values,ctx.learningState?.settings.intervals || [1,3,7,21,64,180,300]);
+    const stages=vocabularyStages(values,state?.settings.intervals || [1,3,7,21,64,180,300],now,{allowed:directionList.map(direction=>!chosenDirections.has(c.id)||chosenDirections.get(c.id)===direction),retries:directionList.map(direction=>directionRetrySnapshot.has(studyKey(c.id,direction)))});
     const badges=stages.map(({label,status})=>`<span class="stage-badge ${status}"${status === "due" ? ' title="Jetzt fällig"' : ''}>${esc(label)}${status === "due" ? ' · fällig' : ''}</span>`).join("");
     return `<article class="category-word"><div><small class="word-category">${esc(categoryLabel(c.category))}</small><b lang="${c.lang}">${esc(c.word)}${c.favorite ? `<span class="word-favorite" title="Favorit">${icon("starFilled")}</span>` : ""}</b>${c.pinyin ? `<span class="pinyin">${esc(c.pinyin)}</span>` : ""}</div><span>${esc(c.meaning)}</span><span class="vocabulary-stages">${badges}</span><button class="category-icon" data-card-menu="${esc(c.id)}" aria-label="Kartenaktionen für ${esc(c.word)}">${icons.more}</button></article>`;
   }
@@ -83,7 +85,8 @@ export function createCollection(ctx) {
     for(const path of selectedCategories)if(!available.has(path))selectedCategories.delete(path);
     progressSnapshot = ctx.progress;
     const events = ctx.events;
-    if (ctx.learningState) { directionState=directionProgress(ctx.learningState); directionList=selectedDirections(ctx.learningState); }
+    snapshotTime=Date.now();
+    if (ctx.learningState) { directionState=directionProgress(ctx.learningState,snapshotTime); directionList=selectedDirections(ctx.learningState);chosenDirections=dayDirections(ctx.learningState,snapshotTime);directionRetrySnapshot=directionRetries(ctx.learningState,snapshotTime); }
     retrySnapshot = pendingRetryIds(events);
     difficultIds = new Set(difficultCards(ctx.learningState || {cards:ctx.cards,events,settings:{intervals:[1,3,7,21,64,180,300]}}, ctx.cards[0]?.lang || "zh").map(x=>x.card.id));
     const visibleCards = ctx.cards.filter(c=>matchesFilter(c));
