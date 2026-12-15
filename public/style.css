@@ -1943,6 +1943,13 @@ body.studying {
   color: #fff;
   background: #173f36;
 }
+.category-actions .category-learn:disabled,
+.collection-area-grammar .category-learn:disabled {
+  background:#e8ebe5;
+  color:#899383;
+  opacity:1;
+  cursor:not-allowed;
+}
 @media (max-width: 1100px) {
   .category-columns,
   .category-row {

@@ -6,9 +6,39 @@ import { defaults } from "./public/data.js";
 import { normalizeState } from "./public/state.js";
 import { dailyPlan, difficultCards, reviewAccuracy, cardMatches, similarCards } from "./public/insights.js";
 import { DAY } from "./public/learning.js";
+import {vocabularyRoundCandidates} from './public/insights.js';
+import {createCollection} from './public/collection.js';
 const now = new Date(2026,11,1,12).getTime();
 const base = () => { const s=normalizeState(defaults()); for(const lang of ["zh","en"]) s.categoryState[lang]={paths:[],activePaths:[...new Set(s.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],sort:"alpha",updatedAt:0}; return s; };
 const event = (id,cardId,rating,at=now) => ({id,cardId,rating,at,scheduleVersion:2});
+
+test('collection candidates respect completed cards, category descendants and the daily new limit',()=>{
+ const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.settings.newLimit=1;
+ s.cards=[{...template,id:'done',category:'Course::One'},{...template,id:'fresh',category:'Course::Two'}];
+ s.categoryState.zh={paths:['Course','Course::One','Course::Two'],activePaths:['Course','Course::One','Course::Two'],learningOrder:['Course','Course::One','Course::Two'],order:[],sort:'alpha'};
+ s.events=[{...event('first','done','good',now-2*DAY),direction:'de-target'},{...event('review','done','good',now-1000),direction:'de-target'}];
+ const before=structuredClone(s);
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course::One',now}),[]);
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course',now}).map(c=>c.id),['fresh']);
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course',filter:'due',now}),[]);
+ assert.deepEqual(s,before);
+ s.events=[{...event('new-today','done','good',now-1000),direction:'de-target'}];
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course',now}),[]);
+ assert.equal(dailyPlan(s,'zh',now,{extraNew:true}).cards.some(c=>c.id==='fresh'),true);
+ s.events=[{...event('retry','done','again',now-1000),direction:'de-target'}];
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course::One',filter:'due',now}).map(c=>c.id),['done']);
+});
+
+test('collection rocket is disabled after completion and available for a fresh eligible category',()=>{
+ const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.settings.newLimit=5;
+ s.cards=[{...template,id:'only',category:'Topic'}];s.events=[];
+ s.categoryState.zh={paths:['Topic'],activePaths:['Topic'],order:[],sort:'alpha'};
+ const ctx={cards:s.cards,events:s.events,learningState:s,state:s.categoryState.zh,progress:{},search:'',languageName:()=> 'Chinesisch'};
+ const button=()=>createCollection(ctx).render().match(/<button class="category-icon category-learn"[^>]*>/)[0];
+ assert.doesNotMatch(button(),/disabled/);
+ s.events.push({...event('done-today','only','good',Date.now()-1000),direction:'de-target'});
+ assert.match(button(),/disabled/);
+});
 
 test('new cards follow activation priority in daily and Rocket rounds while reviews keep priority',()=>{
  const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.settings.newLimit=0;

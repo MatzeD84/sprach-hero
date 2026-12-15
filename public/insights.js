@@ -1,8 +1,8 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=fbdb1508690b51fd';
-import { directionProgress, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=d1afd6799637d43a";
+import { directionProgress, directionRetries, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=d1afd6799637d43a";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { dayKey, schedule, DAY, isLearningDue } from "./learning.js?v=bbaeb754805c88d8";
+import { dayKey, schedule, DAY, isLearningDue, matchesLearningFilter } from "./learning.js?v=bbaeb754805c88d8";
 
 export const searchText = value => String(value || "").normalize("NFKD")
   .replace(/\p{M}/gu, "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
@@ -50,6 +50,11 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   const plannedNew = extraNew ? fresh : fresh.slice(0,remainingNew);
   return { due, fresh, availableNew, plannedNew, remainingNew, introduced, newLimit, goalReached, activeCategoryCount:(state.categoryState?.[lang]?.activePaths || []).length, cards: [...due, ...plannedNew],
     buried: variants.filter(c=>chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
+}
+export function vocabularyRoundCandidates(state,lang,{category=null,filter='all',now=Date.now()}={}) {
+  const plan=dailyPlan(state,lang,now),progress=directionProgress(state,now),retries=directionRetries(state,now);
+  return plan.cards.filter(c=>(!category||c.category===category||c.category.startsWith(category+'::')) &&
+    (filter==='favorites'?c.favorite:matchesLearningFilter(progress[studyKey(c.id,c.direction)],filter,retries.has(studyKey(c.id,c.direction)),now)));
 }
 export function unavailableRoundMessage(state,lang,{category=null,filter='all',now=Date.now()}={}) {
   const progress=directionProgress(state,now),chosen=dayDirections(state,now);
