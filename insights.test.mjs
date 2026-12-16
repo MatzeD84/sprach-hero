@@ -12,7 +12,7 @@ const now = new Date(2026,11,1,12).getTime();
 const base = () => { const s=normalizeState(defaults()); for(const lang of ["zh","en"]) s.categoryState[lang]={paths:[],activePaths:[...new Set(s.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],sort:"alpha",updatedAt:0}; return s; };
 const event = (id,cardId,rating,at=now) => ({id,cardId,rating,at,scheduleVersion:2});
 
-test('collection candidates respect completed cards, category descendants and the daily new limit',()=>{
+test('category candidates allow remaining new cards after the daily goal but exclude completed reviews',()=>{
  const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.settings.newLimit=1;
  s.cards=[{...template,id:'done',category:'Course::One'},{...template,id:'fresh',category:'Course::Two'}];
  s.categoryState.zh={paths:['Course','Course::One','Course::Two'],activePaths:['Course','Course::One','Course::Two'],learningOrder:['Course','Course::One','Course::Two'],order:[],sort:'alpha'};
@@ -23,7 +23,9 @@ test('collection candidates respect completed cards, category descendants and th
  assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course',filter:'due',now}),[]);
  assert.deepEqual(s,before);
  s.events=[{...event('new-today','done','good',now-1000),direction:'de-target'}];
- assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course',now}),[]);
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course',now}).map(c=>c.id),['fresh']);
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{now}),[]);
+ assert.deepEqual(dailyPlan(s,'zh',now).cards,[]);
  assert.equal(dailyPlan(s,'zh',now,{extraNew:true}).cards.some(c=>c.id==='fresh'),true);
  s.events=[{...event('retry','done','again',now-1000),direction:'de-target'}];
  assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Course::One',filter:'due',now}).map(c=>c.id),['done']);
@@ -34,10 +36,46 @@ test('collection rocket is disabled after completion and available for a fresh e
  s.cards=[{...template,id:'only',category:'Topic'}];s.events=[];
  s.categoryState.zh={paths:['Topic'],activePaths:['Topic'],order:[],sort:'alpha'};
  const ctx={cards:s.cards,events:s.events,learningState:s,state:s.categoryState.zh,progress:{},search:'',languageName:()=> 'Chinesisch'};
- const button=()=>createCollection(ctx).render().match(/<button class="category-icon category-learn"[^>]*>/)[0];
+ const button=()=>createCollection(ctx).render().match(/<button class="category-icon category-learn[^"]*"[^>]*>/)[0];
  assert.doesNotMatch(button(),/disabled/);
  s.events.push({...event('done-today','only','good',Date.now()-1000),direction:'de-target'});
- assert.match(button(),/disabled/);
+ assert.match(button(),/disabled/);assert.match(button(),/is-complete/);
+ s.categoryState.zh.activePaths=[];assert.match(button(),/disabled/);assert.doesNotMatch(button(),/is-complete/);
+});
+
+test('newly activated category stays clickable after another category reached the daily goal, then locks after all ten cards',()=>{
+ const at=Date.now(),s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='both';s.settings.newLimit=5;
+ s.cards=[...Array.from({length:5},(_,i)=>({...template,id:'old-'+i,category:'Earlier'})),...Array.from({length:10},(_,i)=>({...template,id:'new-'+i,category:'New category'}))];
+ s.events=s.cards.slice(0,5).map((c,i)=>({...event('old-event-'+i,c.id,'good',at-10000+i),direction:'de-target'}));
+ s.categoryState.zh={paths:['Earlier','New category'],activePaths:['Earlier'],learningOrder:['Earlier'],order:[],sort:'alpha'};
+ const html=()=>createCollection({cards:s.cards,events:s.events,learningState:s,state:s.categoryState.zh,progress:{},search:'',languageName:()=> 'Chinesisch'}).render();
+ const button=()=>html().match(/<button class="category-icon category-learn[^\"]*" data-learn-category="New category"[^>]*>/)[0];
+ assert.match(button(),/disabled/);assert.doesNotMatch(button(),/is-complete/);
+ s.categoryState.zh.activePaths.push('New category');s.categoryState.zh.learningOrder.push('New category');
+ const before=structuredClone(s);
+ assert.equal(dailyPlan(s,'zh',at).goalReached,true);assert.equal(dailyPlan(s,'zh',at).cards.length,0);
+ assert.equal(vocabularyRoundCandidates(s,'zh',{category:'New category',now:at}).length,10);
+ assert.doesNotMatch(button(),/disabled|is-complete/);assert.deepEqual(s,before);
+ for(let i=0;i<10;i++) {
+   s.events.push({...event('new-event-'+i,'new-'+i,'good',at-5000+i),direction:'de-target'});
+   const ready=vocabularyRoundCandidates(s,'zh',{category:'New category',now:at});
+   assert.equal(ready.length,9-i);assert.ok(ready.every(c=>c.direction==='de-target'));
+ }
+ assert.match(button(),/disabled/);assert.match(button(),/is-complete/);
+ s.events=s.events.filter(e=>e.id!=='new-event-9');
+ assert.equal(vocabularyRoundCandidates(s,'zh',{category:'New category',now:at}).length,1);
+ assert.doesNotMatch(button(),/disabled|is-complete/);
+});
+
+test('category start is independent of other categories priority and includes only due repeats plus untouched cards',()=>{
+ const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.settings.newLimit=1;
+ s.cards=[{...template,id:'earlier',category:'Earlier'},{...template,id:'due',category:'Chosen'},{...template,id:'done',category:'Chosen'},{...template,id:'new',category:'Chosen'}];
+ s.categoryState.zh={paths:['Earlier','Chosen'],activePaths:['Earlier','Chosen'],learningOrder:['Earlier','Chosen'],order:[],sort:'alpha'};
+ s.events=[{...event('due-first','due','good',now-2*DAY),direction:'de-target'},{...event('done-first','done','good',now-2*DAY),direction:'de-target'},{...event('done-review','done','good',now-1000),direction:'de-target'}];
+ assert.equal(dailyPlan(s,'zh',now).plannedNew[0].id,'earlier');
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Chosen',now}).map(c=>c.id),['due','new']);
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Chosen',filter:'due',now}).map(c=>c.id),['due']);
+ assert.deepEqual(vocabularyRoundCandidates(s,'zh',{category:'Chosen',filter:'new',now}).map(c=>c.id),['new']);
 });
 
 test('new cards follow activation priority in daily and Rocket rounds while reviews keep priority',()=>{

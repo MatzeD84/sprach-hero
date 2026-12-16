@@ -1,15 +1,15 @@
-const VERSION = "sprach-hero-6a1a1e1ac10f7993";
+const VERSION = "sprach-hero-f571f113880726cc";
 const ASSETS = [
   "/",
   "/accessibility.js?v=944f36bdc05550c8",
-  "/app.js?v=d38181a405b2d284",
+  "/app.js?v=2f11aeae441ddd94",
   "/apple-touch-icon.png",
   "/auth-ui.js?v=70423441968b9868",
   "/backup.js?v=5f5966cbf3b23818",
   "/card-image.js?v=770d84d18c7a59bf",
   "/categories.js?v=51b6136a030e42df",
   "/category-learning.js?v=fbdb1508690b51fd",
-  "/collection.js?v=8168c22f1bc1a729",
+  "/collection.js?v=6cfcd43011306e10",
   "/daily-progress.js?v=60651d4ac091e7c8",
   "/dashboard-hero.js?v=201c0e7c8f069411",
   "/data.js?v=8bf2f6992f138f35",
@@ -47,7 +47,7 @@ const ASSETS = [
   "/icons.js?v=769731e7ce533883",
   "/import-history.js?v=3387f24037ec3c42",
   "/index.html",
-  "/insights.js?v=172161933e0179e3",
+  "/insights.js?v=a29eebb266b0f3e3",
   "/learning-areas.js?v=cd3e4c66b4b83c36",
   "/learning.js?v=bbaeb754805c88d8",
   "/logo-hero.png",
@@ -55,14 +55,14 @@ const ASSETS = [
   "/pinyin-pro.js?v=6edf45e75edbb065",
   "/pwa.js?v=14a5267ede60fea5",
   "/reports.css?v=5b5d94e607215cc0",
-  "/reports.js?v=49e83ef79eee2170",
+  "/reports.js?v=6cdf0d87eed62e48",
   "/resets.js?v=58d961bedc218c22",
   "/session.js?v=95fae56c1e289019",
   "/speech.js?v=31021ecd5dbbe837",
   "/state.js?v=6369242d34e847f5",
   "/storage.js?v=05b46cd4d533bbbb",
   "/study-content.js?v=48f6967ef8a140b6",
-  "/style.css?v=10245927dc0ac214",
+  "/style.css?v=fa941da738b03263",
   "/webauthn.js?v=ab69e2d3f96a81bd"
 ];
 self.addEventListener("install", event => {

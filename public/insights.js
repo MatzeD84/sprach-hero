@@ -51,8 +51,10 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   return { due, fresh, availableNew, plannedNew, remainingNew, introduced, newLimit, goalReached, activeCategoryCount:(state.categoryState?.[lang]?.activePaths || []).length, cards: [...due, ...plannedNew],
     buried: variants.filter(c=>chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
 }
-export function vocabularyRoundCandidates(state,lang,{category=null,filter='all',now=Date.now()}={}) {
-  const plan=dailyPlan(state,lang,now),progress=directionProgress(state,now),retries=directionRetries(state,now);
+export function vocabularyRoundCandidates(state,lang,{category=null,filter='all',now=Date.now(),extraNew=!!category}={}) {
+  // Choosing a collection category explicitly allows its remaining new cards.
+  // Due dates and the same-day direction lock still apply; nothing is practiced early.
+  const plan=dailyPlan(state,lang,now,{extraNew}),progress=directionProgress(state,now),retries=directionRetries(state,now);
   return plan.cards.filter(c=>(!category||c.category===category||c.category.startsWith(category+'::')) &&
     (filter==='favorites'?c.favorite:matchesLearningFilter(progress[studyKey(c.id,c.direction)],filter,retries.has(studyKey(c.id,c.direction)),now)));
 }

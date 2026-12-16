@@ -13,13 +13,13 @@ import { renderDashboardHero } from "./dashboard-hero.js?v=201c0e7c8f069411";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
 import { planBackup } from "./backup.js?v=5f5966cbf3b23818";
-import { dailyPlan, difficultCards, similarCards, vocabularyRoundCandidates, unavailableRoundMessage } from "./insights.js?v=172161933e0179e3";
+import { dailyPlan, difficultCards, similarCards, vocabularyRoundCandidates, unavailableRoundMessage } from "./insights.js?v=a29eebb266b0f3e3";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
 import { categoryLabel, categoryOptionLabel } from "./categories.js?v=51b6136a030e42df";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=49e83ef79eee2170";
+} from "./reports.js?v=6cdf0d87eed62e48";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=769731e7ce533883";
 import { createExcelUI } from "./excel-ui.js?v=db7c253a82045c8c";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
@@ -36,7 +36,7 @@ import {
   restoreRound,
   roundSnapshot,
 } from "./session.js?v=95fae56c1e289019";
-import { createCollection } from "./collection.js?v=8168c22f1bc1a729";
+import { createCollection } from "./collection.js?v=6cfcd43011306e10";
 import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
@@ -541,10 +541,10 @@ function start(category = null, filter = "all", extraNew = false, rocket = false
   if (savedRound()?.session.ids.length) {
     view = "home"; render(); toast("Bitte die begonnene Runde fortsetzen oder verwerfen."); return;
   }
-  const availablePlan=dailyPlan(data,activeLanguage(),Date.now(),{extraNew:extraNew || rocket});
+  const availablePlan=dailyPlan(data,activeLanguage(),Date.now(),{extraNew:extraNew || rocket || !!category});
   const available = (extraNew ? availablePlan.fresh : availablePlan.cards).filter(c => !category || c.category === category || c.category.startsWith(category + "::"));
   const currentProgress = directionProgress(data);
-  const filtered = available.filter(c => filter === "favorites" ? c.favorite : matchesLearningFilter(currentProgress[studyKey(c.id,c.direction)], filter, retries.has(c.id)));
+  const filtered = category ? vocabularyRoundCandidates(data,activeLanguage(),{category,filter}) : available.filter(c => filter === "favorites" ? c.favorite : matchesLearningFilter(currentProgress[studyKey(c.id,c.direction)], filter, retries.has(c.id)));
   const preview = !category && !extraNew && filter === "all" && view === "home" ? homeRoundPreview : [];
   const availableByKey = new Map(filtered.map(c=>[studyKey(c.id,c.direction),c]));
   const cards = rocket ? rocketRoundCards(availablePlan,currentProgress) : preview.length && preview.every(c=>availableByKey.has(studyKey(c.id,c.direction)))
@@ -570,7 +570,7 @@ function practiceCards(ids) {
     const id=typeof value === "string" ? value : value.id;
     if (!requested.has(id)) requested.set(id,typeof value === "string" ? null : value.direction);
   }
-  const general=vocabularyRoundCandidates(data,activeLanguage());
+  const general=vocabularyRoundCandidates(data,activeLanguage(),{extraNew:true});
   const valid = [...requested].flatMap(([id,direction]) => {
     const candidates=direction ? general.filter(c=>c.direction===direction) : general;
     const card=candidates.find(c=>c.id===id);
