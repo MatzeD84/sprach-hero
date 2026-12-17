@@ -1,4 +1,4 @@
-import {directionProgress,selectedDirections,studyKey} from './directions.js?v=d1afd6799637d43a';
+import {directionProgress,selectedDirections,studyKey} from './directions.js?v=5d160ef0c02b0a62';
 
 export function grammarTopicProgress(state,topicId,now=Date.now()){
   const cards=state.cards.filter(c=>c.kind==='grammar'&&c.lang===state.settings.language&&c.grammarTopic===topicId),progress=directionProgress(state,now),directions=selectedDirections(state,'grammar');

@@ -3,16 +3,16 @@ import {
   categoryPaths,
   categoryOptionLabel,
   makeCategoryPath,
-} from "./categories.js?v=51b6136a030e42df";
-import { validPath } from "./state.js?v=6369242d34e847f5";
-import { readExcel, markedExcel } from "./excel-workbook.js?v=d43d7a8211ebff70";
+} from "./categories.js?v=2a5236d33f5fef03";
+import { validPath } from "./state.js?v=9ea159636a0828c3";
+import { readExcel, markedExcel } from "./excel-workbook.js?v=414dc455f5afc734";
 import {
   identifyRows,
   categoryFor,
   lessonKey,
   createPlanner,
   importCsv,
-} from "./excel-core.js?v=26f6df0194d6ddf3";
+} from "./excel-core.js?v=9a579bedcdfd4efc";
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,

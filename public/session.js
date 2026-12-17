@@ -1,5 +1,6 @@
-import { directionProgress, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=d1afd6799637d43a";
+import { directionProgress, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=5d160ef0c02b0a62";
 import { learningEvents, roundAffectedByReset } from "./resets.js?v=58d961bedc218c22";
+import {isDirectionHidden} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
 ﻿export function pendingRetryIds(events) {
   const last = new Map();
   for (const event of [...events].sort(
@@ -26,6 +27,14 @@ export function newSession(ids, retries = [], category = null, startedAt = Date.
 
 export function roundWasStarted(session, revealed = false) {
   return !!session && (revealed || session.completed > 0 || session.history?.length > 0);
+}
+export function removeSessionCard(session,id) {
+  const ids=session.ids.filter(value=>value!==id);
+  const removed=session.ids.length-ids.length;
+  if(!removed)return session;
+  return {...session,ids,retryIds:session.retryIds.filter(value=>value!==id),
+    passRemaining:session.ids.slice(0,session.passRemaining??session.ids.length).filter(value=>value!==id).length,
+    initial:Math.max(session.completed,session.initial-removed),history:[]};
 }
 
 export function shuffled(items, random = Math.random) {
@@ -138,8 +147,10 @@ export function restoreRound(snapshot, state, lang, now = Date.now()) {
   if (historyValid) for (const h of s.history) lastOwnByCard.set(studyKey(events.get(h.eventId).cardId,eventDirection(events.get(h.eventId),state)),h.eventId);
   const historyCurrent = historyValid && [...lastOwnByCard].every(([id,eventId])=>lastEventByCard.get(id)?.id===eventId);
   const p = directionProgress(state, now);
-  const available = [...new Set(s.ids.filter(id => ids.has(id) && !p[studyKey(id,directions[id])]?.learned && (!chosenToday.has(id) || chosenToday.get(id) === directions[id])))];
-  const changed = available.length !== s.ids.length;
+  const cardMap=new Map(state.cards.map(c=>[c.id,c]));
+  const hidden=id=>isDirectionHidden(cardMap.get(id),directions[id]);
+  const available = [...new Set(s.ids.filter(id => ids.has(id) && !hidden(id) && !p[studyKey(id,directions[id])]?.learned && (!chosenToday.has(id) || chosenToday.get(id) === directions[id])))];
+  const changed = available.length !== s.ids.length || s.history.some(h=>h?.before?.ids?.some(hidden));
   const history = !changed && historyCurrent ? s.history : [];
   if (!available.length && !history.length) return null;
   return { ...snapshot, session: { ...s, ...(s.directions ? {directions} : {}), ids: available, retryIds: s.retryIds.filter(id=>available.includes(id)),

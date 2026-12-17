@@ -1,11 +1,11 @@
 import {curriculumSections} from './grammar-curriculum.js?v=1d59cd1122d8f4f3';
 import {grammarText,grammarReading,grammarLabel} from './grammar-pinyin.js?v=a78893fa47a106bb';
-import {grammarTopicProgress} from './grammar-progress.js?v=91930dfee89f3aba';
+import {grammarTopicProgress} from './grammar-progress.js?v=e410b3f1acbbe210';
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {grammarTopics,grammarTopic,grammarTopicName,topicCards,grammarExerciseDifficulty,grammarExerciseLabel} from './grammar-data.js?v=fa792181421321d2';
-import {directionProgress,vocabularyProgress,selectedDirections,studyKey} from './directions.js?v=d1afd6799637d43a';
+import {directionProgress,vocabularyProgress,selectedDirections,studyKey} from './directions.js?v=5d160ef0c02b0a62';
 import {statisticsEvents} from './resets.js?v=58d961bedc218c22';
-import {grammarPlan} from './grammar.js?v=ad3c12acd5995a5e';
+import {grammarPlan} from './grammar.js?v=1d95048609f56646';
 import {icon,closeIcon} from './icons.js?v=769731e7ce533883';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function grammarStatistics(state,now=Date.now()){

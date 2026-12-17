@@ -1,8 +1,9 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
+import {isDirectionHidden} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
 import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=fbdb1508690b51fd';
-import { directionProgress, directionRetries, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=d1afd6799637d43a";
+import { directionProgress, directionRetries, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=5d160ef0c02b0a62";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { dayKey, schedule, DAY, isLearningDue, matchesLearningFilter } from "./learning.js?v=bbaeb754805c88d8";
+import { dayKey, schedule, DAY, isLearningDue, matchesLearningFilter } from "./learning.js?v=a667b8e776055796";
 
 export const searchText = value => String(value || "").normalize("NFKD")
   .replace(/\p{M}/gu, "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
@@ -33,7 +34,7 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang && !["dialogue","grammar"].includes(c.kind)).map(c => c.id));
   const introduced = [...first].filter(([key, at]) => vocabularyIds.has(JSON.parse(key)[0]) && dayKey(at) === dayKey(now)).length;
   const newLimit = state.settings.newLimit ?? 5;
-  const allowed = variants.filter(c => !chosenToday.has(c.id) || chosenToday.get(c.id) === c.direction);
+  const allowed = variants.filter(c => !isDirectionHidden(c,c.direction) && (!chosenToday.has(c.id) || chosenToday.get(c.id) === c.direction));
   const retry = c => last.get(studyKey(c.id, c.direction)) === "again";
   const value = c => p[studyKey(c.id, c.direction)];
   const categoryOrder=learningCategoryOrder(state.categoryState?.[lang]||{},variants.map(c=>c.category)),categoryRank=new Map(categoryOrder.map((p,i)=>[p,i]));
@@ -49,7 +50,7 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   const remainingNew = newLimit > 0 ? Math.max(0,newLimit-introduced) : fresh.length;
   const plannedNew = extraNew ? fresh : fresh.slice(0,remainingNew);
   return { due, fresh, availableNew, plannedNew, remainingNew, introduced, newLimit, goalReached, activeCategoryCount:(state.categoryState?.[lang]?.activePaths || []).length, cards: [...due, ...plannedNew],
-    buried: variants.filter(c=>chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
+    buried: variants.filter(c=>!isDirectionHidden(c,c.direction) && chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
 }
 export function vocabularyRoundCandidates(state,lang,{category=null,filter='all',now=Date.now(),extraNew=!!category}={}) {
   // Choosing a collection category explicitly allows its remaining new cards.
@@ -66,7 +67,7 @@ export function unavailableRoundMessage(state,lang,{category=null,filter='all',n
   if(!category&&filter==='all'&&plan.goalReached&&plan.availableNew.length)return 'Dein Tagesziel für neue Karten ist erreicht. Über „Mehr neue Karten lernen“ kannst du bewusst weiterlernen.';
   const waiting=variants.filter(c=>{
     const p=progress[studyKey(c.id,c.direction)];
-    return !p?.learned && (filter!=='new'||!p) && (filter!=='due'||!!p) && (filter!=='favorites'||c.favorite) && chosen.has(c.id)&&chosen.get(c.id)!==c.direction;
+    return !isDirectionHidden(c,c.direction) && !p?.learned && (filter!=='new'||!p) && (filter!=='due'||!!p) && (filter!=='favorites'||c.favorite) && chosen.has(c.id)&&chosen.get(c.id)!==c.direction;
   });
   if(waiting.length)return 'Die andere Lernrichtung der heute geübten Karten wird morgen freigegeben. Aktuell sind hier keine passenden Karten verfügbar.';
   return filter==='due'?'Hier sind gerade keine Wiederholungen fällig.':'Hier sind gerade keine Wiederholungen fällig und keine neuen Karten verfügbar.';

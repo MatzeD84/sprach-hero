@@ -1,6 +1,6 @@
 import {dialogueRoles} from './dialogue-data.js?v=101bd3079251c3b4';
 import {closeIcon,audioIcon} from './icons.js?v=769731e7ce533883';
-import {schedule} from './learning.js?v=bbaeb754805c88d8';
+import {schedule} from './learning.js?v=a667b8e776055796';
 export const escapeDialogue = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const esc=escapeDialogue;
 

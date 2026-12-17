@@ -36,3 +36,4 @@ await run(["compose","exec","-T","app","node","/app/tests/directions.integration
 await run(["compose","exec","-T","app","node","/app/tests/card-images.integration.mjs"]);
 
 await run(["compose","exec","-T","app","node","/app/tests/grammar.integration.mjs"]);
+await run(["compose","exec","-T","app","node","/app/tests/hidden-vocabulary.integration.mjs"]);

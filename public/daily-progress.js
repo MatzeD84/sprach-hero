@@ -1,6 +1,6 @@
 import {learningEvents,statisticsEvents} from './resets.js?v=58d961bedc218c22';
-import {dayKey} from './learning.js?v=bbaeb754805c88d8';
-import {eventDirection,studyKey} from './directions.js?v=d1afd6799637d43a';
+import {dayKey} from './learning.js?v=a667b8e776055796';
+import {eventDirection,studyKey} from './directions.js?v=5d160ef0c02b0a62';
 import {icon} from './icons.js?v=769731e7ce533883';
 
 export function completedReviewsToday(state,lang,now=Date.now()) {

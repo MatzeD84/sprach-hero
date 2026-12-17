@@ -1,5 +1,5 @@
-import { pendingRetryIds } from "./session.js?v=95fae56c1e289019";
-import {isLearningDue} from './learning.js?v=bbaeb754805c88d8';
+import { pendingRetryIds } from "./session.js?v=0225edca19ab5e6c";
+import {isLearningDue} from './learning.js?v=a667b8e776055796';
 export const categoryLabel = (path) => path.split("::").join(" › ");
 export const categoryOptionLabel = (path) =>
   "\u00a0\u00a0".repeat(Math.min(5, path.split("::").length - 1)) +
@@ -77,7 +77,7 @@ export function categoryTree(
           path,
           name: leafName(path),
           total: all.length,
-          fresh: all.filter((c) => !practiced.has(c.id) || progress[c.id]?.newDirections > 0).length,
+          fresh: all.filter((c) => !progress[c.id]?.excluded && (!practiced.has(c.id) || progress[c.id]?.newDirections > 0)).length,
           due: all.filter(
             (c) =>
               practiced.has(c.id) &&

@@ -79,6 +79,7 @@ export function matchesLearningFilter(
   now = Date.now(),
 ) {
   if (filter === "all") return true;
+  if (progress?.excluded) return false;
   if (filter === "new" && progress?.newDirections > 0) return true;
   if (filter === "learning") return !!progress && !progress.learned;
   return learningStatus(progress, retry, now) === filter;

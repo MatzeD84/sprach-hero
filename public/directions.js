@@ -1,5 +1,6 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import { dayKey, progressFrom, isLearningDue } from './learning.js?v=bbaeb754805c88d8';
+import {isDirectionHidden} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
+import { dayKey, progressFrom, isLearningDue } from './learning.js?v=a667b8e776055796';
 import { activeHistory, learningEvents, resetCutoffs } from './resets.js?v=58d961bedc218c22';
 
 export const DIRECTIONS = ['target-de', 'de-target'];
@@ -38,13 +39,14 @@ export function directionAllowed(state, id, direction, now = Date.now()) {
   return !chosen || chosen === direction;
 }
 // Collection rows remain vocabulary entries, while scheduling uses independent cards.
-export function vocabularyProgress(state, now = Date.now()) {
+export function vocabularyProgress(state, now = Date.now(),{excludeHidden=false}={}) {
   const p = directionProgress(state, now), result = {};
   const chosen = dayDirections(state, now);
   const retries = directionRetries(state, now);
   const tomorrow = new Date(now); tomorrow.setHours(24, 0, 0, 0);
   for (const card of state.cards) {
-    const directions=cardDirections(state,card);
+    const directions=cardDirections(state,card).filter(direction=>!excludeHidden || !isDirectionHidden(card,direction));
+    if(!directions.length){result[card.id]={excluded:true,phase:0,due:null,learned:false,newDirections:0,reviews:0,retry:false,updatedAt:0};continue;}
     const values = directions.map(direction => p[studyKey(card.id, direction)]);
     if (!values.some(Boolean)) continue;
     const active = values.filter(v => v && !v.learned);

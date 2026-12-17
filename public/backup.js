@@ -1,4 +1,5 @@
-import { normalizeState, equal } from "./state.js?v=6369242d34e847f5";
+import { normalizeState, equal } from "./state.js?v=9ea159636a0828c3";
+import {mergeHiddenDirections} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
 
 export function planBackup(current, input) {
   const local = normalizeState(current), incoming = normalizeState(input);
@@ -15,7 +16,8 @@ export function planBackup(current, input) {
   for (const c of incoming.cards) {
     if (!cards.has(c.id)) added++;
     else if (!equal(cards.get(c.id),c)) changed++;
-    cards.set(c.id,c);
+    const old=cards.get(c.id);
+    cards.set(c.id,old?.hiddenDirections!==undefined || c.hiddenDirections!==undefined?{...c,hiddenDirections:mergeHiddenDirections(old?.hiddenDirections,c.hiddenDirections)}:c);
   }
   const categoryState = structuredClone(local.categoryState);
   let categories=0;

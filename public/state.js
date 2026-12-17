@@ -1,4 +1,5 @@
 import {learningCategoryOrder} from './category-learning.js?v=fbdb1508690b51fd';
+import {isVocabulary,normalizeHiddenDirections,mergeHiddenDirections} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
 import {normalizeLearningAreas} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
 import { normalizeResetActions } from "./resets.js?v=58d961bedc218c22";
@@ -81,6 +82,10 @@ export function normalizeState(input) {
       result.kind='dialogue';result.dialogue=normalizeDialogue(c.dialogue);
       if(c.learningActive !== undefined && typeof c.learningActive!=='boolean')throw Error('Ungültige Dialog-Aktivierung.');
       result.learningActive=c.learningActive===true;
+    }
+    if(c.hiddenDirections!==undefined){
+      if(!isVocabulary(result))throw Error('Nur Vokabeln können ausgeblendet werden.');
+      result.hiddenDirections=normalizeHiddenDirections(c.hiddenDirections);
     }
     return result;
   });
@@ -225,12 +230,15 @@ export function mergeStates(
     return [
       ...new Set([...maps[1].keys(), ...maps[2].keys(), ...maps[0].keys()]),
     ].flatMap((id) => {
+      const entries=maps.map(m=>m.get(id));
+      const withoutHidden=value=>{if(!value)return value;const {hiddenDirections,...rest}=value;return rest;};
       const value = pick(
-        maps[0].get(id),
-        maps[1].get(id),
-        maps[2].get(id),
+        key==='cards'?withoutHidden(entries[0]):entries[0],
+        key==='cards'?withoutHidden(entries[1]):entries[1],
+        key==='cards'?withoutHidden(entries[2]):entries[2],
         `${key}:${id}`,
       );
+      if(value && key==='cards' && entries.some(c=>c?.hiddenDirections!==undefined))return [{...value,hiddenDirections:mergeHiddenDirections(...entries.map(c=>c?.hiddenDirections))}];
       return value ? [value] : [];
     });
   }

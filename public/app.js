@@ -1,29 +1,32 @@
-import {renderDailyProgress} from './daily-progress.js?v=60651d4ac091e7c8';
+import {renderDailyProgress} from './daily-progress.js?v=a488552e89691682';
 import {areaSettings,renderAreaSettings,readAreaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=63b4ff1e0b4178c3';
-import {createGrammarLibrary} from './grammar-library.js?v=7040f304ec15c5c4';
-import {createGrammar} from './grammar.js?v=ad3c12acd5995a5e';
-import {renderDialogueDashboard} from './dialogue-dashboard.js?v=a8889b3e0c5cff88';
-import {createDialogues} from './dialogues.js?v=9e89d98980df314c';
+import {isVocabulary,isDirectionHidden,setDirectionHidden,vocabularyDirectionLabel} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
+import {renderHiddenPool,createHiddenPool} from './hidden-pool.js?v=0b7df774ca991b60';
+import {removeSessionCard} from './session.js?v=0225edca19ab5e6c';
+import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=e44c1f60bfc72675';
+import {createGrammarLibrary} from './grammar-library.js?v=82ad5fbea1b6eea5';
+import {createGrammar} from './grammar.js?v=1d95048609f56646';
+import {renderDialogueDashboard} from './dialogue-dashboard.js?v=9034e15c739486ef';
+import {createDialogues} from './dialogues.js?v=051198cc6c77d7a3';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=fbdb1508690b51fd';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=01e756289e39f3b5';
-import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=d1afd6799637d43a";
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=4c8326c2d103e146';
+import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=5d160ef0c02b0a62";
 import { renderStudyContent } from "./study-content.js?v=48f6967ef8a140b6";
 import { renderDashboardHero } from "./dashboard-hero.js?v=201c0e7c8f069411";
 import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=5f5966cbf3b23818";
-import { dailyPlan, difficultCards, similarCards, vocabularyRoundCandidates, unavailableRoundMessage } from "./insights.js?v=a29eebb266b0f3e3";
+import { planBackup } from "./backup.js?v=76ad073d5bc0a79f";
+import { dailyPlan, difficultCards, similarCards, vocabularyRoundCandidates, unavailableRoundMessage } from "./insights.js?v=bb510edeededb2f7";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=51b6136a030e42df";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=2a5236d33f5fef03";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=6cdf0d87eed62e48";
+} from "./reports.js?v=3203bd1568fc40d0";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=769731e7ce533883";
-import { createExcelUI } from "./excel-ui.js?v=db7c253a82045c8c";
+import { createExcelUI } from "./excel-ui.js?v=f614ba803452edd2";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=05b46cd4d533bbbb";
+import { openStorage } from "./storage.js?v=be1791b9d8648eb8";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
@@ -35,13 +38,13 @@ import {
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=95fae56c1e289019";
-import { createCollection } from "./collection.js?v=6cfcd43011306e10";
+} from "./session.js?v=0225edca19ab5e6c";
+import { createCollection } from "./collection.js?v=2cc2cfd53e70ad8e";
 import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
   dayKey,
-} from "./learning.js?v=bbaeb754805c88d8";
+} from "./learning.js?v=a667b8e776055796";
 const KEY = "sprach-hero-v1";
 let storage;
 try {
@@ -98,6 +101,13 @@ const activeCards = () => data.cards.filter((c) => c.lang === activeLanguage());
 const vocabularyCards=()=>activeCards().filter(c=>!["dialogue","grammar"].includes(c.kind));
 const favoritePractice=createFavoritePractice({toggleFavorite,cards:vocabularyCards,direction:()=>data.settings.direction,sound:soundEnabled,speaker});
 const difficultPractice=createQuickPractice({title:"Schwierige Karten",cards:(category)=>difficultCards(data,activeLanguage()).filter(x=>!category || x.card.category===category || x.card.category.startsWith(category+"::")).map(x=>x.card),direction:()=>data.settings.direction,sound:soundEnabled,speaker});
+const hiddenPool=createHiddenPool({state:()=>data,language:activeLanguage,speaker,sound:soundEnabled,notify:toast,
+  async restore(id,direction){
+    pendingWrites++;
+    try {await storage.save(setDirectionHidden(data,id,direction,false,actionTime(data)));data=storage.data;render();}
+    finally {pendingWrites--;}
+  }
+});
 const collectionUI = createCollection({
   importCategory:path=>openExcel(path),
   get learningState() { return data; },
@@ -117,7 +127,7 @@ const collectionUI = createCollection({
     return search;
   },
   get progress() {
-    return progress();
+    return vocabularyProgress(data,Date.now(),{excludeHidden:true});
   },
   startCategory: (path, filter) => start(path, filter),
   cardMenu: (id) => cardMenu(id),
@@ -389,7 +399,7 @@ function home(count) {
   const displayedCards = resume ? resume.session.ids.map(id=>data.cards.find(c=>c.id===id)).filter(Boolean) : homeRoundPreview;
   return `${renderDashboardHero({language:activeLanguage(),plan,round:resume,roundSize:data.settings.limit,roundCards:displayedCards,roundMix:displayedCards.reduce((mix,c)=>{const learned=directionProgress(data)[studyKey(c.id,c.direction || resume?.session.directions?.[c.id] || legacyDirection(data))];mix[learned ? "reviews" : "fresh"]++;return mix;},{reviews:0,fresh:0})})}
   ${renderDailyProgress(data,activeLanguage(),plan)}
-  ${renderDialogueDashboard(data,activeLanguage())}${renderGrammarDashboard(data,activeLanguage())}${renderFavoritesModule(vocabularyCards())}${difficultOverview()}${renderGrammarStatistics(data,activeLanguage())}${renderLearningReport(data, activeLanguage(), reportDays)}`;
+  ${renderDialogueDashboard(data,activeLanguage())}${renderGrammarDashboard(data,activeLanguage())}${renderFavoritesModule(vocabularyCards())}${difficultOverview()}${renderHiddenPool(data,activeLanguage())}${renderGrammarStatistics(data,activeLanguage())}${renderLearningReport(data, activeLanguage(), reportDays)}`;
 }
 function collection() {
   return `<div class="collection-area collection-area-${collectionMode}"><nav class="collection-mode-tabs" aria-label="Sammlungsbereich"><button data-collection-mode="vocabulary" aria-pressed="${collectionMode==='vocabulary'}">${icon('cards')} Vokabeln</button><button data-collection-mode="dialogues" aria-pressed="${collectionMode==='dialogues'}">${icon('dialogue')} Dialoge</button><button data-collection-mode="grammar" aria-pressed="${collectionMode==='grammar'}">${icon('grammar')} Grammatik</button></nav>${collectionMode==='grammar' ? grammarLibrary.render() : collectionMode==='dialogues' ? dialoguesUI.render() : collectionUI.render()}</div>`;
@@ -587,7 +597,7 @@ async function commitLearning(nextData, nextSession, nextRevealed, nextPinyin = 
   const lang=activeLanguage();
   if (nextSession?.ids.length) {
     const id=nextSession.ids[0], direction=nextSession.directions?.[id] || legacyDirection(nextData);
-    if (!dayDirections(nextData).has(id)) nextData={...nextData,studyViews:[...(nextData.studyViews || []),{id:crypto.randomUUID(),cardId:id,direction,at:actionTime(nextData)}]};
+    if (!isDirectionHidden(nextData.cards.find(c=>c.id===id),direction) && !dayDirections(nextData).has(id)) nextData={...nextData,studyViews:[...(nextData.studyViews || []),{id:crypto.randomUUID(),cardId:id,direction,at:actionTime(nextData)}]};
   }
   const snapshot=roundSnapshot(nextSession,lang,nextRevealed,nextPinyin,data.settings.direction);
   try {
@@ -606,6 +616,14 @@ function undoRating() {
   if (!session || ratingBusy) return;
   const result=undoSession(session); if (!result) return;
   return commitLearning({...data,retractedEvents:[...new Set([...(data.retractedEvents || []),result.eventId])]},result.session,true);
+}
+async function hideCurrentVocabulary() {
+  if(!session?.ids.length || ratingBusy)return;
+  const id=session.ids[0],direction=cardDirection(),card=data.cards.find(c=>c.id===id);
+  if(!isVocabulary(card))return;
+  const next=setDirectionHidden(data,id,direction,true,actionTime(data));
+  await commitLearning(next,removeSessionCard(session,id),false);
+  if(isDirectionHidden(data.cards.find(c=>c.id===id),direction))toast(`${vocabularyDirectionLabel(direction,card.lang)} ist jetzt im Pool „Ausgeblendete Karten“.`);
 }
 const undoButton = () =>
   `<button class="undo-rating" id="undo-rating" ${session?.history.length ? "" : "disabled"} aria-label="Letzte Bewertung zurücknehmen">${icon("undo")} Bewertung zurücknehmen</button>`;
@@ -661,6 +679,8 @@ function bind() {
   document.querySelectorAll("[data-rocket-round]").forEach(b=>b.onclick=()=>start(null,"all",true,true));
   document.querySelectorAll("[data-extra-new]").forEach(b=>b.onclick=()=>start(null,"all",true));
   document.querySelectorAll("[data-reset-difficult]").forEach(b=>b.onclick=resetDifficultCards);
+  document.querySelectorAll("[data-practice-hidden]").forEach(b=>b.onclick=hiddenPool.practice);
+  document.querySelectorAll("[data-open-hidden-pool]").forEach(b=>b.onclick=hiddenPool.open);
   document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=difficultPractice.start);
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionUI.setFilter("difficult"); view="cards"; render(); });
   if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=true; persistRound(); render(); $(".question-pinyin .pinyin")?.focus({preventScroll:true}); };
@@ -753,6 +773,7 @@ function bind() {
     (b) =>
       (b.onclick = async () => {
         if (ratingBusy || !session || !revealed) return;
+        if(isDirectionHidden(data.cards.find(c=>c.id===session.ids[0]),cardDirection())) {await commitLearning(data,removeSessionCard(session,session.ids[0]),false);return;}
         const event = {
           id: crypto.randomUUID(),
           cardId: session.ids[0],
@@ -860,7 +881,7 @@ function cardMenu(id) {
   const card = data.cards.find((c) => c.id === id);
   if (!card) return;
   const dialog = cardDialog(
-    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="card-sound-setting"><span>Ton für alle Karten</span><button type="button" class="card-sound-switch" role="switch" aria-checked="${soundEnabled()}" aria-label="Ton für alle Karten" data-card-sound>${audioIcon(soundEnabled())}<span>${soundEnabled() ? "An" : "Aus"}</span><span class="sound-switch-track" aria-hidden="true"></span></button></div><div class="category-menu"><button data-card-action="favorite">${icon(card.favorite ? "starFilled" : "star")} ${card.favorite ? "Aus Favoriten entfernen" : "Als Favorit markieren"}</button><button data-card-action="edit">${icon("edit")} Bearbeiten</button><button data-card-action="move">${icon("cards")} Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? `<button data-card-action="reset">${icon("reset")} Wieder lernen</button>` : ""}<button data-card-action="delete" class="danger">${icon("delete")} Karte löschen</button></div>`,
+    `<div class="section-heading"><h2>${esc(card.word)}</h2><button class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="card-sound-setting"><span>Ton für alle Karten</span><button type="button" class="card-sound-switch" role="switch" aria-checked="${soundEnabled()}" aria-label="Ton für alle Karten" data-card-sound>${audioIcon(soundEnabled())}<span>${soundEnabled() ? "An" : "Aus"}</span><span class="sound-switch-track" aria-hidden="true"></span></button></div><div class="category-menu"><button data-card-action="favorite">${icon(card.favorite ? "starFilled" : "star")} ${card.favorite ? "Aus Favoriten entfernen" : "Als Favorit markieren"}</button>${session?.ids[0]===id && isVocabulary(card) ? `<button data-card-action="hide">${icon("close")}<span>Diese Richtung ausblenden<small>${esc(vocabularyDirectionLabel(cardDirection(),card.lang))}</small></span></button>` : ""}<button data-card-action="edit">${icon("edit")} Bearbeiten</button><button data-card-action="move">${icon("cards")} Kategorie ändern</button>${selectedDirections(data).some(direction=>directionProgress(data)[studyKey(id,direction)]?.learned) ? `<button data-card-action="reset">${icon("reset")} Wieder lernen</button>` : ""}<button data-card-action="delete" class="danger">${icon("delete")} Karte löschen</button></div>`,
   );
   const soundSwitch=dialog.querySelector("[data-card-sound]");
   soundSwitch.onclick=()=>{
@@ -878,6 +899,7 @@ function cardMenu(id) {
       (b.onclick = () => {
         dialog.close();
         if (b.dataset.cardAction === "favorite") toggleFavorite(id);
+        else if (b.dataset.cardAction === "hide") hideCurrentVocabulary();
         else if (b.dataset.cardAction === "edit") addCard(id);
         else if (b.dataset.cardAction === "move") moveCard(id);
         else if (b.dataset.cardAction === "reset") reactivateCard(id);

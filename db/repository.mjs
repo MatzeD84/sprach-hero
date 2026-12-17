@@ -1,4 +1,6 @@
 import {learningCategoryOrder} from '../public/category-learning.js';
+import {mergeHiddenDirections,isDirectionHidden} from '../public/hidden-vocabulary.js';
+import {eventDirection} from '../public/directions.js';
 import mysql from "mysql2/promise";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
@@ -181,6 +183,7 @@ async function readLocked(conn, userId) {
         examplePinyin: c.example_pinyin,
         ...(typeof c.image==='string' ? {image:c.image} : {}),
         favorite: !!c.favorite,
+        ...(c.hidden_directions ? {hiddenDirections:json(c.hidden_directions)} : {}),
         translation: c.translation,
         ...(c.card_kind==='dialogue' ? {kind:'dialogue',dialogue:json(c.dialogue_data),learningActive:!!c.dialogue_active} : {}),
         ...(c.card_kind==='grammar' ? {kind:'grammar',grammarTopic:c.grammar_topic} : {}),
@@ -257,7 +260,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
   for (const [position, c] of state.cards.entries()) {
     if (equal(oldCards.get(c.id), { ...c, position })) continue;
     await conn.execute(
-      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,image,favorite,translation,position,card_kind,dialogue_data,dialogue_active,grammar_topic,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),image=VALUES(image),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),card_kind=VALUES(card_kind),dialogue_data=VALUES(dialogue_data),dialogue_active=VALUES(dialogue_active),grammar_topic=VALUES(grammar_topic),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
+      "INSERT INTO cards(user_id,id,language,category_id,word,meaning,pinyin,example,example_pinyin,image,favorite,translation,position,card_kind,dialogue_data,dialogue_active,grammar_topic,hidden_directions,deleted_at,updated_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?) ON DUPLICATE KEY UPDATE language=VALUES(language),category_id=VALUES(category_id),word=VALUES(word),meaning=VALUES(meaning),pinyin=VALUES(pinyin),example=VALUES(example),example_pinyin=VALUES(example_pinyin),image=VALUES(image),favorite=VALUES(favorite),translation=VALUES(translation),position=VALUES(position),card_kind=VALUES(card_kind),dialogue_data=VALUES(dialogue_data),dialogue_active=VALUES(dialogue_active),grammar_topic=VALUES(grammar_topic),hidden_directions=VALUES(hidden_directions),deleted_at=NULL,updated_revision=VALUES(updated_revision)",
       [
         userId,
         c.id,
@@ -276,6 +279,7 @@ async function writeLocked(conn, userId, state, previous, revision) {
         c.kind==='dialogue' ? JSON.stringify(c.dialogue) : null,
         c.kind==='dialogue' && c.learningActive ? 1 : 0,
         c.kind==='grammar' ? c.grammarTopic : null,
+        c.hiddenDirections===undefined ? null : JSON.stringify(c.hiddenDirections),
         revision,
       ],
     );
@@ -410,6 +414,8 @@ export async function putState(pool, userId, input, baseRevision, generation = '
         card.favorite = previousCards.get(card.id).favorite;
     for (const card of state.cards) {
       const previous=previousCards.get(card.id);
+      if(previous?.hiddenDirections!==undefined || card.hiddenDirections!==undefined)
+        card.hiddenDirections=mergeHiddenDirections(previous?.hiddenDirections,card.hiddenDirections);
       if(rawCards.get(card.id).image === undefined && previous?.image)card.image=previous.image;
       if(rawCards.get(card.id).kind === undefined && previous?.kind === 'grammar') {
         card.kind='grammar';card.grammarTopic=previous.grammarTopic;
@@ -437,6 +443,12 @@ export async function putState(pool, userId, input, baseRevision, generation = '
     if (current.revision !== baseRevision) {
       await conn.rollback();
       return { ...current, ok: false };
+    }
+    const existingEvents=new Set(current.state.events.map(e=>e.id)),cardsById=new Map(state.cards.map(c=>[c.id,c]));
+    for(const event of state.events){
+      const direction=eventDirection(event,state),card=cardsById.get(event.cardId);
+      if(!existingEvents.has(event.id) && event.rating!=='reset' && isDirectionHidden(card,direction) && event.at>=card.hiddenDirections[direction].at)
+        throw Error('Ausgeblendete Lernrichtungen können nicht regulär bewertet werden.');
     }
     await writeLocked(conn, userId, state, current.state, current.revision + 1);
     await conn.commit();
