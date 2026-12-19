@@ -1,10 +1,10 @@
 import {learningEvents,statisticsEvents} from './resets.js?v=58d961bedc218c22';
 import {dayKey} from './learning.js?v=a667b8e776055796';
-import {eventDirection,studyKey} from './directions.js?v=5d160ef0c02b0a62';
+import {eventDirection,studyKey} from './directions.js?v=8be76f012eea161f';
 import {icon} from './icons.js?v=769731e7ce533883';
 
 export function completedReviewsToday(state,lang,now=Date.now()) {
-  const ids=new Set(state.cards.filter(c=>c.lang===lang && !['grammar','dialogue'].includes(c.kind)).map(c=>c.id));
+  const ids=new Set(state.cards.filter(c=>c.lang===lang && !['grammar','dialogue','character'].includes(c.kind)).map(c=>c.id));
   const visible=new Set(statisticsEvents(state,now).map(e=>e.id));
   const first=new Map(),completed=new Set(),today=dayKey(now);
   for(const e of learningEvents(state,now)) {

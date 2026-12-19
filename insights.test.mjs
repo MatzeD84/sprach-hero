@@ -12,6 +12,33 @@ const now = new Date(2026,11,1,12).getTime();
 const base = () => { const s=normalizeState(defaults()); for(const lang of ["zh","en"]) s.categoryState[lang]={paths:[],activePaths:[...new Set(s.cards.filter(c=>c.lang===lang).map(c=>c.category))],order:[],sort:"alpha",updatedAt:0}; return s; };
 const event = (id,cardId,rating,at=now) => ({id,cardId,rating,at,scheduleVersion:2});
 
+test('character rounds use only active character categories and their own new-card count',()=>{
+ const state=base();
+ const template=state.cards.find(card=>card.lang==='zh');
+ state.cards=[
+   ...Array.from({length:8},(_,i)=>({...template,id:'character-'+i,kind:'character',category:i===7?'Zeichen::HSK 2':'Zeichen::HSK 1'})),
+   {...template,id:'word',category:'Words'},
+ ];
+ state.settings.direction='de-target';
+ state.settings.newLimit=1;
+ state.categoryState.zh.activePaths=['Zeichen::HSK 1','Words'];
+ state.events=[
+   {...event('character-due','character-0','good',now-2*DAY),direction:'target-de'},
+   {...event('word-today','word','good',now),direction:'de-target'},
+ ];
+ const plan=dailyPlan(state,'zh',now,{characters:true});
+ const progress=directionProgress(state,now);
+ assert.equal(plan.introduced,0);
+ const daily=dailyRoundCards(plan,progress,new Set(),15);
+ assert.equal(daily.length,2);
+ assert.equal(daily[0].id,'character-0');
+ assert.ok(daily.every(card=>card.direction==='target-de'));
+ const rocket=rocketRoundCards(plan,progress);
+ assert.equal(rocket.length,5);
+ assert.ok(rocket.every(card=>card.category==='Zeichen::HSK 1' && card.id!=='character-0' && card.direction==='target-de'));
+ assert.equal(dailyPlan(state,'zh',now).cards.length,0);
+});
+
 test('category candidates allow remaining new cards after the daily goal but exclude completed reviews',()=>{
  const s=base(),template=s.cards.find(c=>c.lang==='zh');s.settings.direction='de-target';s.settings.newLimit=1;
  s.cards=[{...template,id:'done',category:'Course::One'},{...template,id:'fresh',category:'Course::Two'}];

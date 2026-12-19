@@ -2,9 +2,9 @@ import {renderDialogueStatus} from './dialogue-status.js?v=febe2305395b2fd8';
 import {isDialogue,dialogueRoles,groupDialogueRows,normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
 import {createDialoguePractice,escapeDialogue as esc} from './dialogue-practice.js?v=cf9dba656635de40';
 import {icon,closeIcon} from './icons.js?v=769731e7ce533883';
-import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=2a5236d33f5fef03';
-import {readExcel,markedExcel} from './excel-workbook.js?v=414dc455f5afc734';
-import {identifyRows} from './excel-core.js?v=9a579bedcdfd4efc';
+import {categoryLabel,categoryOptionLabel,makeCategoryPath} from './categories.js?v=fb4b87a179c88b79';
+import {readExcel,markedExcel} from './excel-workbook.js?v=12877a230e78b0b6';
+import {identifyRows} from './excel-core.js?v=2ed365a4c65e041a';
 import {learningStatus} from './learning.js?v=a667b8e776055796';
 
 function download(bytes,name) {

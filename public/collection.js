@@ -1,9 +1,9 @@
 import {categoryLearningStatus} from './category-learning.js?v=fbdb1508690b51fd';
-import {isDirectionHidden} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
-import { directionProgress, dayDirections, directionRetries, selectedDirections, studyKey } from "./directions.js?v=5d160ef0c02b0a62";
-import { cardMatches, difficultCards, searchText, vocabularyRoundCandidates } from "./insights.js?v=bb510edeededb2f7";
+import {isDirectionHidden} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
+import { directionProgress, dayDirections, directionRetries, selectedDirections, studyKey } from "./directions.js?v=8be76f012eea161f";
+import { cardMatches, difficultCards, searchText, vocabularyRoundCandidates } from "./insights.js?v=f7e206bca4a3b4dd";
 import { matchesLearningFilter, isLearningDue } from "./learning.js?v=a667b8e776055796";
-import { pendingRetryIds } from "./session.js?v=0225edca19ab5e6c";
+import { pendingRetryIds } from "./session.js?v=51a5d7aed38f0b69";
 import { closeIcon, icon } from "./icons.js?v=769731e7ce533883";
 import {
   categoryLabel,
@@ -19,7 +19,7 @@ import {
   relocateMany,
   removeCategory,
   reorder,
-} from "./categories.js?v=2a5236d33f5fef03";
+} from "./categories.js?v=fb4b87a179c88b79";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -87,7 +87,7 @@ export function createCollection(ctx) {
     progressSnapshot = ctx.progress;
     const events = ctx.events;
     snapshotTime=Date.now();
-    if (ctx.learningState) { directionState=directionProgress(ctx.learningState,snapshotTime); directionList=selectedDirections(ctx.learningState);chosenDirections=dayDirections(ctx.learningState,snapshotTime);directionRetrySnapshot=directionRetries(ctx.learningState,snapshotTime); }
+    if (ctx.learningState) { directionState=directionProgress(ctx.learningState,snapshotTime); directionList=ctx.characters?['target-de']:selectedDirections(ctx.learningState);chosenDirections=dayDirections(ctx.learningState,snapshotTime);directionRetrySnapshot=directionRetries(ctx.learningState,snapshotTime); }
     retrySnapshot = pendingRetryIds(events);
     difficultIds = new Set(difficultCards(ctx.learningState || {cards:ctx.cards,events,settings:{intervals:[1,3,7,21,64,180,300]}}, ctx.cards[0]?.lang || "zh").map(x=>x.card.id));
     const visibleCards = ctx.cards.filter(c=>matchesFilter(c));
@@ -99,8 +99,8 @@ export function createCollection(ctx) {
       {...ctx.state,paths:visiblePaths()},
       progressSnapshot,
     );
-    const allReadyCards=ctx.learningState ? vocabularyRoundCandidates(ctx.learningState,ctx.cards[0]?.lang || "zh",{extraNew:true,now:snapshotTime}) : [];
-    const readyCards=ctx.learningState ? vocabularyRoundCandidates(ctx.learningState,ctx.cards[0]?.lang || "zh",{filter:statusFilter,extraNew:true,now:snapshotTime}) : [];
+    const allReadyCards=ctx.learningState ? vocabularyRoundCandidates(ctx.learningState,ctx.cards[0]?.lang || "zh",{extraNew:true,now:snapshotTime,characters:ctx.characters}) : [];
+    const readyCards=ctx.learningState ? vocabularyRoundCandidates(ctx.learningState,ctx.cards[0]?.lang || "zh",{filter:statusFilter,extraNew:true,now:snapshotTime,characters:ctx.characters}) : [];
     function branch(nodes, depth = 0) {
       return nodes
         .map((n) => {
@@ -131,7 +131,7 @@ export function createCollection(ctx) {
     const fresh = ctx.cards.filter(
       (c) => !ctx.events.some((e) => e.cardId === c.id) || progressSnapshot[c.id]?.newDirections > 0,
     ).length;
-    return `<div class="page-title"><div><div class="eyebrow">${ctx.languageName()} · DEIN WORTSCHATZ</div><h1>Die Sammlung<span class="green">.</span></h1><p>${ctx.cards.length} Karten · ${fresh} neu · ${visiblePaths().length} Kategorien</p></div><div class="collection-add"><button class="secondary" id="excel-open">Excel-Import</button><button class="secondary" id="add-category">${icon("plus")} Kategorie</button><button class="primary" id="add">${icon("plus")} Wort</button></div></div><div class="collection-tools"><input id="search" type="search" placeholder="Suchen …" aria-label="Kategorien und Wörter suchen" value="${esc(ctx.search)}"><select id="learning-status" aria-label="Karten nach Lernstatus filtern">${[
+    return `<div class="page-title"><div><div class="eyebrow">${ctx.languageName()} · ${ctx.characters?"SCHRIFTZEICHEN":"DEIN WORTSCHATZ"}</div><h1>${ctx.characters?"Zeichen":"Die Sammlung"}<span class="green">.</span></h1><p>${ctx.cards.length} Karten · ${fresh} neu · ${visiblePaths().length} Kategorien</p></div><div class="collection-add">${ctx.characters?'':'<button class="secondary" id="excel-open">Excel-Import</button>'}<button class="secondary" id="add-category">${icon("plus")} Kategorie</button><button class="primary" id="add">${icon("plus")} ${ctx.characters?"Zeichen":"Wort"}</button></div></div><div class="collection-tools"><input id="search" type="search" placeholder="Suchen …" aria-label="Kategorien und Wörter suchen" value="${esc(ctx.search)}"><select id="learning-status" aria-label="Karten nach Lernstatus filtern">${[
       ["all", "Alle Karten"],
       ["favorites", "Favoriten"],
       ["new", "Neu"],
@@ -152,7 +152,7 @@ export function createCollection(ctx) {
     vocabularyDialog?.element.close();
     const hasChildren = visiblePaths().some(p => p !== path && within(p, path));
     const intervals=ctx.learningState?.settings.intervals || [1,3,7,21,64,180,300];
-    const d = dialog(`<div class="section-heading"><h2>${esc(categoryLabel(path))}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="vocabulary-tools"><label>Vokabeln suchen<input type="search" data-vocabulary-search placeholder="Wort, Bedeutung oder Pinyin" autocomplete="off"></label><label>Lernstatus<select data-vocabulary-status>${[['all','Alle Karten'],['favorites','Favoriten'],['new','Neu'],['learning','In Übung'],['due','Fällig'],['learned','Gelernt'],['difficult','Schwierig']].map(([value,label])=>`<option value="${value}" ${value === statusFilter ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label>Lernphase<select data-vocabulary-phase><option value="all">Alle Phasen</option>${intervals.map((days,i)=>`<option value="${i+1}">Phase ${i+1} · ${days} ${days === 1 ? 'Tag' : 'Tage'}</option>`).join('')}</select></label></div>${hasChildren ? '<label class="check-label vocabulary-children"><input type="checkbox" data-vocabulary-children checked>Unterkategorien einbeziehen</label>' : ''}<p class="muted vocabulary-count" data-vocabulary-count aria-live="polite"></p><div class="vocabulary-list" data-vocabulary-list></div><button type="button" class="secondary vocabulary-more" data-vocabulary-more hidden>Weitere Karten anzeigen</button>`);
+    const d = dialog(`<div class="section-heading"><h2>${esc(categoryLabel(path))}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div><div class="vocabulary-tools"><label>Vokabeln suchen<input type="search" data-vocabulary-search placeholder="Wort, Bedeutung oder Pinyin" autocomplete="off"></label><label>Lernstatus<select data-vocabulary-status>${[['all','Alle Karten'],['favorites','Favoriten'],['new','Neu'],['learning','In Übung'],['due','Fällig'],['learned','Gelernt'],['difficult','Schwierig']].filter(([value])=>!ctx.characters||value!=='difficult').map(([value,label])=>`<option value="${value}" ${value === statusFilter ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label>Lernphase<select data-vocabulary-phase><option value="all">Alle Phasen</option>${intervals.map((days,i)=>`<option value="${i+1}">Phase ${i+1} · ${days} ${days === 1 ? 'Tag' : 'Tage'}</option>`).join('')}</select></label></div>${hasChildren ? '<label class="check-label vocabulary-children"><input type="checkbox" data-vocabulary-children checked>Unterkategorien einbeziehen</label>' : ''}<p class="muted vocabulary-count" data-vocabulary-count aria-live="polite"></p><div class="vocabulary-list" data-vocabulary-list></div><button type="button" class="secondary vocabulary-more" data-vocabulary-more hidden>Weitere Karten anzeigen</button>`);
     d.classList.add('vocabulary-dialog');
     d.setAttribute('aria-label', `Vokabeln: ${categoryLabel(path)}`);
     let shown = 50;
@@ -227,7 +227,7 @@ export function createCollection(ctx) {
           ["learn", "Kategorie lernen"],
           ["activate", categoryLearningStatus(ctx.state,path,paths()) === "inactive" ? "Zum Lernen aktivieren" : "Aus dem Lernprogramm entfernen"],
           ["edit", "Bearbeiten"],
-          ["import", "Excel-Import"],
+          ...(ctx.characters?[]:[["import", "Excel-Import"]]),
           ["move", "Verschieben"],
           ["reset", "Lernstand zurücksetzen"],
           ["delete", "Löschen"],
@@ -250,7 +250,7 @@ export function createCollection(ctx) {
     actionHandler(action, path);
   }
   function actionHandler(action, path = "") {
-    if(action==='import'){ctx.importCategory(path);return;}
+    if(action==='import'){if(!ctx.characters)ctx.importCategory(path);return;}
     if (action === "activate") { ctx.toggleCategoryLearning(path); return; }
     if (action === "reset") { ctx.resetCategory(path); return; }
     if (action === "learn") {
@@ -282,7 +282,7 @@ export function createCollection(ctx) {
       `<form><div class="section-heading"><h2>${title}</h2><button type="button" class="round-button" data-cancel aria-label="Schließen">${closeIcon}</button></div>${deleting ? `<p><b>${esc(categoryLabel(path))}</b> und ihre Unterkategorien entfernen?</p><label>Karten<select name="deletion"><option value="keep">${affected.length} Karten behalten</option><option value="remove">${affected.length} Karten ebenfalls löschen</option></select></label><p class="muted">Behaltene Karten landen in „${esc(categoryLabel(parentPath(path)) || (path === "Ohne Kategorie" ? "Unsortiert" : "Ohne Kategorie"))}“. Ihr Lernstand bleibt erhalten.</p>` : `${!moving ? `<label>Name<input name="name" value="${editing ? esc(leafName(path)) : ""}" required maxlength="80" autocomplete="off" autofocus></label>` : `<p>${esc(categoryLabel(path))}</p>`}<label>Übergeordnete Kategorie<select name="parent">${options}</select></label>${moving ? '<label>Reihenfolge<select name="position"><option value="alpha">Alphabetisch</option><option value="first">An den Anfang</option><option value="last">An das Ende</option></select></label>' : ""}`}<p class="form-error" role="alert"></p><div class="button-group"><button class="primary ${deleting ? "delete-confirm" : ""}">${deleting ? "Löschen" : moving ? "Verschieben" : "Speichern"}</button></div></form>`,
     );
     if (editing) {
-      const importButton=document.createElement('button');importButton.type='button';importButton.className='secondary category-program-setting';importButton.textContent='Excel-Import';
+      const importButton=document.createElement('button');importButton.type='button';importButton.className='secondary category-program-setting';importButton.textContent='Excel-Import';importButton.hidden=!!ctx.characters;
       importButton.onclick=()=>{d.close();ctx.importCategory(path);};d.querySelector('.form-error').before(importButton);
       const active=categoryLearningStatus(ctx.state,path,paths()) !== 'inactive';
       const b=document.createElement('button');b.type='button';b.className='secondary category-program-setting';
@@ -301,7 +301,7 @@ export function createCollection(ctx) {
           if (remove) ctx.removeEvents(affected.map((c) => c.id));
         } else {
           const name = moving ? leafName(path) : f.get("name").trim();
-          const destination = makeCategoryPath(name, f.get("parent"));
+          const destination = makeCategoryPath(name, f.get("parent") || (ctx.characters ? "Zeichen" : ""));
           if (path) result = relocate(mutationCards(), ctx.state, path, destination);
           else {
             if (all.includes(destination))

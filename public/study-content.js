@@ -5,6 +5,7 @@ const esc = value => String(value || "").replace(/[&<>"']/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 
 export function renderStudyContent({ card: c, reverse, revealed, hidePinyin, pinyinShown, audio = () => "" }) {
+  if(c.kind==='character')return `<div class="study-content"><div class="question-line"><div class="flash-word" lang="zh">${esc(c.word)}</div></div>${revealed?`<div class="answer"><div class="answer-line"><h2 lang="zh-Latn">${esc(c.pinyin)}</h2>${audio("word","Zeichen anh?ren")}</div>${c.meaning?`<p lang="de">${esc(c.meaning)}</p>`:''}</div>`:''}</div>`;
   const chinese = c.lang === "zh";
   const showPinyin = revealed || reverse || !hidePinyin || pinyinShown;
   const sentencePinyin = revealed ? examplePinyin(c) : '';

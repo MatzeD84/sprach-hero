@@ -1,7 +1,7 @@
 import { icon, closeIcon, audioIcon } from './icons.js?v=769731e7ce533883';
-import { shuffled } from './session.js?v=0225edca19ab5e6c';
-import { renderStudyContent } from './study-content.js?v=48f6967ef8a140b6';
-import {vocabularyDirectionLabel} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
+import { shuffled } from './session.js?v=51a5d7aed38f0b69';
+import { renderStudyContent } from './study-content.js?v=718e46d7de87018d';
+import {vocabularyDirectionLabel} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 
 export function newQuickTest(cards, direction, random = Math.random, {favoritesOnly = true,directional = false} = {}) {
   const unique = new Map();

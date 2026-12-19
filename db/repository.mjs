@@ -183,6 +183,7 @@ async function readLocked(conn, userId) {
         examplePinyin: c.example_pinyin,
         ...(typeof c.image==='string' ? {image:c.image} : {}),
         favorite: !!c.favorite,
+        ...(c.card_kind==='character' ? {kind:'character'} : {}),
         ...(c.hidden_directions ? {hiddenDirections:json(c.hidden_directions)} : {}),
         translation: c.translation,
         ...(c.card_kind==='dialogue' ? {kind:'dialogue',dialogue:json(c.dialogue_data),learningActive:!!c.dialogue_active} : {}),
@@ -417,6 +418,7 @@ export async function putState(pool, userId, input, baseRevision, generation = '
       if(previous?.hiddenDirections!==undefined || card.hiddenDirections!==undefined)
         card.hiddenDirections=mergeHiddenDirections(previous?.hiddenDirections,card.hiddenDirections);
       if(rawCards.get(card.id).image === undefined && previous?.image)card.image=previous.image;
+      if(rawCards.get(card.id).kind === undefined && previous?.kind === 'character')card.kind='character';
       if(rawCards.get(card.id).kind === undefined && previous?.kind === 'grammar') {
         card.kind='grammar';card.grammarTopic=previous.grammarTopic;
       }

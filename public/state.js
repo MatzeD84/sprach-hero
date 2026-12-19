@@ -1,5 +1,5 @@
 import {learningCategoryOrder} from './category-learning.js?v=fbdb1508690b51fd';
-import {isVocabulary,normalizeHiddenDirections,mergeHiddenDirections} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
+import {isVocabulary,normalizeHiddenDirections,mergeHiddenDirections} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 import {normalizeLearningAreas} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
 import { normalizeResetActions } from "./resets.js?v=58d961bedc218c22";
@@ -56,7 +56,7 @@ export function normalizeState(input) {
       if (
         typeof c[field] !== "string" ||
         c[field].length > max ||
-        (["word", "meaning"].includes(field) && !c[field].trim())
+        ((field==="word" || field==="meaning" && c.kind!=="character") && !c[field].trim())
       )
         throw Error("Ungültiges Kartenfeld.");
       result[field] = c[field];
@@ -72,7 +72,11 @@ export function normalizeState(input) {
     if (c.favorite !== undefined && typeof c.favorite !== 'boolean')
       throw Error('Ungültige Favoriten-Markierung.');
     result.favorite = c.favorite === true;
-    if(c.kind !== undefined && !['vocabulary','dialogue','grammar'].includes(c.kind))throw Error('Ungültige Kartenart.');
+    if(c.kind !== undefined && !['vocabulary','dialogue','grammar','character'].includes(c.kind))throw Error('Ungültige Kartenart.');
+    if(c.kind==='character') {
+      if(c.lang!=='zh' || !/^\p{Unified_Ideograph}$/u.test(c.word) || !c.pinyin.trim() || !c.category.startsWith('Zeichen::'))throw Error('Invalid character card');
+      result.kind='character';
+    }
     if(c.kind==='grammar') {
       if(c.lang!=='zh' || typeof c.grammarTopic!=='string' || !/^[a-z0-9-]{1,80}$/.test(c.grammarTopic))throw Error('Ungültiges Grammatikthema.');
       result.kind='grammar';result.grammarTopic=c.grammarTopic;

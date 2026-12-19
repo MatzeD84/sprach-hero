@@ -1,7 +1,7 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {isDirectionHidden} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
+import {isDirectionHidden} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=fbdb1508690b51fd';
-import { directionProgress, directionRetries, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=5d160ef0c02b0a62";
+import { directionProgress, directionRetries, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=8be76f012eea161f";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
 import { dayKey, schedule, DAY, isLearningDue, matchesLearningFilter } from "./learning.js?v=a667b8e776055796";
 
@@ -22,7 +22,7 @@ export function similarCards(cards, candidate) {
 export function liveEvents(state, now = Date.now()) {
   return learningEvents(state,now);
 }
-export function dailyPlan(state, lang, now = Date.now(), { early = false, extraNew = false } = {}) {
+export function dailyPlan(state, lang, now = Date.now(), { early = false, extraNew = false, characters = false } = {}) {
   const events = liveEvents(state, now), p = directionProgress(state, now);
   const first = new Map(), last = new Map(), chosenToday = dayDirections(state, now);
   for (const e of events) {
@@ -30,8 +30,9 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
     if (e.rating !== "reset" && !first.has(key)) first.set(key, e.at);
     last.set(key, e.rating);
   }
-  const variants = studyCards(state).filter(c => c.lang === lang && !["dialogue","grammar"].includes(c.kind) && isLearningCategory(state,lang,c.category));
-  const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang && !["dialogue","grammar"].includes(c.kind)).map(c => c.id));
+  const matchesArea = c => characters ? c.kind==="character" : !["dialogue","grammar","character"].includes(c.kind);
+  const variants = studyCards(state).filter(c => c.lang === lang && matchesArea(c) && isLearningCategory(state,lang,c.category));
+  const vocabularyIds = new Set(state.cards.filter(c => c.lang === lang && matchesArea(c)).map(c => c.id));
   const introduced = [...first].filter(([key, at]) => vocabularyIds.has(JSON.parse(key)[0]) && dayKey(at) === dayKey(now)).length;
   const newLimit = state.settings.newLimit ?? 5;
   const allowed = variants.filter(c => !isDirectionHidden(c,c.direction) && (!chosenToday.has(c.id) || chosenToday.get(c.id) === c.direction));
@@ -49,19 +50,19 @@ export function dailyPlan(state, lang, now = Date.now(), { early = false, extraN
   const goalReached = newLimit > 0 && introduced >= newLimit;
   const remainingNew = newLimit > 0 ? Math.max(0,newLimit-introduced) : fresh.length;
   const plannedNew = extraNew ? fresh : fresh.slice(0,remainingNew);
-  return { due, fresh, availableNew, plannedNew, remainingNew, introduced, newLimit, goalReached, activeCategoryCount:(state.categoryState?.[lang]?.activePaths || []).length, cards: [...due, ...plannedNew],
+  return { due, fresh, availableNew, plannedNew, remainingNew, introduced, newLimit, goalReached, activeCategoryCount:new Set(variants.map(c=>c.category)).size, cards: [...due, ...plannedNew],
     buried: variants.filter(c=>!isDirectionHidden(c,c.direction) && chosenToday.has(c.id) && chosenToday.get(c.id) !== c.direction && !value(c)?.learned).length };
 }
-export function vocabularyRoundCandidates(state,lang,{category=null,filter='all',now=Date.now(),extraNew=!!category}={}) {
+export function vocabularyRoundCandidates(state,lang,{category=null,filter='all',now=Date.now(),extraNew=!!category,characters=false}={}) {
   // Choosing a collection category explicitly allows its remaining new cards.
   // Due dates and the same-day direction lock still apply; nothing is practiced early.
-  const plan=dailyPlan(state,lang,now,{extraNew}),progress=directionProgress(state,now),retries=directionRetries(state,now);
+  const plan=dailyPlan(state,lang,now,{extraNew,characters}),progress=directionProgress(state,now),retries=directionRetries(state,now);
   return plan.cards.filter(c=>(!category||c.category===category||c.category.startsWith(category+'::')) &&
     (filter==='favorites'?c.favorite:matchesLearningFilter(progress[studyKey(c.id,c.direction)],filter,retries.has(studyKey(c.id,c.direction)),now)));
 }
 export function unavailableRoundMessage(state,lang,{category=null,filter='all',now=Date.now()}={}) {
   const progress=directionProgress(state,now),chosen=dayDirections(state,now);
-  const variants=studyCards(state).filter(c=>c.lang===lang&&!['dialogue','grammar'].includes(c.kind)&&isLearningCategory(state,lang,c.category)&&(!category||c.category===category||c.category.startsWith(category+'::')));
+  const variants=studyCards(state).filter(c=>c.lang===lang&&!['dialogue','grammar','character'].includes(c.kind)&&isLearningCategory(state,lang,c.category)&&(!category||c.category===category||c.category.startsWith(category+'::')));
   if(!variants.length)return 'Aktiviere zuerst eine Kategorie über die Glühbirne zum Lernen.';
   const plan=dailyPlan(state,lang,now);
   if(!category&&filter==='all'&&plan.goalReached&&plan.availableNew.length)return 'Dein Tagesziel für neue Karten ist erreicht. Über „Mehr neue Karten lernen“ kannst du bewusst weiterlernen.';
@@ -86,7 +87,7 @@ export function difficultCards(state, lang, now = Date.now()) {
     if (e.rating === "reset" || e.rating === "known") failures.delete(key);
     else if (e.rating === "again" && e.at >= now-30*DAY) failures.set(key, (failures.get(key)||0)+1);
   }
-  return studyCards(state).filter(c => c.lang === lang && !["dialogue","grammar"].includes(c.kind) && !p[studyKey(c.id,c.direction)]?.learned && (failures.get(studyKey(c.id,c.direction))||0)>=8)
+  return studyCards(state).filter(c => c.lang === lang && !["dialogue","grammar","character"].includes(c.kind) && !p[studyKey(c.id,c.direction)]?.learned && (failures.get(studyKey(c.id,c.direction))||0)>=8)
     .map(card => ({ card, again: failures.get(studyKey(card.id,card.direction)) }))
     .sort((a,b) => b.again-a.again || a.card.word.localeCompare(b.card.word, "de"));
 }

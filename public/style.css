@@ -3726,3 +3726,45 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .grammar-building-blocks p{margin:0;line-height:1.8}
 .grammar-library-lesson>h2{font-size:1rem;line-height:1.6;margin:0;padding:16px 22px;background:#f2edf7;border-top:1px solid #ded5e8;border-bottom:1px solid #ded5e8;color:inherit}
 @media(max-width:600px){.grammar-curriculum-lesson>summary{padding:18px 14px;gap:12px;flex-wrap:wrap}.grammar-lesson-count{display:none}.grammar-lesson-number{width:36px;height:36px;border-radius:10px}.grammar-curriculum-lesson summary strong{font-size:1rem}.grammar-curriculum-lesson .grammar-topics{padding:12px;grid-template-columns:1fr}.grammar-library-lesson>h2{padding:14px 16px}.grammar-building-blocks article{padding:18px}}
+
+@media (max-width:760px) {
+  .collection-mode-tabs:has([data-collection-mode="characters"]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .collection-mode-tabs:has([data-collection-mode="characters"]) button { flex-direction:column; padding-inline:2px; }
+  .character-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .character-stats > div:nth-child(3) { display:flex; }
+  .character-stats > div { padding-inline:8px; }
+}
+
+:root {
+  --character-accent:#9a461c;
+  --character-deep:#683215;
+  --character-soft:#fff0df;
+  --character-line:#e4b994;
+}
+.dashboard-hero.character-hero {
+  background:radial-gradient(ellipse at 87% 20%,#b9602c,transparent 65%),#813b1a;
+  border-color:#a55329;
+}
+.character-hero .tag,
+.character-hero .hero-small,
+.character-hero .hero-round-category,
+.character-hero .hero-round-mix { color:#fff0df; }
+.character-hero .primary.light { background:#ffdfba; color:#5f290f; }
+.character-hero .primary.light:hover:not(:disabled) { background:#fff0dc; }
+.character-hero .hero-secondary { color:#fff7ed; border-color:#efbb91; }
+.character-hero .art-card.back { background:#eeba8a; color:var(--character-deep); }
+.character-hero .art-card.front { background:#fff0d6; color:var(--character-deep); }
+.collection-area-characters .collection-mode-tabs,
+.collection-area-characters .category-columns,
+.character-stats { background:var(--character-soft); }
+.collection-mode-tabs [data-collection-mode="characters"][aria-pressed=true],
+.collection-area-characters .primary,
+.collection-area-characters .category-learn:not(:disabled),
+.character-study .reveal { background:var(--character-accent); color:#fff; }
+.collection-area-characters .category-learn.is-complete:disabled {
+  background:var(--character-soft); color:var(--character-deep);
+  box-shadow:inset 0 0 0 1px var(--character-line);
+}
+.collection-area-characters .category-complete-check,
+.character-study .study-progress span { background:var(--character-accent); }
+.character-study .study-progress { background:var(--character-soft); }

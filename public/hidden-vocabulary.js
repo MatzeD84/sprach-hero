@@ -1,5 +1,5 @@
 const directions=['target-de','de-target'];
-export const isVocabulary=card=>!!card && !['dialogue','grammar'].includes(card.kind);
+export const isVocabulary=card=>!!card && !['dialogue','grammar','character'].includes(card.kind);
 export const isDirectionHidden=(card,direction)=>isVocabulary(card) && card.hiddenDirections?.[direction]?.hidden===true;
 export function normalizeHiddenDirections(value) {
   if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(k=>!directions.includes(k)))throw Error('Ungültige ausgeblendete Lernrichtung.');

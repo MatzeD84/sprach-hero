@@ -1,7 +1,7 @@
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=5d160ef0c02b0a62";
+import { studyCards, directionProgress, directionRetries, studyKey, dayDirections } from "./directions.js?v=8be76f012eea161f";
 import { statisticsEvents, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
-import { reviewAccuracy, difficultCards } from "./insights.js?v=bb510edeededb2f7";
+import { reviewAccuracy, difficultCards } from "./insights.js?v=f7e206bca4a3b4dd";
 import { dayKey } from "./learning.js?v=a667b8e776055796";
 
 function calendarDay(time, offset = 0) {
@@ -13,7 +13,7 @@ function calendarDay(time, offset = 0) {
 
 export function learningReport(state, lang, days = 30, now = Date.now()) {
   days = [7, 30, 90].includes(days) ? days : 30;
-  const cards = studyCards(state).filter((c) => c.lang === lang && c.kind !== 'grammar');
+  const cards = studyCards(state).filter((c) => c.lang === lang && !['grammar','character'].includes(c.kind));
   const ids = new Set(cards.map((c) => c.id));
   const events=statisticsEvents(state,now).filter(e=>ids.has(e.cardId));
   const progress = directionProgress(state,now);
@@ -48,7 +48,7 @@ export function learningReport(state, lang, days = 30, now = Date.now()) {
   }
   const ratings = { again: 0, hard: 0, good: 0, known: 0 };
   for (const e of recent) ratings[e.rating]++;
-  const recall = reviewAccuracy({...state,cards:state.cards.filter(c=>c.kind!=='grammar')},lang,days,now);
+  const recall = reviewAccuracy({...state,cards:state.cards.filter(c=>!['grammar','character'].includes(c.kind))},lang,days,now);
   const stages = [
     { label: "Neu", count: 0 },
     { label: "Am Anfang", count: 0 },

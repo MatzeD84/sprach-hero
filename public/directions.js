@@ -1,5 +1,5 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {isDirectionHidden} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
+import {isDirectionHidden} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 import { dayKey, progressFrom, isLearningDue } from './learning.js?v=a667b8e776055796';
 import { activeHistory, learningEvents, resetCutoffs } from './resets.js?v=58d961bedc218c22';
 
@@ -9,7 +9,7 @@ export const legacyDirection = state => state.settings.legacyDirection === 'de-t
 export const eventDirection = (event, state) => event.direction || legacyDirection(state);
 export const selectedDirections = (state,area='vocabulary') => areaSettings(state,area).direction === 'both' ? ['de-target', 'target-de'] :
   [areaSettings(state,area).direction === 'de-target' ? 'de-target' : 'target-de'];
-export const cardDirections = (state,card) => selectedDirections(state,learningArea(card));
+export const cardDirections = (state,card) => card.kind==='character' ? ['target-de'] : selectedDirections(state,learningArea(card));
 export const studyKey = (id, direction) => JSON.stringify([id, direction]);
 export function studyCards(state) {
   return state.cards.flatMap(card => cardDirections(state,card).map(direction => ({...card, direction})));

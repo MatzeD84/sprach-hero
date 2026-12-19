@@ -1,8 +1,11 @@
-import { normalizeState, equal } from "./state.js?v=9ea159636a0828c3";
-import {mergeHiddenDirections} from './hidden-vocabulary.js?v=7dcd5944c3bd602c';
+import { normalizeState, equal } from "./state.js?v=47834a01ab560a73";
+import {mergeHiddenDirections} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 
 export function planBackup(current, input) {
-  const local = normalizeState(current), incoming = normalizeState(input);
+  const snapshot = input?.format === "sprach-hero-backup" && input.version === 1
+    ? input.state
+    : input;
+  const local = normalizeState(current), incoming = normalizeState(snapshot);
   const mergeHistory = (a,b) => {
     const map = new Map(a.map(x=>[x.id,x]));
     for (const x of b) {
