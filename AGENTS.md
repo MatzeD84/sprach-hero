@@ -34,7 +34,15 @@ Die Prüfung umfasst bei Bedarf Vokabeln, Grammatik, Dialoge, Schriftzeichen, Ka
 
 ## Kategorien in der Oberfläche
 
+Im Bereich „Zeichen“ bezeichnet „Grundlagen“ die HSK-Stufen 1 bis 3. Die Stufen bleiben als getrennte Unterkategorien innerhalb von „Grundlagen“ sichtbar.
+
 Kategoriepfade intern unverändert speichern, in der UI mit „›“ darstellen. Neue Kategorien über Name plus übergeordnete Kategorie anlegen; keine manuelle Eingabe technischer Trennzeichen verlangen.
+
+Neue Zeichen-Kategorien und neu bereitgestellte Zeichen-Bestände unter „Zeichen“
+beginnen ohne Lernfreigabe. Beim Anlegen oder Einspielen neuer Kategorien keine
+automatischen Einträge in `activePaths` oder `learningOrder` erzeugen.
+Die Freigabe erfolgt bewusst über die Glühbirne. Bestehende Freigaben beim
+Erweitern eines Bestands und beim Wiederherstellen eines Backups erhalten.
 
 ## Farbzuordnung der Lernbereiche (11.12.2026)
 
@@ -47,6 +55,8 @@ Vokabeln und „Deine tägliche Portion“ verwenden grüne Farbkombinationen. D
 Ab sofort ausschließlich Icons von https://iconmonstr.com/ verwenden. Wenn mehrere passende Motive verfügbar sind, die schönere, ausdrucksstärkere Variante bevorzugen statt automatisch die schlichteste zu wählen. Erkennbarkeit der Funktion, konsistente optische Stärke und mobile Lesbarkeit bleiben wichtig. Icons zentral in public/icons.js einbinden, lokal/offline verfügbar halten und ihre Quellen in docs/icons.md dokumentieren. Das eigene Hero-Logo bleibt erhalten.
 
 ## Mandarin-Lernpräferenz (06.12.2026)
+
+Persönliches Mandarin-Niveau: „Grundlagen“ (HSK 1–3). Diese Einstufung gilt bereichsübergreifend für neue Lerninhalte, insbesondere Beispielsätze, Dialoge, Erklärungen und Übungen. Wortwahl, Satzbau und Erklärungen am passenden Niveau innerhalb von HSK 1–3 ausrichten. Bei ausdrücklich einer HSK-Stufe zugeordneten Inhalten deren jeweilige Grenze einhalten.
 
 Vokabel-Beispielsätze (12.12.2026): Beispiele ausdrücklich sehr einfach und anfängerfreundlich halten: kurze Alltagssätze, möglichst ein Satzgedanke, geläufige Zusatzwörter und einfache Muster wie „Ich möchte …“, „Das ist …“, „Ich habe …“. Keine unnötigen Nebensätze, Satzketten, Fachwörter oder zusätzlichen komplexen Grammatikstrukturen. Die Zielvokabel muss in ihrer passenden Bedeutung vorkommen; schwierige Zielwörter durch einen einfachen restlichen Satz erklären. Chinesisch, geprüftes Pinyin und deutsche Übersetzung zusammen ergänzen. Bereits vollständige Satzkarten benötigen keinen zusätzlichen Beispielsatz.
 

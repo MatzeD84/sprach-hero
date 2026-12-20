@@ -1,8 +1,8 @@
 import {grammarText,grammarReading} from './grammar-pinyin.js?v=a78893fa47a106bb';
 import {areaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
-import {grammarPlan,isGrammarTopicActive} from './grammar.js?v=a1debe881c832c13';
-import {grammarStatistics} from './grammar-library.js?v=f6a7d3d8b6173367';
-import {grammarTopicName} from './grammar-data.js?v=fa792181421321d2';
+import {grammarPlan,isGrammarTopicActive} from './grammar.js?v=7b33f3506c5ab25c';
+import {grammarStatistics} from './grammar-library.js?v=1b4bfde60a50d23b';
+import {grammarTopicName} from './grammar-data.js?v=9051ed09c7c40b88';
 import {directionProgress,studyKey} from './directions.js?v=07e7909577d745d8';
 import {icon} from './icons.js?v=769731e7ce533883';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

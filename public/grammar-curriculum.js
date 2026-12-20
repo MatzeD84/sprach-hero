@@ -1,3 +1,11 @@
+import {hsk3GrammarTopics} from './grammar-hsk3.js?v=308571ed28f1788f';
+
+const firstHsk3Topics = new Set(['sequence', 'ba', 'bei', 'potential', 'if', 'conditions', 'compare', 'purpose'].map(id => 'hsk3-' + id));
+const additionalHsk3Lessons = hsk3GrammarTopics.filter(topic => !firstHsk3Topics.has(topic.id)).map((topic, index) => {
+  const number = index + 9;
+  return {id: 'hsk3-' + String(number).padStart(2, '0'), level: 'HSK 3', number, title: topic.title, summary: topic.subtitle, topics: [topic.id]};
+});
+
 // Display-only curriculum. Never rewrites card IDs, categories or learning events.
 export const grammarCurriculum = [
   {id:'hsk1-01',level:'HSK 1',number:1,title:'Grundwortstellung und Personalpronomen',summary:'Wer tut was? Einfache Aussagen aufbauen.',topics:['simple-sentences']},
@@ -34,6 +42,15 @@ export const grammarCurriculum = [
   {"id": "hsk2-16", "level": "HSK 2", "number": 16, "title": "Details mit 是……的 hervorheben", "summary": "Zeit, Ort, Art und Weise oder handelnde Person betonen.", "topics": ["focus-shi-de"]},
   {"id": "hsk2-17", "level": "HSK 2", "number": 17, "title": "Jemanden bitten oder eine Handlung veranlassen", "summary": "请, 叫 und 让 mit einer Person; Verbote mit 别.", "topics": ["causative-rang", "prohibition-bie"]},
   {"id": "hsk2-18", "level": "HSK 2", "number": 18, "title": "Das Thema an den Satzanfang stellen", "summary": "Über eine bekannte oder von der Handlung betroffene Sache sprechen.", "topics": ["topic-fronting"]},
+  {id:'hsk3-01',level:'HSK 3',number:1,title:'Handlungen in Reihenfolge bringen',summary:'Zuerst einen Schritt tun, danach den nächsten.',topics:['hsk3-sequence']},
+  {id:'hsk3-02',level:'HSK 3',number:2,title:'Was passiert mit der Sache?',summary:'Eine bekannte Sache mit 把 vor die Handlung stellen.',topics:['hsk3-ba']},
+  {id:'hsk3-03',level:'HSK 3',number:3,title:'Was ist der Sache passiert?',summary:'Die betroffene Person oder Sache mit 被 an den Anfang stellen.',topics:['hsk3-bei']},
+  {id:'hsk3-04',level:'HSK 3',number:4,title:'Ergebnisse erreichen können',summary:'Mit 得 und 不 sagen, ob etwas klappt.',topics:['hsk3-potential']},
+  {id:'hsk3-05',level:'HSK 3',number:5,title:'Pläne unter einer Bedingung',summary:'Wenn etwas eintritt, folgt der nächste Schritt.',topics:['hsk3-if']},
+  {id:'hsk3-06',level:'HSK 3',number:6,title:'Voraussetzungen und ausreichende Bedingungen',summary:'„Nur wenn“ und „solange“ auseinanderhalten.',topics:['hsk3-conditions']},
+  {id:'hsk3-07',level:'HSK 3',number:7,title:'Vergleiche vertiefen',summary:'Gleichheit, Unterschiede und „je … desto …“ ausdrücken.',topics:['hsk3-compare']},
+  {id:'hsk3-08',level:'HSK 3',number:8,title:'Ziele und Absichten nennen',summary:'Erklären, wozu man etwas tut.',topics:['hsk3-purpose']},
+  ...additionalHsk3Lessons,
   {id:'taiwan-practice',level:null,title:'Taiwan im Alltag',summary:'Praktische Ergänzung zum HSK-Lernpfad.',topics:['taiwan-drink-order']},
 ];
 export const curriculumLesson = topicId => grammarCurriculum.find(lesson=>lesson.topics.includes(topicId));
