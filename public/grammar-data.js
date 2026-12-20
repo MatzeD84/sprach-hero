@@ -4,7 +4,6 @@ import {hsk1GrammarTopics,hsk1TopicAdditions} from './grammar-hsk1.js?v=5e2faabe
 import {hsk1ExerciseAdditions} from './grammar-hsk1-exercises.js?v=e7aa84ef4cf6316a';
 import {expandedGrammarExercises,existingHardExercises} from './grammar-exercises-expanded.js?v=40944bca2d3ffe18';
 import {grammarComparisonTopics,grammarTransferExamples} from './grammar-transfer.js?v=008a8f9d02c6bca0';
-import {hsk3GrammarTopics} from './grammar-hsk3.js?v=308571ed28f1788f';
 export const grammarTopics = [
   {id:'simple-sentences',title:'Satzbau: Person + Verb + Objekt',symbol:'我',subtitle:'Einfache Aussagesätze ohne Umstellung',rule:'In einem einfachen Satz steht zuerst die Person, dann die Handlung und danach die Sache. Dafür brauchst du keine Verbendungen.',pattern:['Person','Handlung','Sache'],mistake:'Die Reihenfolge bleibt gleich: 我喝茶。 bedeutet „Ich trinke Tee.“',examples:[
     ['我喝茶。','Wǒ hē chá.','Ich trinke Tee.'],['你喝水。','Nǐ hē shuǐ.','Du trinkst Wasser.'],['他吃米饭。','Tā chī mǐfàn.','Er isst Reis.']]},
@@ -18,7 +17,6 @@ export const grammarTopics = [
   ...hsk1GrammarTopics,
   ...hsk2GrammarTopics,
   ...grammarComparisonTopics,
-  ...hsk3GrammarTopics,
 ].map(topic=>{
   const addition=hsk1TopicAdditions[topic.id];
   const original=[...topic.examples,...(addition?.examples||[]),...(hsk1ExerciseAdditions[topic.id]||[])],extra=expandedGrammarExercises[topic.id]||[],transfer=grammarTransferExamples[topic.id]||[];

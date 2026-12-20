@@ -47,13 +47,13 @@ test('grammar prose annotates every Chinese segment, reuses readings and escapes
 });
 test('expanded curriculum covers all requested patterns with distinct cards and Taiwan notes',()=>{
  const required=['possession-de','location-zai','have-you','ordering-yao','measure-words','wish-xiang','time-position','questions-shenme','questions-nali','questions-ji','questions-price','ongoing-zai','ability-hui','permission-keyi','alternatives-haishi','requests-qing','experience-guo','completed-le','taiwan-drink-order'];
- assert.equal(grammarTopics.length,107);assert.equal(new Set(grammarTopics.map(t=>t.id)).size,107);
+ assert.equal(grammarTopics.length,77);assert.equal(new Set(grammarTopics.map(t=>t.id)).size,77);
  for(const id of required){const t=grammarTopics.find(t=>t.id===id);assert.ok(t,id);assert.ok(t.rule&&t.mistake&&t.pattern.length);assert.equal(t.examples.length>=3,true);for(const example of t.examples){assert.equal(example.length,3);assert.ok(example.every(v=>typeof v==='string'&&v.trim()));assert.doesNotMatch(example.join(''),/\[x\]|___|\{\{c\d/);}}
  assert.ok(grammarTopics.find(t=>t.id==='taiwan-drink-order').taiwan);assert.match(grammarTopics.find(t=>t.id==='taiwan-drink-order').mistake,/去冰/);
 });
 function fixture(){const s=defaults();s.cards=grammarTopics.flatMap(topicCards);s.events=[];s.studyViews=[];s.settings.direction='both';s.settings.activeGrammarTopics=grammarTopics.map(topic=>topic.id);return normalizeState(s);}
 test('grammar is a distinct validated card kind and uses only full translations',()=>{
- const s=fixture();assert.equal(s.cards.length,1100);assert.equal(new Set(s.cards.map(c=>c.id)).size,1100);
+ const s=fixture();assert.equal(s.cards.length,800);assert.equal(new Set(s.cards.map(c=>c.id)).size,800);
  for(const c of s.cards){assert.equal(c.kind,'grammar');assert.equal(grammarTags(c)[0],'Grammatik');assert.equal(grammarTags(c).length,2);assert.ok(c.word&&c.meaning&&c.pinyin);assert.doesNotMatch(c.word+c.meaning, /___|\{\{c\d/);}
  assert.throws(()=>normalizeState({...s,cards:[{...s.cards[0],grammarTopic:''}]}));
  assert.equal(grammarPlan(s,grammarTopics[0].id,now).length,10);
@@ -71,7 +71,7 @@ test('grammar records separate phases, respects due dates and opposite-direction
  assert.ok(!grammarPlan(s,card.grammarTopic,now).some(c=>c.id===card.id));
  const tomorrow=now+86400000;assert.ok(grammarPlan(s,card.grammarTopic,tomorrow).some(c=>c.id===card.id));
  const report=learningReport(s,'zh',30,now);assert.equal(report.answers,0);assert.equal(report.total,0);assert.equal(report.uniqueCards,0);assert.equal(report.streak,0);assert.equal(report.recallCount,0);assert.ok(report.forecast.every(day=>day.count===0));
- const grammar=grammarStatistics(s,now);assert.equal(grammar.answers,1);assert.equal(grammar.total,1100);assert.equal(grammar.learned,0);
+ const grammar=grammarStatistics(s,now);assert.equal(grammar.answers,1);assert.equal(grammar.total,800);assert.equal(grammar.learned,0);
 });
 test('grammar library supports custom topics and filters without leaking categories',()=>{
  const s=fixture();const custom={...s.cards[0],id:'own-sentence',grammarTopic:'custom-test',category:'Grammatik::Meine Sätze',meaning:'Mein eigener Satz'};s.cards.push(custom);
@@ -83,10 +83,10 @@ test('grammar library supports custom topics and filters without leaking categor
 });
 test('grammar dashboard selects only new or due grammar across topics, independently from vocabulary',()=>{
  const s=fixture(),card=s.cards[0];s.settings.learningAreas={grammar:{newLimit:0}};
- let plan=grammarDashboardPlan(s,'zh',now);assert.equal(plan.fresh.length,1100);assert.equal(plan.topics.length,107);assert.equal(plan.due.length,0);
+ let plan=grammarDashboardPlan(s,'zh',now);assert.equal(plan.fresh.length,800);assert.equal(plan.topics.length,77);assert.equal(plan.due.length,0);
  s.events=[{id:'review',cardId:card.id,rating:'again',direction:'de-target',scheduleVersion:2,at:now-86400000}];
- plan=grammarDashboardPlan(s,'zh',now);assert.equal(plan.due.length,1);assert.equal(plan.due[0].id,card.id);assert.equal(plan.fresh.length,1099);
- assert.equal(grammarPlan(s,null,now).length,1100);assert.equal(grammarDashboardPlan(s,'en',now).all.length,0);
+ plan=grammarDashboardPlan(s,'zh',now);assert.equal(plan.due.length,1);assert.equal(plan.due[0].id,card.id);assert.equal(plan.fresh.length,799);
+ assert.equal(grammarPlan(s,null,now).length,800);assert.equal(grammarDashboardPlan(s,'en',now).all.length,0);
  assert.match(renderGrammarDashboard(s,'zh',now),/data-practice-grammar/);assert.match(renderGrammarDashboard(s,'zh',now),/data-show-grammar/);
  assert.match(renderGrammarStatistics(s,'zh',now),/Dein Grammatikfortschritt/);assert.equal(renderGrammarStatistics(s,'en',now),'');
 });
@@ -130,8 +130,8 @@ test('original card identities remain stable with five explicit HSK-1 content co
  const digest=createHash('sha256').update(JSON.stringify(legacy.map(beforeLevelCorrection).map(c=>[c.id,c.word,c.pinyin,c.meaning]))).digest('hex');
  assert.equal(digest,'9c0714f47ed4fbf5ff97f62d453940e15563305470ddad30b764bfa27fec82ca');
  const other=await import('./public/grammar-data.js?independent-version');
- assert.equal(other.grammarTopics.flatMap(other.topicCards).length,1100);
- assert.equal(grammarTopics.flatMap(topicCards).length,1100);
+ assert.equal(other.grammarTopics.flatMap(other.topicCards).length,800);
+ assert.equal(grammarTopics.flatMap(topicCards).length,800);
 });
 
 test('HSK 2 has eighteen ordered lessons and preserves the existing alternative and experience topics',()=>{
