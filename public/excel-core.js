@@ -1,4 +1,4 @@
-import { normalizeState, validPath } from "./state.js?v=47834a01ab560a73";
+import { normalizeState, validPath } from "./state.js?v=b1c9d42dba9164e6";
 import { summaryKeys } from "./import-history.js?v=3387f24037ec3c42";
 export const emptySummary = () =>
   Object.fromEntries(summaryKeys.map((k) => [k, 0]));

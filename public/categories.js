@@ -1,4 +1,4 @@
-import { pendingRetryIds } from "./session.js?v=51a5d7aed38f0b69";
+import { pendingRetryIds } from "./session.js?v=3f0961b43981923e";
 import {isLearningDue} from './learning.js?v=a667b8e776055796';
 export const categoryLabel = (path) => path.split("::").join(" › ");
 export const categoryOptionLabel = (path) =>
@@ -45,8 +45,10 @@ export function categoryPaths(cards, paths = []) {
 export function vocabularyCategoryPaths(cards,paths=[]) {
   const vocabulary=cards.filter(c=>!['dialogue','grammar'].includes(c.kind));
   const dialogues=cards.filter(c=>['dialogue','grammar'].includes(c.kind));
+  const vocabularyPaths=new Set(categoryPaths(vocabulary));
+  const otherPaths=new Set(categoryPaths(dialogues));
   const visible=categoryPaths(cards,paths).filter(path=>
-    vocabulary.some(c=>within(c.category,path)) || !dialogues.some(c=>within(c.category,path)) && path!=='Grammatik' && !path.startsWith('Grammatik::'));
+    vocabularyPaths.has(path) || !otherPaths.has(path) && path!=='Grammatik' && !path.startsWith('Grammatik::'));
   // Keep the ancestors of deliberately empty categories too.
   return categoryPaths(vocabulary,visible);
 }
@@ -67,25 +69,29 @@ export function categoryTree(
           (order.indexOf(b) < 0 ? Infinity : order.indexOf(b)) ||
         collator.compare(leafName(a), leafName(b))
       : collator.compare(leafName(a), leafName(b));
+  const childPaths = new Map(), counts = new Map();
+  for (const path of paths) {
+    const parent=parentPath(path);
+    if(!childPaths.has(parent))childPaths.set(parent,[]);
+    childPaths.get(parent).push(path);
+    counts.set(path,{total:0,fresh:0,due:0});
+  }
+  for(const card of cards){
+    const value=progress[card.id], seen=practiced.has(card.id);
+    const fresh=!value?.excluded && (!seen || value?.newDirections>0);
+    const due=seen && isLearningDue(value,value?.retry ?? retries.has(card.id),now);
+    for(let path=card.category;path;path=parentPath(path)){
+      const count=counts.get(path);
+      if(!count)continue;
+      count.total++;
+      if(fresh)count.fresh++;
+      if(due)count.due++;
+    }
+  }
   function children(parent = "") {
-    return paths
-      .filter((p) => parentPath(p) === parent)
-      .sort(compare)
-      .map((path) => {
-        const all = cards.filter((c) => within(c.category, path));
-        return {
-          path,
-          name: leafName(path),
-          total: all.length,
-          fresh: all.filter((c) => !progress[c.id]?.excluded && (!practiced.has(c.id) || progress[c.id]?.newDirections > 0)).length,
-          due: all.filter(
-            (c) =>
-              practiced.has(c.id) &&
-              isLearningDue(progress[c.id],progress[c.id]?.retry ?? retries.has(c.id),now),
-          ).length,
-          children: children(path),
-        };
-      });
+    return (childPaths.get(parent)||[]).sort(compare).map(path=>({
+      path,name:leafName(path),...counts.get(path),children:children(path),
+    }));
   }
   return children();
 }

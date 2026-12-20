@@ -1,4 +1,4 @@
-import { normalizeState, equal } from "./state.js?v=47834a01ab560a73";
+import { normalizeState, equal } from "./state.js?v=b1c9d42dba9164e6";
 import {mergeHiddenDirections} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 
 export function planBackup(current, input) {
@@ -40,7 +40,7 @@ export function planBackup(current, input) {
   const importRuns = mergeHistory(local.importRuns, incoming.importRuns);
   const retractedEvents = [...new Set([...local.retractedEvents,...incoming.retractedEvents])];
   const state = normalizeState({ ...local, cards:[...cards.values()], events, importRuns, retractedEvents,
-    categoryState, resetActions, studyViews, ...(settings ? {settings:{...incoming.settings,...(keepLegacy ? {legacyDirection:local.settings.legacyDirection} : {})},settingsAt:incoming.settingsAt} : {}) });
+    categoryState, resetActions, studyViews, ...(settings ? {settings:{...incoming.settings,...(incoming.settings.activeGrammarTopics===undefined&&local.settings.activeGrammarTopics!==undefined?{activeGrammarTopics:local.settings.activeGrammarTopics}:{}),...(keepLegacy ? {legacyDirection:local.settings.legacyDirection} : {})},settingsAt:incoming.settingsAt} : {}) });
   return { state, counts: { added, changed, events:events.length-local.events.length,
     retractions:retractedEvents.length-local.retractedEvents.length, imports:importRuns.length-local.importRuns.length,
     categories, settings, resets:resetActions.length-local.resetActions.length } };

@@ -1,32 +1,32 @@
-import {renderDailyProgress} from './daily-progress.js?v=3ccc4f9130e2f698';
+import {renderDailyProgress} from './daily-progress.js?v=951d64a0d5030624';
 import {areaSettings,renderAreaSettings,readAreaSettings} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {isVocabulary,isDirectionHidden,setDirectionHidden,vocabularyDirectionLabel} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
-import {renderHiddenPool,createHiddenPool} from './hidden-pool.js?v=f5fcca5a6621f237';
-import {removeSessionCard} from './session.js?v=51a5d7aed38f0b69';
-import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=9780062b50f2f541';
-import {createGrammarLibrary} from './grammar-library.js?v=d9d668a5e48f6308';
-import {createGrammar} from './grammar.js?v=7abd7d73b9874ff5';
-import {renderDialogueDashboard} from './dialogue-dashboard.js?v=c72ff91a25469fb9';
-import {createDialogues} from './dialogues.js?v=f8cfe464eb0d0e3b';
-import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=fbdb1508690b51fd';
-import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=fa3352dcae3c09a1';
-import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=8be76f012eea161f";
+import {renderHiddenPool,createHiddenPool} from './hidden-pool.js?v=79884d5f6b3672db';
+import {removeSessionCard} from './session.js?v=3f0961b43981923e';
+import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=5194ff469f2a28a6';
+import {createGrammarLibrary} from './grammar-library.js?v=f6a7d3d8b6173367';
+import {createGrammar} from './grammar.js?v=a1debe881c832c13';
+import {renderDialogueDashboard} from './dialogue-dashboard.js?v=9be52786d767fd5b';
+import {createDialogues} from './dialogues.js?v=9c66ec77c15823c5';
+import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=eebd8920b9f274ad';
+import { createFavoritePractice, createQuickPractice, renderFavoritesModule } from './favorites.js?v=b5a324e0037e83db';
+import { directionProgress, directionRetries, vocabularyProgress, dialogueDirection, directionAllowed, selectedDirections, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=07e7909577d745d8";
 import { renderStudyContent } from "./study-content.js?v=718e46d7de87018d";
 import { renderDashboardHero } from "./dashboard-hero.js?v=5dd5d413ae03021f";
-import { learningEvents, statisticsEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
+import { learningEvents, actionTime } from "./resets.js?v=58d961bedc218c22";
 import { setupAccessibility } from "./accessibility.js?v=944f36bdc05550c8";
-import { planBackup } from "./backup.js?v=e2e53a4135b8f6ad";
-import { dailyPlan, difficultCards, similarCards, vocabularyRoundCandidates, unavailableRoundMessage } from "./insights.js?v=f7e206bca4a3b4dd";
+import { planBackup } from "./backup.js?v=0c1a3971a84cfe75";
+import { dailyPlan, difficultCards, similarCards, vocabularyRoundCandidates, unavailableRoundMessage } from "./insights.js?v=fc934ce1858acdd4";
 import { setupPWA } from "./pwa.js?v=14a5267ede60fea5";
-import { categoryLabel, categoryOptionLabel } from "./categories.js?v=fb4b87a179c88b79";
+import { categoryLabel, categoryOptionLabel } from "./categories.js?v=594539f2181aa62f";
 import {
   renderLearningReport,
   bindLearningReport,
-} from "./reports.js?v=0cc6996a82832193";
+} from "./reports.js?v=9fb16bd46363d63d";
 import { closeIcon, syncIcon, icon, audioIcon } from "./icons.js?v=769731e7ce533883";
-import { createExcelUI } from "./excel-ui.js?v=9b04c8c17967f63b";
+import { createExcelUI } from "./excel-ui.js?v=e6d8e89b415f6acd";
 import { createAuthUI } from "./auth-ui.js?v=70423441968b9868";
-import { openStorage } from "./storage.js?v=4efaaa0d54ad020c";
+import { openStorage } from "./storage.js?v=fee09d0bc1e4dc96";
 import { defaults } from "./data.js?v=8bf2f6992f138f35";
 import {
   newSession,
@@ -38,8 +38,8 @@ import {
   undoSession,
   restoreRound,
   roundSnapshot,
-} from "./session.js?v=51a5d7aed38f0b69";
-import { createCollection } from "./collection.js?v=3b748839ed7649a5";
+} from "./session.js?v=3f0961b43981923e";
+import { createCollection } from "./collection.js?v=11eca393fa2e8631";
 import { createSpeaker } from "./speech.js?v=31021ecd5dbbe837";
 import {
   matchesLearningFilter,
@@ -90,7 +90,7 @@ function revealCard() {
   if (!session || revealed) return;
   revealed = true;
   persistRound();
-  render();
+  refreshStudy();
   const card = data.cards.find((c) => c.id === session.ids[0]);
   if (card && reverseDirection() && soundEnabled())
     speaker.play(card.word, card.lang);
@@ -200,6 +200,16 @@ const dialoguesUI=createDialogues({
 });
 const grammarLibrary=createGrammarLibrary({
   state:()=>data,language:activeLanguage,render,notify:toast,practice:id=>grammarUI.practice(id),remove:deleteCard,
+  async toggleTopicLearning(id){
+    const active=new Set(data.settings.activeGrammarTopics || []);
+    if(active.has(id))active.delete(id);
+    else active.add(id);
+    pendingWrites++;
+    try {
+      await storage.save({...data,settings:{...data.settings,activeGrammarTopics:[...active]},settingsAt:actionTime(data)});
+      data=storage.data;
+    }finally{pendingWrites--;}
+  },
   async ensureCards(cards){
     const missing=cards.filter(c=>!data.cards.some(old=>old.id===c.id)).map(c=>({...c,category:`Grammatik::${data.settings.grammarTopics?.[c.grammarTopic]?.title||c.category.split('::').at(-1)}`}));if(!missing.length)return;
     const grammarTopics={...data.settings.grammarTopics};for(const c of cards)if(grammarTopics[c.grammarTopic])grammarTopics[c.grammarTopic]={...grammarTopics[c.grammarTopic],hidden:false};
@@ -296,13 +306,6 @@ const activeEvents = () => learningEvents(data);
 const retryIds = () => { const retries=directionRetries(data); return new Set(dailyPlan(data,activeLanguage()).cards.filter(c=>retries.has(studyKey(c.id,c.direction))).map(c=>c.id)); };
 const progress = () => vocabularyProgress(data);
 const currentCardProgress = id => directionProgress(data)[studyKey(id,cardDirection())];
-const today = () => {
-  const ids = new Set(activeCards().filter(c=>!['grammar','character'].includes(c.kind)).map((c) => c.id));
-  return statisticsEvents(data).filter(
-    (e) =>
-      e.rating !== "reset" && ids.has(e.cardId) && dayKey(e.at) === dayKey(),
-  );
-};
 function currentRound() {
   return roundSnapshot(session, activeLanguage(), revealed, pinyinShown, data.settings.direction);
 }
@@ -388,9 +391,8 @@ function render() {
     return;
   }
   if (excelUI.busy && document.querySelector("#excel-file")) return;
-  const count = today().length;
   $("#app").innerHTML =
-    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/logo-hero.png" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span class="header-title">${languageName()} · Dein Wortschatz</span><a href="#" class="mobile-brand" data-view="home" aria-label="Sprach Hero - Startseite"><img src="/logo-hero.png" alt="Sprach Hero"></a><div class="header-right"><button class="sync-action sync-icon-button" data-sync aria-label="Synchronisieren">${syncIcon()}</button><span id="sync-status" class="sync-label">${esc(storage.label)}</span></div></header><main id="main-content" tabindex="-1">${view === "grammar" ? grammarUI.render() : view === "home" ? home(count) : view === "cards" ? collection() : view === "excel" ? excelUI.render() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
+    `<aside class="sidebar"><a href="#" class="brand" data-view="home"><img src="/logo-hero.png" alt="">sprach<span>hero</span></a><div class="nav-label">DEIN LERNRAUM</div>${nav()}<div class="side-note"><span class="little-star">✳</span><b>Ein Wort weiter.</b><p>Kleine Schritte.<br>Große Möglichkeiten.</p></div><div class="local-state"><span class="status-dot"></span>${storageError ? "Speicherproblem" : "Offline-Datenbank auf diesem Gerät"}</div></aside><div class="workspace"><header><span class="header-title">${languageName()} · Dein Wortschatz</span><a href="#" class="mobile-brand" data-view="home" aria-label="Sprach Hero - Startseite"><img src="/logo-hero.png" alt="Sprach Hero"></a><div class="header-right"><button class="sync-action sync-icon-button" data-sync aria-label="Synchronisieren">${syncIcon()}</button><span id="sync-status" class="sync-label">${esc(storage.label)}</span></div></header><main id="main-content" tabindex="-1">${view === "grammar" ? grammarUI.render() : view === "home" ? home() : view === "cards" ? collection() : view === "excel" ? excelUI.render() : settings()}</main><footer>Mit Neugier kommt man weiter.<span>Sprach Hero · Dein Wortschatz, überall</span></footer></div><div class="mobile-nav">${nav()}</div>${session ? study() : ""}`;
   bind();
   if (view === "settings") authUI.bindSettings();
   if (view === "excel") excelUI.bind();
@@ -405,12 +407,12 @@ function render() {
   document.body.classList.toggle("studying", !!session);
   updateSpeechStatus();
 }
-function home(count) {
+function home() {
   const language=activeLanguage(), now=Date.now();
-  const plan=dailyPlan(data,language,now), resume=savedRound();
+  const progress=directionProgress(data,now), retries=directionRetries(data,now);
+  const plan=dailyPlan(data,language,now,{progress}), resume=savedRound();
   const byId=new Map(data.cards.map(card=>[card.id,card]));
   const characterResume=resume?.session.ids.some(id=>byId.get(id)?.kind==='character');
-  const progress=directionProgress(data,now), retries=directionRetries(data,now);
   const roundSize=data.settings.limit;
   homeRoundPreview = resume && !characterResume ? [] : dailyRoundCards(plan,progress,retries,roundSize);
   const hero=(areaPlan,round,preview,characters=false)=>{
@@ -423,7 +425,7 @@ function home(count) {
   };
   let characterHero='';
   if(language==='zh'){
-    const characterPlan=dailyPlan(data,language,now,{characters:true});
+    const characterPlan=dailyPlan(data,language,now,{characters:true,progress});
     characterRoundPreview=characterResume?[]:dailyRoundCards(characterPlan,progress,retries,roundSize);
     characterHero=hero(characterPlan,characterResume?resume:null,characterRoundPreview,true)
       +renderCharacterStats(characterPlan,progress);
@@ -650,7 +652,7 @@ async function commitLearning(nextData, nextSession, nextRevealed, nextPinyin = 
   } catch {
     storageError=true;
     toast("Bewertung konnte nicht gespeichert werden. Die Karte bleibt offen. Bitte erneut versuchen.");
-  } finally { ratingBusy=false; render(); }
+  } finally { ratingBusy=false; refreshStudy(); }
 }
 function undoRating() {
   if (!session || ratingBusy) return;
@@ -698,6 +700,60 @@ function setReportDays(days) {
     .querySelector(`[data-report-days="${days}"]`)
     ?.focus({ preventScroll: true });
 }
+function refreshStudy() {
+  const overlay=document.querySelector(".study-overlay");
+  if(!overlay || !session){render();return;}
+  overlay.outerHTML=study();
+  bindStudy();
+  document.querySelector(".study-panel")?.setAttribute("tabindex","-1");
+  document.querySelector(".study-panel")?.focus({preventScroll:true});
+  updateSpeechStatus();
+}
+function bindStudy() {
+  if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=true; persistRound(); refreshStudy(); $(".question-pinyin .pinyin")?.focus({preventScroll:true}); };
+
+  if ($("#undo-rating")) $("#undo-rating").onclick = undoRating;
+  if ($("#study-favorite")) $("#study-favorite").onclick=()=>toggleFavorite(session.ids[0]);
+  if ($("#study-card-menu"))
+    $("#study-card-menu").onclick = () => cardMenu(session.ids[0]);
+  document.querySelectorAll("[data-speak]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        const card = data.cards.find((c) => c.id === session?.ids[0]);
+        if (!card || !soundEnabled() || (reverseDirection() && !revealed))
+          return;
+        speaker.play(
+          button.dataset.speak === "example" ? card.example : card.word,
+          card.lang,
+        );
+      }),
+  );
+  if ($("#reveal"))
+    $("#reveal").onclick = () => {
+      revealCard();
+    };
+  if ($("#close-study"))
+    $("#close-study").onclick = () => {
+      speaker.cancel();
+      pauseRound();
+    };
+  document.querySelectorAll("[data-rate]").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        if (ratingBusy || !session || !revealed) return;
+        if(isDirectionHidden(data.cards.find(c=>c.id===session.ids[0]),cardDirection())) {await commitLearning(data,removeSessionCard(session,session.ids[0]),false);return;}
+        const event = {
+          id: crypto.randomUUID(),
+          cardId: session.ids[0],
+          direction: cardDirection(),
+          rating: b.dataset.rate,
+          scheduleVersion: 2,
+          at: actionTime(data),
+        };
+        await commitLearning({...data,events:[...data.events,event]},rateSession(session,event.rating,event.id),false);
+      }),
+  );
+}
 function bind() {
   document.querySelectorAll('[data-collection-mode]').forEach(b=>b.onclick=()=>{collectionMode=b.dataset.collectionMode;collectionUI.setFilter("all");render();});
   dialoguesUI.bind();
@@ -723,14 +779,8 @@ function bind() {
   document.querySelectorAll("[data-open-hidden-pool]").forEach(b=>b.onclick=hiddenPool.open);
   document.querySelectorAll("[data-practice-difficult]").forEach(b=>b.onclick=difficultPractice.start);
   document.querySelectorAll("[data-show-difficult]").forEach(b=>b.onclick=()=>{ collectionMode="vocabulary"; collectionUI.setFilter("difficult"); view="cards"; render(); });
-  if ($("#pinyin-toggle")) $("#pinyin-toggle").onclick=()=>{ pinyinShown=true; persistRound(); render(); $(".question-pinyin .pinyin")?.focus({preventScroll:true}); };
-
   if (view === "home") bindLearningReport(setReportDays);
-  if ($("#undo-rating")) $("#undo-rating").onclick = undoRating;
-  if ($("#study-favorite")) $("#study-favorite").onclick=()=>toggleFavorite(session.ids[0]);
   document.querySelectorAll("[data-practice-favorites]").forEach(b=>b.onclick=favoritePractice.start);
-  if ($("#study-card-menu"))
-    $("#study-card-menu").onclick = () => cardMenu(session.ids[0]);
   if (view === "cards") collectionUI.bind();
   if ($("#login-open")) $("#login-open").onclick = openLogin;
   document.querySelectorAll("[data-settings-section]").forEach(
@@ -780,51 +830,10 @@ function bind() {
     .forEach((b) => (b.onclick = () => start(null,"all",false,false,b.dataset.start==="characters")));
   if ($("#search"))
     $("#search").oninput = (e) => {
-      const pos = e.target.selectionStart;
       search = e.target.value;
-      render();
-      $("#search").focus();
-      try {
-        $("#search").setSelectionRange(pos, pos);
-      } catch {}
+      collectionUI.refreshResults();
     };
-  document.querySelectorAll("[data-speak]").forEach(
-    (button) =>
-      (button.onclick = () => {
-        const card = data.cards.find((c) => c.id === session?.ids[0]);
-        if (!card || !soundEnabled() || (reverseDirection() && !revealed))
-          return;
-        speaker.play(
-          button.dataset.speak === "example" ? card.example : card.word,
-          card.lang,
-        );
-      }),
-  );
-  if ($("#reveal"))
-    $("#reveal").onclick = () => {
-      revealCard();
-    };
-  if ($("#close-study"))
-    $("#close-study").onclick = () => {
-      speaker.cancel();
-      pauseRound();
-    };
-  document.querySelectorAll("[data-rate]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        if (ratingBusy || !session || !revealed) return;
-        if(isDirectionHidden(data.cards.find(c=>c.id===session.ids[0]),cardDirection())) {await commitLearning(data,removeSessionCard(session,session.ids[0]),false);return;}
-        const event = {
-          id: crypto.randomUUID(),
-          cardId: session.ids[0],
-          direction: cardDirection(),
-          rating: b.dataset.rate,
-          scheduleVersion: 2,
-          at: actionTime(data),
-        };
-        await commitLearning({...data,events:[...data.events,event]},rateSession(session,event.rating,event.id),false);
-      }),
-  );
+  bindStudy();
   if ($("#settings-form"))
     $("#settings-form").onsubmit = (e) => {
       e.preventDefault();

@@ -1,7 +1,7 @@
 import {areaSettings,learningArea} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {isDirectionHidden} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
-import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=fbdb1508690b51fd';
-import { directionProgress, directionRetries, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=8be76f012eea161f";
+import { isLearningCategory,learningCategoryOrder } from './category-learning.js?v=eebd8920b9f274ad';
+import { directionProgress, directionRetries, eventDirection, studyKey, dayDirections, studyCards } from "./directions.js?v=07e7909577d745d8";
 import { learningEvents, statisticsEvents, activeHistory, resetCutoffs } from "./resets.js?v=58d961bedc218c22";
 import { dayKey, schedule, DAY, isLearningDue, matchesLearningFilter } from "./learning.js?v=a667b8e776055796";
 
@@ -22,8 +22,8 @@ export function similarCards(cards, candidate) {
 export function liveEvents(state, now = Date.now()) {
   return learningEvents(state,now);
 }
-export function dailyPlan(state, lang, now = Date.now(), { early = false, extraNew = false, characters = false } = {}) {
-  const events = liveEvents(state, now), p = directionProgress(state, now);
+export function dailyPlan(state, lang, now = Date.now(), { early = false, extraNew = false, characters = false, progress } = {}) {
+  const events = liveEvents(state, now), p = progress ?? directionProgress(state, now);
   const first = new Map(), last = new Map(), chosenToday = dayDirections(state, now);
   for (const e of events) {
     const key = studyKey(e.cardId, eventDirection(e, state));

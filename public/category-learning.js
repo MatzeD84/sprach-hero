@@ -7,10 +7,18 @@ export function learningCategoryOrder(layout,paths=[]) {
   for(const path of [...(layout.paths||[]),...paths,...active]){
     const parts=path.split('::');for(let i=1;i<=parts.length;i++)all.add(parts.slice(0,i).join('::'));
   }
-  const manual=layout.order||[],rank=p=>manual.includes(p)?manual.indexOf(p):Infinity;
+  const manual=new Map();
+  for(const [index,path] of (layout.order||[]).entries())if(!manual.has(path))manual.set(path,index);
+  const rank=p=>manual.get(p)??Infinity;
   const parent=p=>p.split('::').slice(0,-1).join('::'),leaf=p=>p.split('::').at(-1);
   const compare=(a,b)=>(layout.sort==='manual'?rank(a)-rank(b):0)||leaf(a).localeCompare(leaf(b),'de',{numeric:true,sensitivity:'base'});
-  const walk=p=>[...all].filter(c=>parent(c)===p).sort(compare).flatMap(c=>[c,...walk(c)]);
+  const children=new Map();
+  for(const path of all){
+    const key=parent(path);
+    if(!children.has(key))children.set(key,[]);
+    children.get(key).push(path);
+  }
+  const walk=p=>(children.get(p)||[]).sort(compare).flatMap(c=>[c,...walk(c)]);
   return [...new Set([...(layout.learningOrder||[]),...walk('')])].filter(p=>active.has(p));
 }
 

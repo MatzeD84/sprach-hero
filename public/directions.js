@@ -70,9 +70,13 @@ export function vocabularyProgress(state, now = Date.now(),{excludeHidden=false}
 
 // Whole scenes use the same direction preference, independent phases and day lock as vocabulary.
 export function dialogueDirection(state,id,now=Date.now()) {
-  const chosen=dayDirections(state,now).get(id),directions=selectedDirections(state,learningArea(state.cards.find(c=>c.id===id)));
+  const area=learningArea(state.cards.find(c=>c.id===id));
+  return chooseSceneDirection(id,selectedDirections(state,area),dayDirections(state,now).get(id),directionProgress(state,now),now);
+}
+
+export function chooseSceneDirection(id,directions,chosen,progress,now) {
   if(chosen)return directions.includes(chosen)?chosen:null;
-  const p=directionProgress(state,now),value=d=>p[studyKey(id,d)];
+  const value=d=>progress[studyKey(id,d)];
   const due=directions.filter(d=>isLearningDue(value(d),false,now))
     .sort((a,b)=>value(a).due-value(b).due);
   return due[0] || directions.find(d=>!value(d)) || directions.filter(d=>!value(d).learned)

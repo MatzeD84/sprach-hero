@@ -1,5 +1,5 @@
 import { icon, closeIcon, audioIcon } from './icons.js?v=769731e7ce533883';
-import { shuffled } from './session.js?v=51a5d7aed38f0b69';
+import { shuffled } from './session.js?v=3f0961b43981923e';
 import { renderStudyContent } from './study-content.js?v=718e46d7de87018d';
 import {vocabularyDirectionLabel} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 

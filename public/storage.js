@@ -1,11 +1,11 @@
-import { applyExcelImport } from "./excel-core.js?v=2ed365a4c65e041a";
-import { planBackup } from "./backup.js?v=e2e53a4135b8f6ad";
+import { applyExcelImport } from "./excel-core.js?v=8ced658cdb5c3325";
+import { planBackup } from "./backup.js?v=0c1a3971a84cfe75";
 import { roundAffectedByReset } from "./resets.js?v=58d961bedc218c22";
 import {
   normalizeState,
   mergeStates,
   equal,
-} from "./state.js?v=47834a01ab560a73";
+} from "./state.js?v=b1c9d42dba9164e6";
 const clone = (value) => structuredClone(value);
 function database() {
   return new Promise((resolve, reject) => {
@@ -261,14 +261,21 @@ export async function openStorage({ legacy, fallback }) {
       await queue;
       const capturedGeneration = saveGeneration;
       const captured = await transact();
-      const pulled = await api("/state");
+      const known = !captured.pristine && captured.base && Number.isSafeInteger(captured.revision)
+        ? new URLSearchParams({revision: captured.revision, generation: captured.generation || ""})
+        : null;
+      const pulled = await api(known ? `/state?${known}` : "/state");
       if (pulled.response.status === 401) {
         await setGrant({ user: null });
         status("login");
         return;
       }
       if (!pulled.response.ok) throw Error("Datenbank nicht erreichbar.");
-      const remote = {
+      const remote = known && pulled.result.unchanged === true ? {
+        state: captured.base,
+        revision: captured.revision,
+        generation: captured.generation || "",
+      } : {
         state: normalizeState(pulled.result.state),
         revision: pulled.result.revision,
         generation: pulled.result.generation || "",

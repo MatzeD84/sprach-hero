@@ -18,6 +18,7 @@ test('learning areas preserve vocabulary defaults and keep settings independent'
 });
 test('grammar and dialogues have no daily new-card cap and retain repetitions',()=>{
  const s=fixture(),grammar=s.cards.filter(c=>c.kind==='grammar'),dialog=s.cards.find(c=>c.kind==='dialogue');
+ s.settings.activeGrammarTopics=[...new Set(grammar.map(card=>card.grammarTopic))];
  assert.equal(grammarPlan(s,null,now).length,grammar.length);
  s.events=grammar.slice(0,2).map((c,i)=>({id:'grammar-'+i,cardId:c.id,rating:'again',direction:'de-target',scheduleVersion:2,at:now-1000+i}));
  assert.equal(dailyPlan(s,'zh',now).introduced,0);assert.equal(grammarPlan(s,null,now).length,grammar.length);

@@ -1,4 +1,4 @@
-import {learningCategoryOrder} from './category-learning.js?v=fbdb1508690b51fd';
+import {learningCategoryOrder} from './category-learning.js?v=eebd8920b9f274ad';
 import {isVocabulary,normalizeHiddenDirections,mergeHiddenDirections} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 import {normalizeLearningAreas} from './learning-areas.js?v=cd3e4c66b4b83c36';
 import {normalizeDialogue} from './dialogue-data.js?v=101bd3079251c3b4';
@@ -138,6 +138,10 @@ export function normalizeState(input) {
   )
     throw Error("Ungültige Rücknahmen.");
   const settings = input.settings;
+  const activeGrammarTopics=settings?.activeGrammarTopics;
+  if(activeGrammarTopics!==undefined && (!Array.isArray(activeGrammarTopics) || activeGrammarTopics.length>1000 ||
+      activeGrammarTopics.some(id=>typeof id!=='string'||!/^[a-z0-9-]{1,80}$/.test(id))))
+    throw Error('Invalid active grammar topics.');
   const grammarTopics=settings?.grammarTopics??{};
   if(!grammarTopics||typeof grammarTopics!=='object'||Array.isArray(grammarTopics)||Object.keys(grammarTopics).length>1000)throw Error('Ungültige Grammatikthemen.');
   for(const [id,topic]of Object.entries(grammarTopics))if(!/^[a-z0-9-]{1,80}$/.test(id)||!topic||typeof topic.title!=='string'||!topic.title.trim()||topic.title.length>80||topic.title.includes('::')||typeof topic.hidden!=='boolean')throw Error('Ungültiges Grammatikthema.');
@@ -177,6 +181,7 @@ export function normalizeState(input) {
     studyViews,
     settings: {
       ...(settings.learningAreas!==undefined?{learningAreas:normalizeLearningAreas(settings.learningAreas,settings)}:{}),
+      ...(activeGrammarTopics!==undefined?{activeGrammarTopics:[...new Set(activeGrammarTopics)].sort()}:{}),
       grammarTopics:Object.fromEntries(Object.entries(grammarTopics).map(([id,t])=>[id,{title:t.title.trim(),hidden:t.hidden}])),
       language: languages.includes(settings.language)
         ? settings.language
@@ -274,7 +279,7 @@ export function mergeStates(
     if (!previous || preference !== "remote") views.set(view.id,view);
   }
   const settings = {};
-  for (const key of Object.keys(local.settings))
+  for (const key of new Set([...Object.keys(local.settings), ...Object.keys(remote.settings)]))
     settings[key] = pick(
       base.settings[key],
       local.settings[key],

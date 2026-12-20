@@ -21,6 +21,20 @@ import {grammarDashboardPlan,renderGrammarDashboard,renderGrammarStatistics} fro
 const levelCorrections=JSON.parse(readFileSync(new URL('./test/fixtures/grammar-level-adjustments.json',import.meta.url),'utf8'));
 const beforeLevelCorrection=c=>({...c,...levelCorrections.find(x=>x.id===c.id)?.before});
 const now=new Date(2026,11,8,12).getTime();
+test('grammar is inactive by default and explicit releases survive sync and backup',()=>{
+  const topic=grammarTopics[0];
+  const original=normalizeState({...defaults(),cards:topicCards(topic)});
+  const active=normalizeState({...original,settings:{...original.settings,activeGrammarTopics:[topic.id]},settingsAt:now});
+  assert.deepEqual(grammarPlan(original,null,now),[]);
+  assert.deepEqual(grammarPlan(original,topic.id,now),[]);
+  assert.ok(grammarPlan(active,topic.id,now).length);
+  assert.deepEqual(grammarStatistics(active,now),grammarStatistics(original,now));
+  assert.deepEqual(mergeStates(original,original,active).state.settings.activeGrammarTopics,[topic.id]);
+  const restored=planBackup(original,JSON.parse(JSON.stringify(active))).state;
+  assert.deepEqual(grammarPlan(restored,topic.id,now),grammarPlan(active,topic.id,now));
+  const paused={...restored,settings:{...restored.settings,activeGrammarTopics:[]}};
+  assert.deepEqual(grammarPlan(paused,null,now),[]);
+});
 test('grammar prose annotates every Chinese segment, reuses readings and escapes custom text',()=>{
  assert.match(grammarText('有 und 没有'),/lang="zh-Latn">\(yǒu\)<\/span>/);
  assert.equal((grammarText('Besitz mit 的 (de)').match(/>\(de\)<\/span>/g)||[]).length,1);
@@ -37,7 +51,7 @@ test('expanded curriculum covers all requested patterns with distinct cards and 
  for(const id of required){const t=grammarTopics.find(t=>t.id===id);assert.ok(t,id);assert.ok(t.rule&&t.mistake&&t.pattern.length);assert.equal(t.examples.length>=3,true);for(const example of t.examples){assert.equal(example.length,3);assert.ok(example.every(v=>typeof v==='string'&&v.trim()));assert.doesNotMatch(example.join(''),/\[x\]|___|\{\{c\d/);}}
  assert.ok(grammarTopics.find(t=>t.id==='taiwan-drink-order').taiwan);assert.match(grammarTopics.find(t=>t.id==='taiwan-drink-order').mistake,/去冰/);
 });
-function fixture(){const s=defaults();s.cards=grammarTopics.flatMap(topicCards);s.events=[];s.studyViews=[];s.settings.direction='both';return normalizeState(s);}
+function fixture(){const s=defaults();s.cards=grammarTopics.flatMap(topicCards);s.events=[];s.studyViews=[];s.settings.direction='both';s.settings.activeGrammarTopics=grammarTopics.map(topic=>topic.id);return normalizeState(s);}
 test('grammar is a distinct validated card kind and uses only full translations',()=>{
  const s=fixture();assert.equal(s.cards.length,800);assert.equal(new Set(s.cards.map(c=>c.id)).size,800);
  for(const c of s.cards){assert.equal(c.kind,'grammar');assert.equal(grammarTags(c)[0],'Grammatik');assert.equal(grammarTags(c).length,2);assert.ok(c.word&&c.meaning&&c.pinyin);assert.doesNotMatch(c.word+c.meaning, /___|\{\{c\d/);}

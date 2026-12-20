@@ -1,4 +1,4 @@
-import { directionProgress, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=8be76f012eea161f";
+import { directionProgress, eventDirection, legacyDirection, studyKey, dayDirections } from "./directions.js?v=07e7909577d745d8";
 import { learningEvents, roundAffectedByReset } from "./resets.js?v=58d961bedc218c22";
 import {isDirectionHidden} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 ﻿export function pendingRetryIds(events) {

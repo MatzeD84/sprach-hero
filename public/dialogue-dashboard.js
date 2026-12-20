@@ -1,4 +1,4 @@
-import {dialogueDirection,directionProgress,directionRetries,studyKey} from './directions.js?v=8be76f012eea161f';
+import {dialogueDirection,directionProgress,directionRetries,studyKey} from './directions.js?v=07e7909577d745d8';
 import {icon} from './icons.js?v=769731e7ce533883';
 import {isLearningDue} from './learning.js?v=a667b8e776055796';
 import {escapeDialogue as esc} from './dialogue-practice.js?v=cf9dba656635de40';

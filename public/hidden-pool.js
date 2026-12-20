@@ -1,6 +1,6 @@
 import {icon,closeIcon} from './icons.js?v=769731e7ce533883';
 import {hiddenVocabularyCards,vocabularyDirectionLabel} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
-import {createQuickPractice} from './favorites.js?v=fa3352dcae3c09a1';
+import {createQuickPractice} from './favorites.js?v=b5a324e0037e83db';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function renderHiddenPool(state,lang) {
   const count=hiddenVocabularyCards(state,lang).length;

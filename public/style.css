@@ -3701,6 +3701,9 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .collection-area-grammar .category-learn:hover { color:#fff; background:#503464; }
 .grammar-category-table .category-columns { background:var(--grammar-soft); color:var(--muted); }
 .grammar-category-table .grammar-group-body { background:#fbf8fc; }
+.grammar-category-row .category-activate.active { color:#fff; background:var(--grammar-accent,#684585); }
+.grammar-category-row:has(> .category-actions > .category-activate.active) { background:#f7f2fa; }
+.grammar-category-row:has(> .category-actions > .category-activate.active):hover { background:#f1e9f6; }
 .grammar-dashboard-stats article,.grammar-dashboard-stats article:nth-child(2) { background:var(--grammar-soft); border-color:#e1d7e9; }
 .quick-practice-card,.quick-practice-card.difficult-overview { --practice-accent:#214f45; --practice-bright:#326758; --practice-tint:#e9f0e8; border-color:#dce5dc; }
 .grammar-curriculum{display:grid;gap:14px}

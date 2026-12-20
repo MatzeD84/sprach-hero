@@ -1,9 +1,9 @@
-import {categoryLearningStatus} from './category-learning.js?v=fbdb1508690b51fd';
+import {categoryLearningStatus} from './category-learning.js?v=eebd8920b9f274ad';
 import {isDirectionHidden} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
-import { directionProgress, dayDirections, directionRetries, selectedDirections, studyKey } from "./directions.js?v=8be76f012eea161f";
-import { cardMatches, difficultCards, searchText, vocabularyRoundCandidates } from "./insights.js?v=f7e206bca4a3b4dd";
+import { directionProgress, dayDirections, directionRetries, selectedDirections, studyKey } from "./directions.js?v=07e7909577d745d8";
+import { cardMatches, difficultCards, searchText, vocabularyRoundCandidates } from "./insights.js?v=fc934ce1858acdd4";
 import { matchesLearningFilter, isLearningDue } from "./learning.js?v=a667b8e776055796";
-import { pendingRetryIds } from "./session.js?v=51a5d7aed38f0b69";
+import { pendingRetryIds } from "./session.js?v=3f0961b43981923e";
 import { closeIcon, icon } from "./icons.js?v=769731e7ce533883";
 import {
   categoryLabel,
@@ -19,7 +19,7 @@ import {
   relocateMany,
   removeCategory,
   reorder,
-} from "./categories.js?v=fb4b87a179c88b79";
+} from "./categories.js?v=594539f2181aa62f";
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -32,10 +32,11 @@ const icons = Object.fromEntries(['learn','activate','reset','edit','delete','mo
 icons.move = icon('cards');
 icons.import = icon('cards');
 
+const vocabularyCollator = new Intl.Collator("de",{numeric:true});
 export function categoryVocabulary(cards, path, { includeChildren = true, query = '' } = {}) {
   return cards.filter(c => (includeChildren ? within(c.category, path) : c.category === path) && cardMatches(c, query))
-    .sort((a,b) => a.category.localeCompare(b.category, 'de', {numeric:true}) ||
-      a.meaning.localeCompare(b.meaning, 'de', {numeric:true}) || a.id.localeCompare(b.id));
+    .sort((a,b) => vocabularyCollator.compare(a.category,b.category) ||
+      vocabularyCollator.compare(a.meaning,b.meaning) || a.id.localeCompare(b.id));
 }
 export function vocabularyStages(values, intervals, now = Date.now(), {allowed=[],retries=[]}={}) {
   const stages = new Map();
@@ -82,7 +83,8 @@ export function createCollection(ctx) {
   }
   function render() {
     if(selectionLanguage!==ctx.languageName()) {selectedCategories.clear();selectingCategories=false;selectionLanguage=ctx.languageName();}
-    const available=new Set(visiblePaths());
+    const cards=ctx.cards, layout=ctx.state, allPaths=paths(), displayedPaths=visiblePaths();
+    const available=new Set(displayedPaths);
     for(const path of selectedCategories)if(!available.has(path))selectedCategories.delete(path);
     progressSnapshot = ctx.progress;
     const events = ctx.events;
@@ -90,34 +92,39 @@ export function createCollection(ctx) {
     if (ctx.learningState) { directionState=directionProgress(ctx.learningState,snapshotTime); directionList=ctx.characters?['target-de']:selectedDirections(ctx.learningState);chosenDirections=dayDirections(ctx.learningState,snapshotTime);directionRetrySnapshot=directionRetries(ctx.learningState,snapshotTime); }
     retrySnapshot = pendingRetryIds(events);
     difficultIds = new Set(difficultCards(ctx.learningState || {cards:ctx.cards,events,settings:{intervals:[1,3,7,21,64,180,300]}}, ctx.cards[0]?.lang || "zh").map(x=>x.card.id));
-    const visibleCards = ctx.cards.filter(c=>matchesFilter(c));
+    const visibleCards = cards.filter(c=>matchesFilter(c));
     const search = searchText(ctx.search);
     const matches = c=>cardMatches(c, search);
     const tree = categoryTree(
       visibleCards,
       events,
-      {...ctx.state,paths:visiblePaths()},
+      {...layout,paths:displayedPaths},
       progressSnapshot,
     );
     const allReadyCards=ctx.learningState ? vocabularyRoundCandidates(ctx.learningState,ctx.cards[0]?.lang || "zh",{extraNew:true,now:snapshotTime,characters:ctx.characters}) : [];
-    const readyCards=ctx.learningState ? vocabularyRoundCandidates(ctx.learningState,ctx.cards[0]?.lang || "zh",{filter:statusFilter,extraNew:true,now:snapshotTime,characters:ctx.characters}) : [];
+    const readyCards=statusFilter==="all" ? allReadyCards : ctx.learningState ? vocabularyRoundCandidates(ctx.learningState,ctx.cards[0]?.lang || "zh",{filter:statusFilter,extraNew:true,now:snapshotTime,characters:ctx.characters}) : [];
+    const practiced = new Set(events.map(event=>event.cardId));
+    const visibleCardPaths = new Set(categoryPaths(visibleCards));
+    const matchingPaths = search ? new Set(categoryPaths(visibleCards.filter(matches))) : null;
+    const readyPaths = new Set(categoryPaths(statusFilter==="difficult" ? cards.filter(c=>difficultIds.has(c.id)) : readyCards));
+    const allReadyPaths = statusFilter==="all" ? readyPaths : new Set(categoryPaths(allReadyCards));
     function branch(nodes, depth = 0) {
       return nodes
         .map((n) => {
           if (
             statusFilter !== "all" &&
-            !visibleCards.some((c) => within(c.category, n.path))
+            !visibleCardPaths.has(n.path)
           )
             return "";
           if (
             search &&
             !searchText(categoryLabel(n.path)).includes(search) &&
-            !visibleCards.some((c) => within(c.category, n.path) && matches(c))
+            !matchingPaths.has(n.path)
           )
             return "";
-          const canLearn=(statusFilter==="difficult" ? ctx.cards.filter(c=>difficultIds.has(c.id)) : readyCards).some(c=>within(c.category,n.path));
-          const learningStatus=categoryLearningStatus(ctx.state,n.path,paths());
-          const complete=!canLearn && learningStatus!=="inactive" && n.total>0 && !allReadyCards.some(c=>within(c.category,n.path));
+          const canLearn=readyPaths.has(n.path);
+          const learningStatus=categoryLearningStatus(layout,n.path,allPaths);
+          const complete=!canLearn && learningStatus!=="inactive" && n.total>0 && !allReadyPaths.has(n.path);
           const learnTitle=canLearn ? "Kategorie lernen" : complete ? "Für heute keine Karten verfügbar" : learningStatus==='inactive' ? "Kategorie nicht zum Lernen aktiviert" : "Keine passenden Karten für diesen Filter";
           const open =
             !!search || statusFilter !== "all" || expanded.has(n.path);
@@ -128,10 +135,10 @@ export function createCollection(ctx) {
     const rows = branch(tree);
     const bulkToolbar=`<div class="category-selection-tools"><button type="button" class="secondary" id="category-select-mode" aria-pressed="${selectingCategories}">${selectingCategories?'Auswahl beenden':'Kategorien auswählen'}</button>${selectingCategories?`<span data-category-selection-count role="status">${selectedCategories.size} ausgewählt</span><button type="button" class="primary" id="category-bulk-move" ${selectedCategories.size?'':'disabled'}>Verschieben nach …</button>`:''}</div>`;
     vocabularyDialog?.refresh();
-    const fresh = ctx.cards.filter(
-      (c) => !ctx.events.some((e) => e.cardId === c.id) || progressSnapshot[c.id]?.newDirections > 0,
+    const fresh = cards.filter(
+      (c) => !practiced.has(c.id) || progressSnapshot[c.id]?.newDirections > 0,
     ).length;
-    return `<div class="page-title"><div><div class="eyebrow">${ctx.languageName()} · ${ctx.characters?"SCHRIFTZEICHEN":"DEIN WORTSCHATZ"}</div><h1>${ctx.characters?"Zeichen":"Die Sammlung"}<span class="green">.</span></h1><p>${ctx.cards.length} Karten · ${fresh} neu · ${visiblePaths().length} Kategorien</p></div><div class="collection-add">${ctx.characters?'':'<button class="secondary" id="excel-open">Excel-Import</button>'}<button class="secondary" id="add-category">${icon("plus")} Kategorie</button><button class="primary" id="add">${icon("plus")} ${ctx.characters?"Zeichen":"Wort"}</button></div></div><div class="collection-tools"><input id="search" type="search" placeholder="Suchen …" aria-label="Kategorien und Wörter suchen" value="${esc(ctx.search)}"><select id="learning-status" aria-label="Karten nach Lernstatus filtern">${[
+    return `<div class="page-title"><div><div class="eyebrow">${ctx.languageName()} · ${ctx.characters?"SCHRIFTZEICHEN":"DEIN WORTSCHATZ"}</div><h1>${ctx.characters?"Zeichen":"Die Sammlung"}<span class="green">.</span></h1><p>${ctx.cards.length} Karten · ${fresh} neu · ${displayedPaths.length} Kategorien</p></div><div class="collection-add">${ctx.characters?'':'<button class="secondary" id="excel-open">Excel-Import</button>'}<button class="secondary" id="add-category">${icon("plus")} Kategorie</button><button class="primary" id="add">${icon("plus")} ${ctx.characters?"Zeichen":"Wort"}</button></div></div><div class="collection-tools"><input id="search" type="search" placeholder="Suchen …" aria-label="Kategorien und Wörter suchen" value="${esc(ctx.search)}"><select id="learning-status" aria-label="Karten nach Lernstatus filtern">${[
       ["all", "Alle Karten"],
       ["favorites", "Favoriten"],
       ["new", "Neu"],
@@ -165,7 +172,7 @@ export function createCollection(ctx) {
       const filter = d.querySelector('[data-vocabulary-status]').value;
       const phase = d.querySelector('[data-vocabulary-phase]').value;
       const all = categoryVocabulary(ctx.cards, path, {includeChildren});
-      const cards = categoryVocabulary(ctx.cards, path, {includeChildren,query}).filter(c=>matchesFilter(c,filter) && matchesVocabularyPhase(directionList.length ? directionList.map(direction=>directionState[studyKey(c.id,direction)]) : [progressSnapshot[c.id]],phase));
+      const cards = all.filter(c=>cardMatches(c,query) && matchesFilter(c,filter) && matchesVocabularyPhase(directionList.length ? directionList.map(direction=>directionState[studyKey(c.id,direction)]) : [progressSnapshot[c.id]],phase));
       d.querySelector('[data-vocabulary-count]').textContent = `${cards.length} von ${all.length} Karten${hasChildren && includeChildren ? ' · einschließlich Unterkategorien' : ''}`;
       list.innerHTML = cards.length ? cards.slice(0,shown).map(c=>wordRow(c,hasChildren && includeChildren)).join('') : '<p class="empty">Keine passenden Karten in dieser Kategorie.</p>';
       more.hidden = cards.length <= shown;
@@ -369,57 +376,73 @@ export function createCollection(ctx) {
       ctx.notify(error.message);
     }
   }
-  function bind() {
-    document.querySelector('#category-select-mode')?.addEventListener('click',()=>{selectingCategories=!selectingCategories;selectedCategories.clear();ctx.render();});
-    document.querySelector('#category-bulk-move')?.addEventListener('click',bulkMove);
-    document.querySelectorAll('[data-select-category]').forEach(input=>input.onchange=()=>{
+  function refreshResults() {
+    const current=document.querySelector(".collection-area .category-table");
+    if(!current){ctx.render();return;}
+    const focusedToggle=current.contains(document.activeElement)
+      ? document.activeElement.dataset.toggle
+      : undefined;
+    const fragment=document.createElement("template");
+    fragment.innerHTML=render();
+    const next=fragment.content.querySelector(".category-table");
+    const count=document.querySelector(".collection-filter-count");
+    if(count)count.textContent=fragment.content.querySelector(".collection-filter-count").textContent;
+    current.replaceWith(next);
+    bind(next);
+    if(focusedToggle)
+      [...next.querySelectorAll("[data-toggle]")].find(button=>button.dataset.toggle===focusedToggle)?.focus({preventScroll:true});
+  }
+  function bind(root=document) {
+    root.querySelector('#category-select-mode')?.addEventListener('click',()=>{selectingCategories=!selectingCategories;selectedCategories.clear();ctx.render();});
+    root.querySelector('#category-bulk-move')?.addEventListener('click',bulkMove);
+    root.querySelectorAll('[data-select-category]').forEach(input=>input.onchange=()=>{
       const path=input.dataset.selectCategory;
       if(input.checked){for(const p of selectedCategories)if(within(p,path))selectedCategories.delete(p);selectedCategories.add(path);}
       else selectedCategories.delete(path);
       updateSelection();
     });
     if(selectingCategories)updateSelection();
-    document.querySelectorAll('[data-activate-category]').forEach(b=>b.onclick=()=>ctx.toggleCategoryLearning(b.dataset.activateCategory));
-    document.querySelectorAll("[data-open-category]").forEach(b=> { b.onclick=()=>openVocabulary(b.dataset.openCategory); });
-    document
+    root.querySelectorAll('[data-activate-category]').forEach(b=>b.onclick=()=>ctx.toggleCategoryLearning(b.dataset.activateCategory));
+    root.querySelectorAll("[data-open-category]").forEach(b=> { b.onclick=()=>openVocabulary(b.dataset.openCategory); });
+    root
       .querySelector("#learning-status")
       ?.addEventListener("change", (e) => {
         statusFilter = e.target.value;
         ctx.render();
       });
-    document
+    root
       .querySelectorAll("[data-learn-category]")
       .forEach(
         (b) =>
           (b.onclick = () =>
             ctx.startCategory(b.dataset.learnCategory, statusFilter)),
       );
-    document
+    root
       .querySelectorAll("[data-card-menu]")
       .forEach((b) => (b.onclick = () => ctx.cardMenu(b.dataset.cardMenu)));
-    document
+    root
       .querySelector("#add-category")
       ?.addEventListener("click", () => actionHandler("add"));
-    document.querySelector("#category-sort")?.addEventListener("change", (e) =>
+    root.querySelector("#category-sort")?.addEventListener("change", (e) =>
       commit({
         cards: mutationCards(),
         state: { ...ctx.state, sort: e.target.value },
       }),
     );
-    document.querySelectorAll("[data-toggle]").forEach(
+    root.querySelectorAll("[data-toggle]").forEach(
       (b) =>
         (b.onclick = () => {
           const p = b.dataset.toggle;
           expanded.has(p) ? expanded.delete(p) : expanded.add(p);
-          ctx.render();
+          refreshResults();
         }),
     );
-    document
+    root
       .querySelectorAll("[data-action]")
       .forEach(
         (b) => (b.onclick = () => action(b.dataset.action, b.dataset.path)),
       );
-    document.querySelectorAll("[data-drag]").forEach((handle) => {
+    root.querySelectorAll("[data-drag]").forEach((handle) => {
       handle.onclick = () => actionHandler("move", handle.dataset.drag);
       handle.onpointerdown = (e) => {
         if (e.button !== 0) return;
@@ -463,7 +486,7 @@ export function createCollection(ctx) {
         const t = touch;
         touch = null;
         clearDrop();
-        document
+        root
           .querySelector(".category-table")
           ?.classList.remove("is-dragging");
         if (t.started) {
@@ -478,11 +501,11 @@ export function createCollection(ctx) {
       handle.onpointercancel = () => {
         touch = null;
         clearDrop();
-        document
+        root
           .querySelector(".category-table")
           ?.classList.remove("is-dragging");
       };
     });
   }
-  return { render, bind, paths, setFilter(value) { statusFilter = value; } };
+  return { render, bind, refreshResults, paths, setFilter(value) { statusFilter = value; } };
 }

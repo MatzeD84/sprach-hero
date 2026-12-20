@@ -99,8 +99,19 @@ const server = http.createServer(async (req, res) => {
       if (await auth.route(req, res, url.pathname)) return;
       const user = await auth.authenticate(req);
       if (!user) return send(res, 401, { error: "Bitte anmelden." });
-      if (url.pathname === "/api/state" && req.method === "GET")
+      if (url.pathname === "/api/state" && req.method === "GET") {
+        const revision = url.searchParams.get("revision");
+        const generation = url.searchParams.get("generation");
+        if (revision !== null && generation !== null) {
+          const [[head]] = await pool.execute(
+            "SELECT revision,data_generation FROM sync_heads WHERE user_id=?",
+            [user.id],
+          );
+          if (head && String(head.revision) === revision && (head.data_generation || "") === generation)
+            return send(res, 200, { unchanged: true });
+        }
         return send(res, 200, await getState(pool, user.id));
+      }
       if (url.pathname === "/api/state" && req.method === "PUT") {
         const input = await body(req);
         if (!Number.isSafeInteger(input.baseRevision) || input.baseRevision < 0)

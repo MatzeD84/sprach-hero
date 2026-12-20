@@ -407,6 +407,8 @@ export async function putState(pool, userId, input, baseRevision, generation = '
     const previousCards = new Map(current.state.cards.map(c=>[c.id,c]));
     for(const lang of ['zh','en'])if(state.categoryState[lang]&&input.categoryState?.[lang]?.learningOrder===undefined)
       state.categoryState[lang].learningOrder=learningCategoryOrder({...state.categoryState[lang],learningOrder:current.state.categoryState[lang]?.learningOrder});
+    if(input.settings?.activeGrammarTopics===undefined && current.state.settings.activeGrammarTopics!==undefined)
+      state.settings.activeGrammarTopics=current.state.settings.activeGrammarTopics;
     if(input.settings?.grammarTopics===undefined)state.settings.grammarTopics=current.state.settings.grammarTopics;
     if(input.settings?.learningAreas===undefined&&current.state.settings.learningAreas)state.settings.learningAreas=current.state.settings.learningAreas;
     const rawCards = new Map(input.cards.map(c=>[c.id,c]));
