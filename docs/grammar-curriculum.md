@@ -154,3 +154,43 @@ Zwei neue Vergleichsthemen enthalten jeweils fünf leichte und fünf erweiterte
 Fragewort-Unterthemen sowie die einzelnen Modalverb- und de-Themen behalten
 ihren Grundbestand. Die zusätzlichen 50 Karten werden lokal ergänzt;
 die bisherigen 750 Karten und ihre Lernstände werden nicht geändert.
+## HSK 3: 30 Lektionen
+
+Grundlage ist der [offizielle HSK-Lehrplan, Grammatik für Stufe 3](https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf#page=392), gedruckte Seiten 389–391. Die Nummern in der App sind eine eigene didaktische Reihenfolge.
+
+1. Handlungen in Reihenfolge bringen mit 先 (xiān), 再 (zài) und 然后 (ránhòu).
+2. Beschreiben, wohin eine Sache kommt oder was mit ihr geschieht, mit 把 (bǎ).
+3. Die betroffene Person oder Sache mit 被 (bèi) an den Satzanfang stellen.
+4. Mit 得 (de) und 不 (bu) ausdrücken, ob sich ein Ergebnis erreichen lässt.
+5. Wenn–dann-Sätze mit 如果 (rúguǒ) und 的话 (dehuà).
+6. Notwendige und hinreichende Bedingungen mit 只有 (zhǐyǒu), 才 (cái), 只要 (zhǐyào) und 就 (jiù).
+7. Vergleiche mit 一样 (yíyàng), 更 (gèng) und 越……越…… (yuè…yuè…).
+8. Den Zweck einer Handlung mit 为了 (wèile) nennen.
+
+9. Dauer seit einem Ereignis ausdrücken.
+10. Gleichzeitige Tätigkeiten und Begleithandlungen beschreiben.
+11. Informationen hervorheben und Ausnahmen oder Ergänzungen nennen.
+12. Mengen und Zeitpunkte schätzen.
+13. Übertragene Richtungsergänzungen für Beginn, Fortsetzung und Festhalten.
+14. Weitere Ergebniserweiterungen für Erreichen, Festhalten und Wegnehmen.
+15. Dinge und Handlungen mit Zähleinheitswörtern zählen.
+16. Häufige Wortbausteine erkennen.
+17. Himmelsrichtungen und räumliche Beziehungen angeben.
+18. Bedarf, Pflicht und Bereitschaft unterscheiden.
+19. Trennbare Verben mit Zusatzinformationen verwenden.
+20. Fragewörter ohne Frage und weitere Pronomen verwenden.
+21. Nach der Art und Weise fragen und rhetorisch nachfragen.
+22. Zeitliche Adverbien und Reihenfolge im Gespräch.
+23. Häufigkeit, Menge und Vermutung ausdrücken.
+24. Eindrücke und Standpunkte wiedergeben.
+25. Zeitliche und situative Rahmen setzen.
+26. Alternativen und Gegensätze formulieren.
+27. Erscheinen und Verschwinden aus Sicht eines Ortes beschreiben.
+28. Art und Grad einer Handlung mit Objekten beschreiben.
+29. Handlungen als Thema und mehrere Beschreibungen vor einem Nomen.
+30. Grundlage, Bezug und vollständige Verneinung ausdrücken.
+
+Jede Lektion enthält fünf leichte und fünf erweiterte Übersetzungsübungen.
+Einzelne Wörter aus der offiziellen Liste werden als Beispiele für gemeinsame
+Muster behandelt. Die Übungen starten deaktiviert und werden pro Thema
+über die Glühbirne in der Grammatik-Sammlung freigegeben.

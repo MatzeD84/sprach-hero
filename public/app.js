@@ -3,9 +3,9 @@ import {areaSettings,renderAreaSettings,readAreaSettings} from './learning-areas
 import {isVocabulary,isDirectionHidden,setDirectionHidden,vocabularyDirectionLabel} from './hidden-vocabulary.js?v=45a800c1cdff5eee';
 import {renderHiddenPool,createHiddenPool} from './hidden-pool.js?v=79884d5f6b3672db';
 import {removeSessionCard} from './session.js?v=3f0961b43981923e';
-import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=5194ff469f2a28a6';
-import {createGrammarLibrary} from './grammar-library.js?v=f6a7d3d8b6173367';
-import {createGrammar} from './grammar.js?v=a1debe881c832c13';
+import {renderGrammarDashboard,renderGrammarStatistics} from './grammar-dashboard.js?v=c56d7b525b9cc13b';
+import {createGrammarLibrary} from './grammar-library.js?v=1b4bfde60a50d23b';
+import {createGrammar} from './grammar.js?v=7b33f3506c5ab25c';
 import {renderDialogueDashboard} from './dialogue-dashboard.js?v=9be52786d767fd5b';
 import {createDialogues} from './dialogues.js?v=9c66ec77c15823c5';
 import {setCategoryLearning,categoryLearningStatus,isLearningCategory} from './category-learning.js?v=eebd8920b9f274ad';
@@ -442,7 +442,7 @@ function renderCharacterStats(plan,progress) {
 }
 function collection() {
   if (collectionMode==='characters' && activeLanguage()!=='zh')collectionMode='vocabulary';
-  return `<div class="collection-area collection-area-${collectionMode}"><nav class="collection-mode-tabs" aria-label="Sammlungsbereich"><button data-collection-mode="vocabulary" aria-pressed="${collectionMode==='vocabulary'}">${icon('cards')} Vokabeln</button><button data-collection-mode="dialogues" aria-pressed="${collectionMode==='dialogues'}">${icon('dialogue')} Dialoge</button><button data-collection-mode="grammar" aria-pressed="${collectionMode==='grammar'}">${icon('grammar')} Grammatik</button>${activeLanguage()==='zh'? `<button data-collection-mode="characters" aria-pressed="${characterMode()}">${icon('cards')} Zeichen</button>`:''}</nav>${collectionMode==='grammar'  ? grammarLibrary.render() : collectionMode==='dialogues' ? dialoguesUI.render() : collectionUI.render()}</div>`;
+  return `<div class="collection-area collection-area-${collectionMode}"><nav class="collection-mode-tabs" aria-label="Sammlungsbereich"><button data-collection-mode="vocabulary" aria-pressed="${collectionMode==='vocabulary'}">${icon('cards')} Vokabeln</button><button data-collection-mode="dialogues" aria-pressed="${collectionMode==='dialogues'}">${icon('dialogue')} Dialoge</button><button data-collection-mode="grammar" aria-pressed="${collectionMode==='grammar'}">${icon('grammar')} Grammatik</button>${activeLanguage()==='zh'? `<button data-collection-mode="characters" aria-pressed="${characterMode()}">${icon('edit')} Zeichen</button>`:''}</nav>${collectionMode==='grammar'  ? grammarLibrary.render() : collectionMode==='dialogues' ? dialoguesUI.render() : collectionUI.render()}</div>`;
 }
 function connectionSettings() {
   return `<section class="settings-card"><h2>Speichern & Geräteabgleich</h2><p class="sync-label">${esc(storage.label)}</p><p id="account-name" class="muted"></p><p id="sync-detail" class="muted" aria-live="polite"></p><div class="button-group"><button class="primary" id="login-open">Anmelden</button><button class="primary sync-action" id="sync-now" data-sync>Jetzt synchronisieren</button><button class="secondary" id="logout">Abmelden</button></div><div id="sync-conflict" class="sync-conflict" hidden><h3>Änderungen überschneiden sich</h3><p>Wähle, welche Version bei widersprüchlichen Änderungen verwendet werden soll. Unabhängige Änderungen beider Geräte bleiben erhalten.</p><div class="button-group"><button class="secondary" data-resolve="local">Dieses Gerät bevorzugen</button><button class="secondary" data-resolve="remote">Datenbank bevorzugen</button></div></div><p class="muted">Offline-Änderungen bleiben auf diesem Gerät gespeichert, bis die Übertragung bestätigt wurde. Beim Abmelden bleibt der Offline-Speicher auf diesem Gerät erhalten.</p></section>`;
@@ -1029,7 +1029,7 @@ function addCard(existingId = null) {
   const categoryOptions = [
     ...new Set([
       ...collectionUI.paths().filter(path=>character?path.startsWith("Zeichen::"):!characterPath(path)),
-      ...(character?["Zeichen::HSK 1","Zeichen::HSK 2","Zeichen::HSK 3"]:[]),
+      ...(character?["Zeichen::Grundlagen::HSK 1","Zeichen::Grundlagen::HSK 2","Zeichen::Grundlagen::HSK 3"]:[]),
       ...(existing ? [existing.category] : []),
     ]),
   ].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));

@@ -43,3 +43,5 @@ Learning category activation: https://iconmonstr.com/light-bulb-7-svg/ (light bu
 Dialogues: https://iconmonstr.com/speech-bubble-27-svg/ (two connected speech bubbles).
 
 Grammatiknavigation: Wiederverwendung des bereits dokumentierten iconmonstr-Aktivierungsicons (Gl?hbirne); zentrale Zuordnung `grammar` in `public/icons.js`.
+
+Schriftzeichen-Tab: https://iconmonstr.com/pencil-lined-svg/ (Stift).
